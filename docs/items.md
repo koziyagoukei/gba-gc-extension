@@ -1550,3 +1550,116 @@ announced as such.
   outcome a copied ability changes must be gated in the exporter like this.
 - Life Orb's damage factor beside Imposter is not modelled either: the whole
   battle runs with items off.
+
+## 20. M4-B1c-1c: V20 / V21 items on the GBA → GC path (Dolphin, JoyBus)
+
+Branches `milestone4b1c1c` (GC, documentation only) and
+`frontier-gc-m4b1c1c` (Frontier: Lab fixtures, debug entries, one exporter
+test). Release 13, request/APP V20 and V21, the GC battle code and the DOL
+are unchanged: the DOL built from this branch is byte for byte the
+M4-B1c-1b-fix one (364,384 B, SHA-256 `2ED77B25EEAAB78D…`). No defect was
+found; nothing in the exporter, the protocol or the GC was changed.
+
+### 20.1 Environment
+
+Dolphin 2609b (integrated mGBA), the test profile, port 2 GBA (Integrated)
+with the Frontier ROM of this branch and a copy of the Frontier save (the
+profile's own save, ROM path and Dolphin.ini were put back afterwards and
+hash as before: save `F838F993…`, ini `79306E6A…`). Battles start from the
+debug menu → Utilities → **GC V20-V21 Lab...** (the M4-B1c-0c list, renamed;
+L73-L83 keep their places, L84-L98 follow), each with `RULE_FIXED_SEED` and
+battle id `0x4C4142nn` (the GC's seed). The GC logs every request byte (PH9
+REQ), its items (PH12), events, states, actions and the result; the native
+`battle_replay` replays a log from its PH9 bytes, seed and commands on the
+same core.
+
+### 20.2 The fixtures (L84-L98)
+
+| Lab | APP | Format | Holder of the gate | Strict items | Expected | Dolphin |
+|---|---|---|---|---|---|---|
+| L84 | V20 | Single | Ditto (Imposter) + Life Orb against Nidoking (Sheer Force) | off | every item off | NORMALISED; Flamethrower, Tackle: no item event, 115/115 |
+| L85 | V21 | Single | the same | off | every item off | NORMALISED; no item event, 115/115 |
+| L86 | V20 | Single | the same | on | refused on the GBA | refused: "Strict items: item ability: かわりもの"; no GC line |
+| L87 | V21 | Single | the same | on | refused | refused (the same text); no GC line |
+| L88 | V21 | Double | Imposter + Life Orb in the player's reserve | off | every item off | NORMALISED; Aerodactyl's Life Orb Rock Slide: no loss, 147/147 |
+| L89 | V20 | Double | in the opponent's reserve | on | refused | refused; no GC line |
+| L90 | V21 | Triple | the opponent's centre | off | every item off | NORMALISED; the foe Rhydon's Life Orb off too |
+| L91 | V21 | Triple | the player's right | on | refused | refused; no GC line |
+| L92 | V21 | Rotation | the player's third | off | every item off | NORMALISED; both fronts' Life Orbs off |
+| L93 | V20 | Rotation | the opponent's second | on | refused | refused; no GC line |
+| L94 | V21 | Triple | controls: Imposter with Leftovers, Sitrus Berry, Focus Sash, nothing; Life Orb on Snorlax and on Kecleon (Color Change) | on | accepted, simulated | simulated (strict); Sitrus on entry (+28), Life Orb losses 22 and 12 each turn |
+| L95 | V21 | Single | Imposter + Shell Bell (the M4-B1c-1b-fix gate) | off | every item off | NORMALISED; no item event |
+| L96 | V21 | Single | Shell Bell on Snorlax and on Clefable (Magic Guard) | on | accepted, simulated | simulated (strict); bell heals 4, 9, 5 and 4 (34 HP taken by a knock-out of 76 dealt) |
+| L97 | V21 | Single | Magic Guard and Sheer Force with Life Orb | off | every item off (Sheer Force) | NORMALISED; no item event |
+| L98 | V19 | Single | Imposter + Life Orb | off | every item off for the item (unsupported before V20) | NORMALISED; no item event |
+
+L82 (V20 strict Klutz) was refused again with its own text ("ぶきよう").
+`test/battle/gc_v21_lab_export.c` builds L84-L98 through `Init` (as a Dolphin
+run does) and checks each verdict, rule, item id and record shape.
+
+### 20.3 Requests on the wire
+
+Every request the GC received has the length and CRC-32 the GBA announced in
+MODE (10 of 10). Against the exporter test's build of the same fixture, the
+decoded requests differ only in what a Dolphin run takes from the running
+game: the trainer class, the map's environment and each record's OT id;
+version, rules, every entry, ability, move and item block are equal (10 of
+10). Normalised requests carry `rules=00ba` (`RULE_IGNORE_ITEMS` set,
+`RULE_STRICT_ITEMS` clear), the strict controls `02b8`; the GC logs each
+normalised holder as `item id=479 records records=2 (OFF: items normalised)`:
+the id and both Life Orb records travel, and the GC does not run them.
+
+| Lab | Request bytes | Wire (RLE) | Request time |
+|---|---|---|---|
+| L84 | 1,021 | 721 | 490 ms |
+| L85 | 1,021 | 721 | 439 ms |
+| L88 | 1,757 | 1,203 | 594 ms |
+| L90 | 1,781 | 1,240 | 564 ms |
+| L92 | 1,797 | 1,266 | 600 ms |
+| L94 | 1,757 | 1,238 | 614 ms |
+| L95 | 1,005 | 691 | 485 ms |
+| L96 | 1,029 | 731 | 508 ms |
+| L97 | 1,037 | 739 | 474 ms |
+| L98 | 997 | 687 | 469 ms |
+
+### 20.4 Dolphin against GC Native
+
+Each Dolphin battle was replayed natively from its PH9 bytes, seed and
+commands: 0 differing lines in all 10 (events, states, results; outcomes and
+turns the same). The native run of the exporter's own Imposter request bytes
+(M4-B1c-1b-fix2, items section 19) gave no Life Orb event and 100 HP; the
+Dolphin battles of the same requests show no item event either.
+
+### 20.5 Regression on the path
+
+| Check | Result |
+|---|---|
+| V20 Lab L73-L81, L83 (Dolphin) | the battle lines (items, events, states, actions, results) identical to M4-B1c-0c's final run; the request bytes differ only in the map's environment (the GBA stood on another map) |
+| L82 (Dolphin) | refused on the GBA, no GC line, as before |
+| L62 (V18 Life Orb), L69 (V19 Life Orb), L72 (ACT-002) (Dolphin) | battle lines identical to M4-B1c-0c's regression; requests differ only in the environment |
+| GC Native (no code change) | -O2 -Werror, ASan/UBSan, presentation, `tools/v20-tests.sh` (14), `tools/shell-bell-tests.sh` (17, 20, 12), contact drain and V17-V21 init tests: pass; fixed-seed traces V11-V21 equal to M4-B1c-1b |
+| Frontier | `GC V21 Lab export` 1/1, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, every `GC V20` test 39/39, `GC V21` 14/14, `GC V18 export` 14/14 (L01-L57 byte for byte, L58- as designed) |
+| Frontier `make check` | 7,065 tests: PASS 4,149 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1b-fix2 no test changed status (the 2,455 failures are the same tests) |
+| Sizes | ROM text + data 26,377,750 B (+3,025 over M4-B1c-1b-fix2: the fixtures and the debug entries); DOL unchanged (364,384 B); request structs and the maximum unchanged; largest request here 1,797 B (L92) of 3,165 |
+
+JoyBus over the 10 battles of 20.2: CRC errors 0 / 0, link lost 0, GBA queue
+overflows 0, timeouts 1 (L96), NACKs / retries 11 / 12 (the known stale-frame
+recovery, `stale_drops` 10), longest SI transfer 413 us, peaks 14 events in
+a turn, core 136 us, presentation 299 us.
+
+### 20.6 Not verified, still open
+
+- The working copy of the profile save was locked while Dolphin ran and was
+  restored from its backup afterwards, so its post-run hash was not taken;
+  the Lab battles are display-only (no result applies, nothing saves), and
+  the Frontier source save hashes as before (`AFF1EB7B…`).
+- Two runs of the first batch started the neighbouring strict fixture (a
+  lost DOWN press; nothing reached the GC); L88 and L90 were rerun with the
+  cursor checked on screen.
+- Focus Sash (L94) was held but no hit on its holder was lethal; Leftovers'
+  holder fainted before the end of its turn: both are covered natively, not
+  by these Dolphin runs.
+- The result contract (link loss after the result) was not rerun: no code
+  on that path changed since M4-B1c-0c.
+- The GC still runs no ability copy; normalised battles do not reproduce
+  the reference's per-move Life Orb result (items section 19).

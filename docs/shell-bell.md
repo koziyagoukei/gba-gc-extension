@@ -465,3 +465,12 @@ items start in V17, the V19-V21 records do not.
   knocks it out (the ABL-G04 order of `EV_FAINT`); HP and outcome are the
   reference's.
 - Liquid Ooze, Big Root, Strength Sap and Dream Eater have no GC path.
+
+## 13. M4-B1c-1c: V21 on the GBA → GC path
+
+The first V21 battles in Dolphin ([items](items.md) section 20): L96
+(strict items) runs Shell Bell on Snorlax and on a Magic Guard Clefable: each
+heals 1/8 of the HP its move took, after the hit (4, 9, 5, and 4 for a
+knock-out that took 34 of 76); L95 (Imposter with Shell Bell) turns every
+item off. The requests are those of the exporter (field for field), and the
+native replay of each Dolphin battle has 0 differing lines.

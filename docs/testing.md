@@ -451,3 +451,12 @@ controls, V17-V19, the Frontier tally) and `gc_imposter_life_orb_reference.c`
 from its "keeps its verdict" list. Expansion: the new Imposter Life Orb references 3/3 and exporter tests 8/8; Shell Bell 34/34, V21 references 2/2, Life Orb (`GC V20 reference`) 27/27, contact drain 6/6, every `GC V20` test 39/39 and `GC V21` test 13/13. `make check`: 7,064 tests: PASS 4,148 (+11: the new ones, and the renamed `GC V21 fix export` test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1b-fix no test changed status (the 2,455 failures are the same tests).
 Exporter mutations: 5 killed (no gate, i.e. the code before the fix; the loss read at the end of the turn; the loss read as a heal; Imposter off beside any HP record; the gate given to Color Change too). GC Native rerun (no GC code change): all pass,
 traces V11-V21 unchanged.
+
+M4-B1c-1c (branches `milestone4b1c1c`, docs only, and `frontier-gc-m4b1c1c`,
+[items](items.md) section 20): Dolphin 2609b runs of the new Lab fixtures
+L84-L98 (GC V20-V21 Lab...): 10 battles, each replayed natively from its PH9
+bytes with 0 differing lines, and 5 strict refusals on the GBA with no GC
+line; the V20 Lab L73-L83 and L62, L69, L72 again (battle lines identical to
+M4-B1c-0c). Frontier adds `gc_v21_lab_export.c` (`GC V21 Lab export`);
+`gc_v20_lab_export.c` now allows fixtures after L83. `GC V21 Lab export` 1/1, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, every `GC V20` test 39/39, `GC V21` 14/14, `GC V18 export` 14/14 (L01-L57 byte for byte, L58- as designed). `make check`:
+7,065 tests: PASS 4,149 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1b-fix2 no test changed status (the 2,455 failures are the same tests). GC Native unchanged (no code change), traces V11-V21 unchanged.

@@ -339,3 +339,11 @@
   battle change.
 - The GC still runs no ability copy (Imposter, Trace ...); the exporter
   gates each record such a copy could change.
+
+## M4-B1c-1c (release 13 kept, Dolphin / JoyBus)
+
+- V20 / V21 Imposter beside Life Orb, Shell Bell and their controls run on the
+  GBA → GC path as in Native (L84-L98); no defect found, no code change.
+- Not verified in Dolphin: a lethal hit on a Focus Sash holder and Leftovers
+  at the end of a turn in L94 (native tests cover both); the result contract
+  was not rerun (unchanged path).
