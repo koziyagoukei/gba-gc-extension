@@ -347,3 +347,14 @@
 - Not verified in Dolphin: a lethal hit on a Focus Sash holder and Leftovers
   at the end of a turn in L94 (native tests cover both); the result contract
   was not rerun (unchanged path).
+
+## M4-B1c-2a (references only, no implementation)
+
+- Found: the GC runs Struggle's contact abilities (Rough Skin, Iron Barbs,
+  contact statuses) before Struggle's recoil (V11 and later); the reference
+  runs the recoil first. HP and outcome match; the event order, and which of
+  them knocks the attacker out, differ. Not changed (it would change V11-V21);
+  B1c-2b decides whether V22 runs the recoil first ([Rocky
+  Helmet](rocky-helmet.md) section 4).
+- Rocky Helmet stays an unsupported item (every item off; strict items
+  refused) until V22.

@@ -460,3 +460,16 @@ line; the V20 Lab L73-L83 and L62, L69, L72 again (battle lines identical to
 M4-B1c-0c). Frontier adds `gc_v21_lab_export.c` (`GC V21 Lab export`);
 `gc_v20_lab_export.c` now allows fixtures after L83. `GC V21 Lab export` 1/1, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, every `GC V20` test 39/39, `GC V21` 14/14, `GC V18 export` 14/14 (L01-L57 byte for byte, L58- as designed). `make check`:
 7,065 tests: PASS 4,149 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1b-fix2 no test changed status (the 2,455 failures are the same tests). GC Native unchanged (no code change), traces V11-V21 unchanged.
+
+M4-B1c-2a (branches `milestone4b1c2a` and `frontier-gc-m4b1c2a`,
+[Rocky Helmet](rocky-helmet.md)): references and failing-first cases only,
+no implementation. Frontier adds `gc_rocky_helmet_reference.c` (22, `GC Rocky
+Helmet reference`: amount and rounding, per strike, a later miss, Rough Skin
+and Iron Barbs first, substitute, both faints, Protective Pads, Long Reach,
+Magic Guard, Disguise, Struggle, Double partner and spread, ability copies)
+and `gc_rocky_helmet_export.c` (3, `GC Rocky Helmet export`: unsupported in
+V17-V21, ability-changing moves not run, the Frontier tally).
+`tools/rocky-helmet-tests.sh` builds the 20 failing-first V22 cases of
+`battle_test.c` (`GC_TEST_ROCKY_HELMET`): all refused at the start today, 3
+refusals hold, exit 1. `GC Rocky Helmet` 25/25 (22 references, 3 exporter), `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14. `make check`: 7,090 tests: PASS 4,174 (+25, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1c no test changed status (the 2,455 failures are the same tests). GC Native default build
+and traces V11-V21 unchanged.

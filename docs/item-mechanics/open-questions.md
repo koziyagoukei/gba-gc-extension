@@ -22,7 +22,7 @@
 |---|---:|---|
 | Life Orb | 7/10 PASS | 成功、みがわり、0ダメージ扱いの3件が英語のHP減少メッセージで `Unmatched MESSAGE`。B1c-0aで言語に依存しない参照22件に置換し22/22 PASS（[参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/test/battle/gc_life_orb_reference.c#L47)） |
 | Shell Bell | 9/15 PASS | 失敗6件（未来攻撃4、どろぼう／ほしがる、マジシャン）はすべて英語メッセージ照合。B1c-1aで言語に依存しない参照34件に置換し34/34 PASS（[参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/frontier-gc-m4b1c1a/test/battle/gc_shell_bell_reference.c)） |
-| Rocky Helmet | 1/2 PASS | 後続打ミス例が英語の発動メッセージ照合で失敗 |
+| Rocky Helmet | 1/2 PASS | 後続打ミス例が英語の発動メッセージ照合で失敗。B1c-2aで言語に依存しない参照22件に置換し22/22 PASS（[参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/frontier-gc-m4b1c2a/test/battle/gc_rocky_helmet_reference.c)） |
 | Weakness Policy | 1/1 PASS | ばけのかわによるダメージ遮断の既存例。通常発動と能力上限には追加が必要 |
 
 メッセージ照合失敗は保留し、B1c着手時に固定seed、HP変化、能力ランク、所持・消費、および言語に依存しない通知順で参照を取り直す。Expansion側の現行ソースは変更していない。[Life Orb試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/test/battle/hold_effect/life_orb.c#L9) · [未来攻撃の試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/test/battle/hold_effect/shell_bell.c#L99) · [後続打ミスの試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/test/battle/hold_effect/rocky_helmet.c#L24) · [Weakness Policy試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/test/battle/hold_effect/weakness_policy.c#L9)
