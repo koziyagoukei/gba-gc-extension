@@ -11085,12 +11085,273 @@ static void test_v19_formats(void) {
 }
 #pragma GCC diagnostic pop
 
+// ---------------------------------------------------------------- M4-B1c-2a: Rocky Helmet (failing first)
+//
+// The cases of docs/rocky-helmet.md 10 for the proposed request V22 (Rocky
+// Helmet: BITEM_HP at the proposed timing BITIME_CONTACT_HIT with the proposed
+// operation BIHP_DAMAGE_ATTACKER: the attacker's max HP / 6, at least 1, after
+// each strike that took HP from the holder (not its substitute) with a contact
+// move, the contact abilities first, the attacker alive; the holder may have
+// fainted). The values and the event shape (EV_ITEM_DAMAGE, user = the holder,
+// target = the attacker) are provisional: B1c-2a fixes the reference, not the
+// format. Built only by tools/rocky-helmet-tests.sh (-DGC_TEST_ROCKY_HELMET).
+// Until the core implements V22 every V22 case is refused at its start.
+#ifdef GC_TEST_ROCKY_HELMET
+#ifdef BATTLE_REQUEST_VERSION_ON_HIT_ITEMS
+#define RH_V22 BATTLE_REQUEST_VERSION_ON_HIT_ITEMS
+#define RH_CONTACT_HIT BITIME_CONTACT_HIT
+#define RH_DAMAGE_ATTACKER BIHP_DAMAGE_ATTACKER
+#else
+#define RH_V22 22             // proposed request/APP V22 (docs/rocky-helmet.md 4)
+#define RH_CONTACT_HIT 6      // proposed BITIME_CONTACT_HIT (BITIME_COUNT today)
+#define RH_DAMAGE_ATTACKER 5  // proposed BIHP_DAMAGE_ATTACKER (BIHP_COUNT today)
+#endif
+#define RH_ITEM 496           // ITEM_ROCKY_HELMET in the Frontier build
+static unsigned rh_cases, rh_started, rh_checks, rh_failed, rh_refusals, rh_refusals_held;
+#define RH_CHECK(name, cond)                                                    \
+    do {                                                                        \
+        ++rh_checks;                                                            \
+        if (!(cond)) {                                                          \
+            ++rh_failed;                                                        \
+            printf("  rh FAIL %-46s %s\n", name, #cond);                        \
+        }                                                                       \
+    } while (0)
+
+static BattleItem rh_helmet(void) {
+    BattleItem it = {.cls = BICLASS_RECORDS, .count = 1, .source = RH_ITEM};
+    it.records[0].kind = BITEM_HP;
+    it.records[0].hp.timing = RH_CONTACT_HIT;
+    it.records[0].hp.op = RH_DAMAGE_ATTACKER;
+    it.records[0].hp.divisor = 6;
+    return it;
+}
+static unsigned rh_amount(unsigned max_hp) { return max_hp / 6 ? max_hp / 6 : 1; }
+static BattleMove rh_contact(BattleMove m) {
+    m.move_flags |= BMF_CONTACT;
+    return m;
+}
+static bool rh_start(V20Run *run, const BattleRequest *r) {
+    static BattleRequest d;
+    static uint8_t bytes[8192];
+    ++rh_cases;
+    run->started = false;
+    const uint32_t n = battle_request_encode(r, bytes, sizeof bytes);
+    if (!n || !battle_request_decode(bytes, n, &d) || battle_init(&run->b, &d, 1) != BI_OK) {
+        RH_CHECK("the request starts", false);
+        return false;
+    }
+    battle_begin(&run->b, &run->log);
+    ++rh_started;
+    return run->started = true;
+}
+// Single V22: the attacker (Speed 100, `max_hp` / `hp`) uses `m` on the
+// holder (`holder_hp` of 999, Speed 30), which waits.
+static void rh_single(BattleRequest *r, uint16_t max_hp, uint16_t hp, BattleMove m, uint16_t holder_hp) {
+    make_consumable(r, BATTLE_FORMAT_SINGLE);
+    r->version = RH_V22;
+    v19_mon(&r->player[0], max_hp, hp, 100, (BattleItem){0}, m);
+    v19_mon(&r->opponent[0], 999, holder_hp, 30, rh_helmet(), wait_move());
+}
+// The n-th helmet event on the attacker's side.
+static const BattleEvent *rh_nth(const EventLog *log, uint8_t side, unsigned nth) {
+    return v20_nth(log, EV_ITEM_DAMAGE, side, nth);
+}
+static bool rh_is(const BattleEvent *e, Position holder, Position attacker, unsigned amount) {
+    return e && e->user.side == holder.side && e->user.slot == holder.slot && e->target.side == attacker.side &&
+           e->target.slot == attacker.slot && e->amount == amount && e->item == RH_ITEM;
+}
+
+static int test_v22_rocky_helmet(void) {
+    static BattleRequest r;
+    static V20Run run;
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    const Position holder = {1, 0}, attacker = {0, 0};
+    // 1. The amount: max HP / 6, at least 1 (the reference's RH_AMOUNT), after the hit.
+    static const uint16_t maxes[] = {600, 605, 606, 12, 11, 5};
+    for (unsigned k = 0; k < 6; ++k) {
+        rh_single(&r, maxes[k], maxes[k], rh_contact(v19_hit(40)), 999);
+        if (rh_start(&run, &r)) {
+            battle_run_turn(&run.b, single, 2, &run.log);
+            const BattleEvent *h = rh_nth(&run.log, 0, 0);
+            RH_CHECK("amount: max HP / 6, at least 1", rh_is(h, holder, attacker, rh_amount(maxes[k])));
+            RH_CHECK("amount: after the hit", v20_index(&run.log, h) > v20_index(&run.log, find(&run.log, EV_DAMAGE)));
+            RH_CHECK("amount: the attacker's HP", battle_active(&run.b, 0)->hp == maxes[k] - rh_amount(maxes[k]));
+        }
+    }
+    // 2. A move without contact: nothing.
+    rh_single(&r, 600, 600, v19_hit(40), 999);
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("no contact: nothing", !rh_nth(&run.log, 0, 0) && battle_active(&run.b, 0)->hp == 600);
+    }
+    // 3. Two strikes: one helmet after each strike.
+    rh_single(&r, 600, 600, rh_contact(v19_multi(20, 2)), 999);
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        const BattleEvent *h0 = rh_nth(&run.log, 0, 0), *h1 = rh_nth(&run.log, 0, 1);
+        const BattleEvent *d1 = v20_nth(&run.log, EV_DAMAGE, 1, 1);
+        RH_CHECK("multi-hit: one per strike", rh_is(h0, holder, attacker, 100) && rh_is(h1, holder, attacker, 100) &&
+                 !rh_nth(&run.log, 0, 2));
+        RH_CHECK("multi-hit: between the strikes", v20_index(&run.log, h0) < v20_index(&run.log, d1) &&
+                 v20_index(&run.log, d1) < v20_index(&run.log, h1));
+    }
+    // 4. Rough Skin (max HP / 8) and Iron Barbs first, then the helmet.
+    for (unsigned k = 0; k < 2; ++k) {
+        rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+        give(&r.opponent[0], k ? IRON_BARBS : ROUGH_SKIN);
+        if (rh_start(&run, &r)) {
+            battle_run_turn(&run.b, single, 2, &run.log);
+            const BattleEvent *skin = find(&run.log, EV_ABILITY_DAMAGE), *h = rh_nth(&run.log, 0, 0);
+            RH_CHECK("contact ability first", skin && skin->amount == 75 && rh_is(h, holder, attacker, 100) &&
+                     v20_index(&run.log, skin) < v20_index(&run.log, h));
+            RH_CHECK("contact ability: 425 left", battle_active(&run.b, 0)->hp == 425);
+        }
+    }
+    // 5. Rough Skin knocks the attacker out: no helmet.
+    rh_single(&r, 600, 50, rh_contact(v19_hit(40)), 999);
+    give(&r.opponent[0], ROUGH_SKIN);
+    add_reserve(&r, 0);
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("Rough Skin knock-out: no helmet", run.b.sides[0].battlers[0].fainted && !rh_nth(&run.log, 0, 0));
+    }
+    // 6. A hit on the holder's substitute: nothing.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    if (rh_start(&run, &r)) {
+        battle_active(&run.b, 1)->vol.substitute_hp = 200;
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("substitute: nothing", !rh_nth(&run.log, 0, 0) && battle_active(&run.b, 1)->hp == 999);
+    }
+    // 7. The first strike breaks the substitute, the second hits the holder: one helmet.
+    rh_single(&r, 600, 600, rh_contact(v19_multi(40, 2)), 999);
+    if (rh_start(&run, &r)) {
+        battle_active(&run.b, 1)->vol.substitute_hp = 1;
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("substitute broken, then the holder: once", find(&run.log, EV_SUBSTITUTE_BREAK) &&
+                 rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100) && !rh_nth(&run.log, 0, 1));
+    }
+    // 8. The holder knocked out by the hit: the helmet still fires.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 1);
+    add_reserve(&r, 1);
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("holder knocked out: still", run.b.sides[1].battlers[0].fainted &&
+                 rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100) && battle_active(&run.b, 0)->hp == 500);
+    }
+    // 9. The helmet knocks the attacker out after the first of two strikes: the second does not come.
+    rh_single(&r, 600, 50, rh_contact(v19_multi(20, 2)), 999);
+    add_reserve(&r, 0);
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("attacker knocked out: one strike", run.b.sides[0].battlers[0].fainted &&
+                 rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 50) && !v20_nth(&run.log, EV_DAMAGE, 1, 1));
+    }
+    // 10. Struggle (contact): its recoil (max HP / 4) first, then the helmet (the reference's RH_STRUGGLE).
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    if (rh_start(&run, &r)) {
+        for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+        battle_run_turn(&run.b, (Action[]){{.kind = ACT_STRUGGLE, .user = {0, 0}}, move(1, 0, 0)}, 2, &run.log);
+        const BattleEvent *recoil = find(&run.log, EV_RECOIL), *h = rh_nth(&run.log, 0, 0);
+        RH_CHECK("Struggle: recoil 150, then the helmet 100", recoil && recoil->amount == 150 &&
+                 rh_is(h, holder, attacker, 100) && v20_index(&run.log, recoil) < v20_index(&run.log, h));
+    }
+    // 11. Double: the partner's contact hit on the holder: the helmet hurts the partner.
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = RH_V22;
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
+    v19_mon(&r.player[1], 999, 999, 20, rh_helmet(), wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, (BattleItem){0}, wait_move());
+    if (rh_start(&run, &r)) {
+        Action ally = move(0, 0, 0);
+        ally.target = (Target){{0, 1}};
+        const Action a[] = {ally, v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+        battle_run_turn(&run.b, a, 4, &run.log);
+        RH_CHECK("Double: the partner's hit", rh_is(rh_nth(&run.log, 0, 0), (Position){0, 1}, attacker, 100));
+    }
+    // 12. Double: a spread contact move into two holders: one helmet per target, after its own hit.
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = RH_V22;
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_spread(40)));
+    v19_mon(&r.player[1], 999, 999, 20, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, rh_helmet(), wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, rh_helmet(), wait_move());
+    if (rh_start(&run, &r)) {
+        const Action a[] = {move(0, 0, 0), v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+        battle_run_turn(&run.b, a, 4, &run.log);
+        const BattleEvent *h0 = rh_nth(&run.log, 0, 0), *h1 = rh_nth(&run.log, 0, 1);
+        RH_CHECK("Double spread: both holders", h0 && h1 && h0->user.side == 1 && h1->user.side == 1 &&
+                 h0->user.slot != h1->user.slot && h0->amount == 100 && h1->amount == 100);
+        RH_CHECK("Double spread: 400 left", battle_active(&run.b, 0)->hp == 400);
+    }
+    // 13. Triple: the centre's spread contact move over three holders (no Expansion reference: GC only).
+    make_consumable(&r, BATTLE_FORMAT_TRIPLE);
+    r.version = RH_V22;
+    for (unsigned i = 0; i < 3; ++i) {
+        v19_mon(&r.player[i], 600, 600, 20, (BattleItem){0}, wait_move());
+        v19_mon(&r.opponent[i], 999, 999, 10, rh_helmet(), wait_move());
+    }
+    v19_mon(&r.player[1], 600, 600, 100, (BattleItem){0}, rh_contact(v19_spread(40)));
+    if (rh_start(&run, &r)) {
+        Action a[6];
+        unsigned n = 0;
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t slot = 0; slot < 3; ++slot) a[n++] = v19_wait(side, slot);
+        a[1] = move(0, 1, 1);
+        battle_run_turn(&run.b, a, 6, &run.log);
+        RH_CHECK("Triple spread: three helmets", rh_nth(&run.log, 0, 2) && !rh_nth(&run.log, 0, 3) &&
+                 battle_active(&run.b, 1)->hp == 300);
+    }
+    // 14. Rotation: the front holder hit by the front attacker (GC only).
+    make_consumable(&r, BATTLE_FORMAT_ROTATION);
+    r.version = RH_V22;
+    for (unsigned i = 0; i < 3; ++i) {
+        v19_mon(&r.player[i], 600, 600, 20, (BattleItem){0}, wait_move());
+        v19_mon(&r.opponent[i], 999, 999, 10, (BattleItem){0}, wait_move());
+    }
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
+    v19_mon(&r.opponent[0], 999, 999, 10, rh_helmet(), wait_move());
+    if (rh_start(&run, &r)) {
+        battle_run_turn(&run.b, single, 2, &run.log);
+        RH_CHECK("Rotation: the front holder", rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100));
+    }
+    // Refusals that hold today and must hold after V22: the new timing or
+    // operation in an older request, and the operation at another timing.
+    {
+        static BattleRequest q;
+        static uint8_t bytes[8192];
+        BattleItem wrong = rh_helmet();
+        wrong.records[0].hp.timing = BITIME_END_TURN;
+        const BattleItem items[] = {rh_helmet(), rh_helmet(), wrong};
+        const uint8_t versions[] = {BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL, BATTLE_REQUEST_VERSION_MOVE_ITEMS, RH_V22};
+        for (unsigned k = 0; k < 3; ++k) {
+            make_consumable(&q, BATTLE_FORMAT_SINGLE);
+            q.version = versions[k];
+            v19_mon(&q.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
+            v19_mon(&q.opponent[0], 999, 999, 30, items[k], wait_move());
+            ++rh_refusals;
+            const uint32_t n = battle_request_encode(&q, bytes, sizeof bytes);
+            static Battle b;
+            if (!n || battle_init(&b, &q, 1) != BI_OK) ++rh_refusals_held;
+            else printf("  rh refusal not held: case %u\n", k);
+        }
+    }
+    printf("rocky helmet (V22): %u cases, %u started (%u refused at the start), %u effect checks, %u failed; "
+           "refusals %u of %u hold\n", rh_cases, rh_started, rh_cases - rh_started, rh_checks, rh_failed,
+           rh_refusals_held, rh_refusals);
+    return rh_started == rh_cases && !rh_failed && rh_refusals_held == rh_refusals ? 0 : 1;
+}
+#endif
+
 int main(void) {
 #ifdef GC_TEST_V20
     return test_v20_life_orb();  // only the saved V20 cases (docs/items.md 14.8)
 #endif
 #ifdef GC_TEST_SHELL_BELL
     return test_v21_shell_bell();  // only the Shell Bell cases (docs/shell-bell.md 8)
+#endif
+#ifdef GC_TEST_ROCKY_HELMET
+    return test_v22_rocky_helmet();  // only the Rocky Helmet cases (docs/rocky-helmet.md 10), failing first
 #endif
     test_request_roundtrip();
     test_messages();
