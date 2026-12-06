@@ -132,7 +132,9 @@ typedef enum { EV_MOVE_USED, EV_MISS, EV_DAMAGE, EV_NO_EFFECT, EV_FAINT, EV_FORF
                                       // (amount = Pokemon holding an item, battler = those not simulated)
               // V18 item HP records: target = holder, item = its item id, amount and hp_after.
               EV_ITEM_HEAL,           // the holder regains HP from its item (Leftovers)
-              EV_ITEM_DAMAGE,         // the holder loses HP to its item (Black Sludge); EV_FAINT may follow
+              EV_ITEM_DAMAGE,         // the holder loses HP to its item (Black Sludge); EV_FAINT may follow.
+                                      // V22 contact hit (Rocky Helmet): user = holder, target = the attacker
+                                      // that loses the HP (amount = its max HP / divisor, hp_after)
               // V19 consumable items (docs/items.md 12): target = holder, item = its item id.
               EV_ITEM_CURE,           // condition = the BST_* status cured, or BATTLE_CURED_CONFUSION
               EV_ITEM_ENDURE,         // the holder kept 1 HP from a lethal hit (Focus Sash)

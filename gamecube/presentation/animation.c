@@ -263,7 +263,10 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
         case EV_ITEM_HEAL:
         case EV_ITEM_DAMAGE:
             if (!battle_layout_anchor(layout, e->target)) break;
-            message(a, (SceneMessage){.kind = e->kind == EV_ITEM_HEAL ? MSG_ITEM_HEAL : MSG_ITEM_DAMAGE,
+            // V22: user (the holder) is not target (the attacker): another Pokemon's item hurt it.
+            message(a, (SceneMessage){.kind = e->kind == EV_ITEM_HEAL ? MSG_ITEM_HEAL :
+                                              (e->user.side != e->target.side || e->user.slot != e->target.slot)
+                                                  ? MSG_ITEM_CONTACT_DAMAGE : MSG_ITEM_DAMAGE,
                                       .subject = e->target, .item = e->item}, 0);
             if (e->kind == EV_ITEM_DAMAGE) add(a, (AnimationStep){.kind = ANIM_HIT, .target = e->target, .frames = 16});
             add(a, (AnimationStep){.kind = ANIM_HP, .target = e->target, .hp = e->hp_after});

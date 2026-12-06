@@ -171,6 +171,35 @@ void bc_item_after_move(Battle *b, Position user, const BcMoveEnd *end, EventLog
     item_hp(b, user, BITIME_AFTER_MOVE, end, log);  // not used up
 }
 
+// MOVEEND_ITEM_EFFECTS_TARGET, TryRockyHelmet: the holder was damaged by the
+// strike, a substitute excluded (IsBattlerTurnDamaged EXCLUDING_SUBSTITUTES:
+// the caller runs this only after a strike on the Pokemon itself), the
+// attacker is alive, the move makes contact (Protective Pads, Long Reach,
+// Punching Glove and Magic Guard are the exporter's to refuse or normalise:
+// docs/rocky-helmet.md 6), then the attacker's non-Dynamax max HP / divisor,
+// at least 1 (SetPassiveDamageAmount). The holder's own HP does not matter
+// (ItemBattleEffects runs it for a fainted holder too: bc_item looks only at
+// what it holds) and the item is kept. The event names both Pokemon: user =
+// the holder (whose item it is), target = the attacker (who loses the HP);
+// V18-V21 item damage always has user = target.
+void bc_item_contact_hit(Battle *b, Position attacker, Position holder, const BattleMove *move, EventLog *log) {
+    if (b->request->version < BATTLE_REQUEST_VERSION_ON_HIT_ITEMS || !(move->move_flags & BMF_CONTACT) ||
+        (attacker.side == holder.side && attacker.slot == holder.slot))
+        return;
+    const Battler *mon = battle_at(b, holder), *foe = battle_at(b, attacker);
+    if (!mon || !foe || foe->fainted) return;
+    const BattleItemRecord *x = NULL;
+    while ((x = bc_item_next(b, mon, BITEM_HP, x))) {
+        if (x->hp.timing != BITIME_CONTACT_HIT || x->hp.op != BIHP_DAMAGE_ATTACKER) continue;
+        unsigned amount = foe->max_hp / x->hp.divisor;
+        if (!amount) amount = 1;
+        bc_apply_damage(b, (BattleEvent){.kind = EV_ITEM_DAMAGE, .user = holder, .target = attacker,
+                                         .item = battle_held_item(mon)},
+                        (uint16_t)amount, log);
+        return;  // one contact-hit record per item (battle_item_valid)
+    }
+}
+
 // ------------------------------------------------------------- V19 consumable items
 // (docs/items.md 12). The check points are the reference's (ItemBattleEffects
 // with IsOnHpThresholdActivation / IsOnStatusChangeActivation / on switch-in,

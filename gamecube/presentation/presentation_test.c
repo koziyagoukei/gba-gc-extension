@@ -154,6 +154,20 @@ int main(void) {
         healed |= anim.message.kind == MSG_ITEM_HEAL && anim.message.item == 472 && anim.message.subject.side == 0;
     assert(healed && anim.actor[0][BPOS_LEFT].hp == 52 && anim.actor[1][BPOS_RIGHT].hp == 7);
     assert(anim.message.kind == MSG_ITEM_DAMAGE && anim.message.item == 487 && anim.message.subject.slot == BPOS_RIGHT);
+    // V22: the holder's item hurts the Pokemon that struck it (Rocky Helmet): user = the holder,
+    // target = the attacker, whose HP bar and name the message shows with the holder's item.
+    const EventLog helmet = {{
+        {.kind = EV_ITEM_DAMAGE, .user = {1, BPOS_LEFT}, .target = {0, BPOS_CENTER}, .amount = 16, .hp_after = 30,
+         .item = 496},
+    }, 1};
+    animation_play(&anim, triple, &helmet);
+    bool contact = false, own = false;
+    for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) {
+        contact |= anim.message.kind == MSG_ITEM_CONTACT_DAMAGE && anim.message.item == 496 &&
+                   anim.message.subject.side == 0 && anim.message.subject.slot == BPOS_CENTER;
+        own |= anim.message.kind == MSG_ITEM_DAMAGE;
+    }
+    assert(contact && !own && anim.actor[0][BPOS_CENTER].hp == 30);
     // V19: a status berry clears the status icon, a confusion cure the confusion
     // mark; Focus Sash is a message; the use itself shows nothing more.
     const EventLog consumable = {{

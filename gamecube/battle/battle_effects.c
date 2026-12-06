@@ -216,6 +216,8 @@ typedef struct {
     bool per_use_done;  // BETIME_PER_USE effects already ran for this use
     bool typeless;      // Struggle: no type chart, no thaw
     bool deferred;      // V19 single-hit spread move: every target is hit first, results after
+    bool recoil_first;  // V22 Struggle: its recoil comes with the hit, before the contact step
+    bool recoiled;      // ... and has come
     struct {
         bool attempted, landed, struck, sturdy, sash;
         uint8_t effectiveness;
@@ -490,16 +492,26 @@ static void strike_drain(MoveContext *c, unsigned taken) {
         if (c->move->effects[i].kind == BEFF_DRAIN) restore(c, c->user, taken * c->move->effects[i].arg0 / 100u, EV_DRAIN);
 }
 
+// V22 Struggle: its recoil (MOVE_EFFECT_RECOIL_HP_25 in the hit script) before the move end.
+static void struggle_recoil(MoveContext *c) {
+    if (!c->recoil_first || c->recoiled) return;
+    c->recoiled = true;
+    bc_struggle_recoil(c->b, c->user, c->log);
+}
+
 // What follows a hit on the Pokemon itself: Sturdy or Focus Sash (V19), the
-// per-hit effects, V21 the strike's drain (`taken`, 0 before V21), then
-// contact abilities.
+// per-hit effects, V21 the strike's drain (`taken`, 0 before V21), V22
+// Struggle's recoil, then contact abilities and (V22) the holder's
+// contact-hit item (MOVEEND_ABILITIES, then MOVEEND_ITEM_EFFECTS_TARGET).
 static void hit_aftermath(MoveContext *c, Position target, bool sturdy, bool sash, unsigned taken) {
     Battle *b = c->b;
     if (sturdy) bc_ability_event(b, c->log, target, target, bc_ability(b, battle_at(b, target), BABIL_STURDY));
     if (sash) bc_item_endured(b, target, c->log);
     run_secondaries(c, BETIME_PER_HIT, target, true);
     strike_drain(c, taken);
+    struggle_recoil(c);
     bc_ability_contact(b, c->user, target, c->move, c->id, c->log);
+    bc_item_contact_hit(b, c->user, target, c->move, c->log);
 }
 
 // A Fire hit thaws a frozen target (BCR_THAW_ON_FIRE_HIT); `ev` is the hit's event.
@@ -744,13 +756,17 @@ static unsigned knocked_out(const MoveContext *c) {
 }
 
 bool bc_struggle_strike(Battle *b, Position user, Position target, const BattleMove *move, EventLog *log,
-                        unsigned *kos, unsigned *lost) {
-    MoveContext c = {.b = b, .log = log, .user = user, .move = move, .id = BATTLE_MOVE_STRUGGLE, .typeless = true};
+                        unsigned *kos, unsigned *lost, bool *recoiled) {
+    MoveContext c = {.b = b, .log = log, .user = user, .move = move, .id = BATTLE_MOVE_STRUGGLE, .typeless = true,
+                     .recoil_first = b->request->version >= BATTLE_REQUEST_VERSION_ON_HIT_ITEMS};
     *kos = *lost = 0;
+    *recoiled = false;
     const BattleEffect damage = {.kind = BEFF_DAMAGE, .who = BWHO_TARGET, .arg0 = 1, .arg2 = 1};
     if (blocked_by_protect(&c, target) || evaded(&c, target)) return false;
     bool landed, struck;
     *lost = strike(&c, &damage, target, &landed, &struck);  // V21: what Shell Bell heals from
+    if (landed) struggle_recoil(&c);  // V22: a hit on a substitute (no contact step) recoils here
+    *recoiled = c.recoiled;
     if (struck && battle_at(b, target)->fainted) *kos = 1;
     if (landed && bc_items_consumable(b)) {  // V19, the target's move end
         bc_item_status_check(b, target, log);

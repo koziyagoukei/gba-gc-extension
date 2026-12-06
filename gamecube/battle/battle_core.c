@@ -775,6 +775,13 @@ void bc_apply_damage(Battle *b, BattleEvent ev, uint16_t damage, EventLog *log) 
     }
 }
 
+void bc_struggle_recoil(Battle *b, Position user, EventLog *log) {
+    const unsigned max_hp = battle_at(b, user)->max_hp;
+    const unsigned rounding = b->request->struggle_recoil == BSTRUGGLE_MAX_HP_NEAREST ? 2 : 0;
+    const uint16_t recoil = (max_hp + rounding) / 4u;
+    bc_apply_damage(b, (BattleEvent){.kind = EV_RECOIL, .user = user, .target = user}, recoil ? recoil : 1, log);
+}
+
 static void execute_struggle(Battle *b, Position user, EventLog *log) {
     const BattleRequest *rules = b->request;
     const Battler *origin = battle_at(b, user);
@@ -797,14 +804,13 @@ static void execute_struggle(Battle *b, Position user, EventLog *log) {
     // Protect, semi-invulnerable states and substitutes apply as to any hit;
     // the recoil follows only a hit that landed (a substitute hit counts).
     unsigned kos, lost;
-    if (!bc_struggle_strike(b, user, target, &move, log, &kos, &lost)) {
+    bool recoiled;
+    if (!bc_struggle_strike(b, user, target, &move, log, &kos, &lost, &recoiled)) {
         bc_items_after_action(b, user, false, NULL, log);  // V19: the move end
         return;
     }
-    const unsigned max_hp = battle_at(b, user)->max_hp;
-    const unsigned rounding = rules->struggle_recoil == BSTRUGGLE_MAX_HP_NEAREST ? 2 : 0;
-    const uint16_t recoil = (max_hp + rounding) / 4u;
-    bc_apply_damage(b, (BattleEvent){.kind = EV_RECOIL, .user = user, .target = user}, recoil ? recoil : 1, log);
+    // V11-V21: the recoil after the hit's results (contact abilities); V22 had it with the hit.
+    if (!recoiled) bc_struggle_recoil(b, user, log);
     bc_items_actor_check(b, user, log);  // V19: after the recoil, before Moxie
     bc_ability_after_move(b, user, kos, log);  // Moxie, after recoil
     // V20 Life Orb, V21 Shell Bell (the HP the hit took / 8): after Struggle's own recoil.

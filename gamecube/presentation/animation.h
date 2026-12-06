@@ -23,6 +23,9 @@ typedef enum {
     // V19 consumable items: subject = holder, item = its item id; MSG_ITEM_CURE
     // condition = the BST_* status cured, or BATTLE_CURED_CONFUSION.
     MSG_ITEM_CURE, MSG_ITEM_ENDURE,
+    // V22: the holder's item hurt the Pokemon that struck it (Rocky Helmet):
+    // subject = that Pokemon, item = the holder's item id.
+    MSG_ITEM_CONTACT_DAMAGE,
 } MessageKind;
 
 typedef struct {

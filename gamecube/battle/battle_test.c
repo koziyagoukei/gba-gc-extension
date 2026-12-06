@@ -10203,8 +10203,9 @@ static void test_v21_wire(void) {
     static uint8_t bytes[8192], v20_bytes[8192];
     const uint8_t v20 = BATTLE_REQUEST_VERSION_MOVE_ITEMS, v21 = BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
     const BattleItem bell = sb_shell_bell(), orb = v20_life_orb();
-    assert(v21 == 21 && BATTLE_APP_VERSION_AFTER_MOVE_HEAL == 21 && BATTLE_REQUEST_VERSION_LATEST == v21);
-    assert(BIHP_HEAL_DEALT == 4 && BIHP_COUNT == 5);
+    // M4-B1c-2b: V22 (Rocky Helmet) follows V21 and adds operation 5; V21's own values are unchanged.
+    assert(v21 == 21 && BATTLE_APP_VERSION_AFTER_MOVE_HEAL == 21 && BATTLE_REQUEST_VERSION_LATEST == v21 + 1);
+    assert(BIHP_HEAL_DEALT == 4 && BIHP_DAMAGE_ATTACKER == 5 && BIHP_COUNT == 6);
     for (uint8_t v = BATTLE_REQUEST_VERSION_ITEMS; v <= v21; ++v) {
         assert(battle_item_valid(&bell, 253, R_COUNT, v) == (v == v21));   // V21 only
         assert(battle_item_valid(&orb, 270, R_COUNT, v) == (v >= v20));    // Life Orb from V20, still in V21
@@ -10250,17 +10251,20 @@ static void test_v21_wire(void) {
     for (uint32_t i = BATTLE_ITEM_HEADER_BYTES; i + sizeof record <= n; ++i)
         if (!memcmp(bytes + i, record, sizeof record) && bytes[i - 4] == BICLASS_RECORDS && bytes[i - 3] == 1) ++found;
     assert(found == 1);
-    // Relabelled V20 the bytes are malformed; there is no V22.
+    // Relabelled V20 the bytes are malformed; relabelled V22 (M4-B1c-2b: V21's layout and
+    // records) they are valid; after the latest version there is none.
     bytes[0] = v20;
     assert(!battle_request_decode(bytes, n, &d));
     bytes[0] = v21 + 1;
+    assert(battle_request_decode(bytes, n, &d) && d.version == v21 + 1);
+    bytes[0] = BATTLE_REQUEST_VERSION_LATEST + 1;
     assert(!battle_request_decode(bytes, n, &d));
     bytes[0] = v21;
     assert(battle_request_decode(bytes, n, &d));
-    // Never encoded for a V20 peer, nor run from memory as V20; V22 is not a version.
+    // Never encoded for a V20 peer, nor run from memory as V20; nothing after the latest version.
     r.version = v20;
     assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) == BI_CONDITIONS);
-    r.version = v21 + 1;
+    r.version = BATTLE_REQUEST_VERSION_LATEST + 1;
     assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) != BI_OK);
     // Built in memory as V21 with a bad record: battle_init refuses it as the decoder does.
     r.version = v21;
@@ -10273,7 +10277,7 @@ static void test_v21_wire(void) {
     const uint32_t n21 = battle_request_encode(&r, bytes, sizeof bytes);
     assert(n20 && n20 == n21 && v20_bytes[0] == v20 && bytes[0] == v21 && !memcmp(v20_bytes + 1, bytes + 1, n20 - 1));
     assert(BATTLE_REQUEST_MAX_BYTES(6, 21) == 3165);  // the layout is V20's
-    printf("v21 wire: Shell Bell V21 only, Life Orb kept, edges, the record bytes, V20 and V22 refused, "
+    printf("v21 wire: Shell Bell V21 only, Life Orb kept, edges, the record bytes, V20 refused, V22 decodes (LATEST + 1 refused), "
            "init check, request %u B (max 3165)\n", (unsigned)n);
 #undef V21_ITEM
 }
@@ -11087,25 +11091,18 @@ static void test_v19_formats(void) {
 
 // ---------------------------------------------------------------- M4-B1c-2a: Rocky Helmet (failing first)
 //
-// The cases of docs/rocky-helmet.md 10 for the proposed request V22 (Rocky
-// Helmet: BITEM_HP at the proposed timing BITIME_CONTACT_HIT with the proposed
-// operation BIHP_DAMAGE_ATTACKER: the attacker's max HP / 6, at least 1, after
-// each strike that took HP from the holder (not its substitute) with a contact
-// move, the contact abilities first, the attacker alive; the holder may have
-// fainted). The values and the event shape (EV_ITEM_DAMAGE, user = the holder,
-// target = the attacker) are provisional: B1c-2a fixes the reference, not the
-// format. Built only by tools/rocky-helmet-tests.sh (-DGC_TEST_ROCKY_HELMET).
-// Until the core implements V22 every V22 case is refused at its start.
-#ifdef GC_TEST_ROCKY_HELMET
-#ifdef BATTLE_REQUEST_VERSION_ON_HIT_ITEMS
+// The cases of docs/rocky-helmet.md 10 for request V22 (Rocky Helmet: BITEM_HP
+// at BITIME_CONTACT_HIT with BIHP_DAMAGE_ATTACKER: the attacker's max HP / 6,
+// at least 1, after each strike that took HP from the holder (not its
+// substitute) with a contact move, the contact abilities first, the attacker
+// alive; the holder may have fainted; EV_ITEM_DAMAGE with user = the holder,
+// target = the attacker). Written failing first in M4-B1c-2a (built only by
+// tools/rocky-helmet-tests.sh then); M4-B1c-2b defines V22, runs them in the
+// default suite and corrects four case set-ups that could not run before
+// (docs/rocky-helmet.md 12.4).
 #define RH_V22 BATTLE_REQUEST_VERSION_ON_HIT_ITEMS
 #define RH_CONTACT_HIT BITIME_CONTACT_HIT
 #define RH_DAMAGE_ATTACKER BIHP_DAMAGE_ATTACKER
-#else
-#define RH_V22 22             // proposed request/APP V22 (docs/rocky-helmet.md 4)
-#define RH_CONTACT_HIT 6      // proposed BITIME_CONTACT_HIT (BITIME_COUNT today)
-#define RH_DAMAGE_ATTACKER 5  // proposed BIHP_DAMAGE_ATTACKER (BIHP_COUNT today)
-#endif
 #define RH_ITEM 496           // ITEM_ROCKY_HELMET in the Frontier build
 static unsigned rh_cases, rh_started, rh_checks, rh_failed, rh_refusals, rh_refusals_held;
 #define RH_CHECK(name, cond)                                                    \
@@ -11239,12 +11236,17 @@ static int test_v22_rocky_helmet(void) {
                  rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100) && battle_active(&run.b, 0)->hp == 500);
     }
     // 9. The helmet knocks the attacker out after the first of two strikes: the second does not come.
+    // M4-B1c-2b: the event's amount is the computed max HP / 6 (100), as every
+    // GC damage event (Rough Skin, Life Orb, recoil); the HP the attacker lost
+    // is all it had (50, the reference's HP bar), hp_after 0. The B1c-2a
+    // draft checked amount 50 before any event existed.
     rh_single(&r, 600, 50, rh_contact(v19_multi(20, 2)), 999);
     add_reserve(&r, 0);
     if (rh_start(&run, &r)) {
         battle_run_turn(&run.b, single, 2, &run.log);
+        const BattleEvent *h = rh_nth(&run.log, 0, 0);
         RH_CHECK("attacker knocked out: one strike", run.b.sides[0].battlers[0].fainted &&
-                 rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 50) && !v20_nth(&run.log, EV_DAMAGE, 1, 1));
+                 rh_is(h, holder, attacker, 100) && h->hp_after == 0 && !v20_nth(&run.log, EV_DAMAGE, 1, 1));
     }
     // 10. Struggle (contact): its recoil (max HP / 4) first, then the helmet (the reference's RH_STRUGGLE).
     rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
@@ -11256,18 +11258,23 @@ static int test_v22_rocky_helmet(void) {
                  rh_is(h, holder, attacker, 100) && v20_index(&run.log, recoil) < v20_index(&run.log, h));
     }
     // 11. Double: the partner's contact hit on the holder: the helmet hurts the partner.
+    // M4-B1c-2b: the GC's commands give a single-target move foes only
+    // (battle_action_valid), so a partner reaches the holder with a move that
+    // hits every adjacent Pokemon; the B1c-2a draft aimed a single-target move
+    // at the ally, which the core refuses as a command.
     make_consumable(&r, BATTLE_FORMAT_DOUBLE);
     r.version = RH_V22;
-    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
+    BattleMove around = rh_contact(v19_hit(40));
+    around.target = BTARGET_ALL_ADJACENT;
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, around);
     v19_mon(&r.player[1], 999, 999, 20, rh_helmet(), wait_move());
     v19_mon(&r.opponent[0], 999, 999, 30, (BattleItem){0}, wait_move());
     v19_mon(&r.opponent[1], 999, 999, 25, (BattleItem){0}, wait_move());
     if (rh_start(&run, &r)) {
-        Action ally = move(0, 0, 0);
-        ally.target = (Target){{0, 1}};
-        const Action a[] = {ally, v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+        const Action a[] = {move(0, 0, 0), v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
         battle_run_turn(&run.b, a, 4, &run.log);
-        RH_CHECK("Double: the partner's hit", rh_is(rh_nth(&run.log, 0, 0), (Position){0, 1}, attacker, 100));
+        RH_CHECK("Double: the partner's hit", rh_is(rh_nth(&run.log, 0, 0), (Position){0, 1}, attacker, 100) &&
+                 !rh_nth(&run.log, 0, 1) && battle_active(&run.b, 0)->hp == 500);
     }
     // 12. Double: a spread contact move into two holders: one helmet per target, after its own hit.
     make_consumable(&r, BATTLE_FORMAT_DOUBLE);
@@ -11299,8 +11306,9 @@ static int test_v22_rocky_helmet(void) {
             for (uint8_t slot = 0; slot < 3; ++slot) a[n++] = v19_wait(side, slot);
         a[1] = move(0, 1, 1);
         battle_run_turn(&run.b, a, 6, &run.log);
+        // M4-B1c-2b: the attacker is the player's centre (the B1c-2a draft read the opponent's lead).
         RH_CHECK("Triple spread: three helmets", rh_nth(&run.log, 0, 2) && !rh_nth(&run.log, 0, 3) &&
-                 battle_active(&run.b, 1)->hp == 300);
+                 battle_at(&run.b, (Position){0, 1})->hp == 300);
     }
     // 14. Rotation: the front holder hit by the front attacker (GC only).
     make_consumable(&r, BATTLE_FORMAT_ROTATION);
@@ -11312,8 +11320,12 @@ static int test_v22_rocky_helmet(void) {
     v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
     v19_mon(&r.opponent[0], 999, 999, 10, rh_helmet(), wait_move());
     if (rh_start(&run, &r)) {
-        battle_run_turn(&run.b, single, 2, &run.log);
-        RH_CHECK("Rotation: the front holder", rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100));
+        // M4-B1c-2b: the Rotation front is BPOS_CENTER (the B1c-2a draft commanded slot 0, which the core refuses).
+        const Position front[2] = {{0, BPOS_CENTER}, {1, BPOS_CENTER}};
+        const Action a[] = {move(0, BPOS_CENTER, BPOS_CENTER), v19_wait(1, BPOS_CENTER)};
+        battle_run_turn(&run.b, a, 2, &run.log);
+        RH_CHECK("Rotation: the front holder", rh_is(rh_nth(&run.log, 0, 0), front[1], front[0], 100) &&
+                 battle_at(&run.b, front[0])->hp == 500);
     }
     // Refusals that hold today and must hold after V22: the new timing or
     // operation in an older request, and the operation at another timing.
@@ -11341,7 +11353,576 @@ static int test_v22_rocky_helmet(void) {
            rh_refusals_held, rh_refusals);
     return rh_started == rh_cases && !rh_failed && rh_refusals_held == rh_refusals ? 0 : 1;
 }
-#endif
+
+// ---------------------------------------------------------------- M4-B1c-2b: V22 beyond the first cases
+//
+// The record's rules and bytes, the paths around a strike (faints, Rough
+// Skin, items of the attacker, normalised items), Struggle's V22 order (its
+// recoil with the hit) against V11-V21's, the formats, and V21 battles without
+// a contact-hit record unchanged in V22 (docs/rocky-helmet.md 12).
+static void test_v22_wire(void) {
+    static BattleRequest r, u, d;
+    static Battle b;
+    static uint8_t bytes[8192], other[8192];
+    const uint8_t v20 = BATTLE_REQUEST_VERSION_MOVE_ITEMS, v21 = BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
+    const uint8_t v22 = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS;
+    const BattleItem helmet = rh_helmet(), bell = sb_shell_bell(), orb = v20_life_orb();
+    assert(v22 == 22 && BATTLE_APP_VERSION_ON_HIT_ITEMS == 22 && BATTLE_REQUEST_VERSION_LATEST == v22);
+    assert(BITIME_CONTACT_HIT == 6 && BITIME_COUNT == 7 && BIHP_DAMAGE_ATTACKER == 5 && BIHP_COUNT == 6);
+    for (uint8_t v = BATTLE_REQUEST_VERSION_ITEMS; v <= v22; ++v) {
+        assert(battle_item_valid(&helmet, RH_ITEM, R_COUNT, v) == (v == v22));  // V22 only
+        assert(battle_item_valid(&bell, 253, R_COUNT, v) == (v >= v21));       // Shell Bell kept
+        assert(battle_item_valid(&orb, 270, R_COUNT, v) == (v >= v20));        // Life Orb kept
+        // The operation at any older timing, in any version: refused.
+        for (uint8_t t = BITIME_END_TURN; t < BITIME_CONTACT_HIT; ++t) {
+            BattleItem x = helmet;
+            x.records[0].hp.timing = t;
+            assert(!battle_item_valid(&x, RH_ITEM, R_COUNT, v));
+        }
+    }
+    unsigned checks = 0;
+#define V22_ITEM(edit, ok)                                                                     \
+    do {                                                                                       \
+        BattleItem x = helmet;                                                                 \
+        edit;                                                                                  \
+        assert(battle_item_valid(&x, RH_ITEM, R_COUNT, v22) == (ok));                          \
+        ++checks;                                                                              \
+    } while (0)
+    V22_ITEM(x.records[0].hp.divisor = 0, false);
+    V22_ITEM(x.records[0].hp.divisor = 1, false);
+    V22_ITEM(x.records[0].hp.divisor = 2, true);
+    V22_ITEM(x.records[0].hp.divisor = 255, true);
+    V22_ITEM(x.records[0].hp.reserved = 1, false);
+    V22_ITEM((x.records[0].hp.pred = (BattlePredicate){BPRED_NONE, 1}), false);
+    V22_ITEM((x.records[0].hp.pred = (BattlePredicate){BPRED_HAS_TYPE, R_FIRE}), false);
+    V22_ITEM((x.records[0].hp.pred = (BattlePredicate){BPRED_HP_AT_MOST, 2}), false);
+    V22_ITEM(x.records[0].flags = BIREC_CONSUMED, false);                 // the item is kept
+    V22_ITEM(x.records[0].flags = 2, false);
+    for (uint8_t t = 0; t <= BITIME_COUNT; ++t) V22_ITEM(x.records[0].hp.timing = t, t == BITIME_CONTACT_HIT);
+    for (uint8_t op = 0; op <= BIHP_COUNT; ++op) V22_ITEM(x.records[0].hp.op = op, op == BIHP_DAMAGE_ATTACKER);
+    V22_ITEM((x.count = 2, x.records[1] = x.records[0]), false);          // two contact-hit records
+    V22_ITEM((x.count = 2, x.records[1] = orb.records[1]), true);         // one of each timing
+    V22_ITEM((x.count = 2, x.records[1] = orb.records[0]), true);         // with a modifier
+    V22_ITEM(x.source = 254, false);                                      // the block names the held item
+    V22_ITEM(x.count = 0, false);                                         // RECORDS without a record
+    V22_ITEM(x.count = BATTLE_MAX_ITEM_RECORDS + 1, false);
+    V22_ITEM(x.cls = BICLASS_UNSUPPORTED, false);                         // a class that does not fit
+    V22_ITEM((x.cls = BICLASS_UNSUPPORTED, x.count = 0), true);           // what a V21 exporter sends
+    V22_ITEM((x.cls = BICLASS_NONE, x.count = 0), true);
+    // A V22 request round-trips; the holder's block is the documented bytes.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    const uint32_t n = battle_request_encode(&r, bytes, sizeof bytes);
+    assert(n && bytes[0] == v22 && n == battle_request_size(&r) && n <= BATTLE_REQUEST_MAX_BYTES(6, 21));
+    assert(battle_request_decode(bytes, n, &d) && d.version == v22);
+    const BattleItem *got = &d.opponent[0].mon.item;
+    assert(got->cls == BICLASS_RECORDS && got->count == 1 && got->source == RH_ITEM &&
+           !memcmp(&got->records[0], &helmet.records[0], sizeof helmet.records[0]));
+    static const uint8_t record[BATTLE_ITEM_RECORD_BYTES] = {BITEM_HP, BITIME_CONTACT_HIT, BIHP_DAMAGE_ATTACKER, 6,
+                                                            0, 0, 0, 0};
+    unsigned found = 0;
+    for (uint32_t i = BATTLE_ITEM_HEADER_BYTES; i + sizeof record <= n; ++i)
+        if (!memcmp(bytes + i, record, sizeof record) && bytes[i - 4] == BICLASS_RECORDS && bytes[i - 3] == 1 &&
+            bytes[i - 2] == (RH_ITEM & 0xff) && bytes[i - 1] == (RH_ITEM >> 8))
+            ++found;
+    assert(found == 1);
+    // +8 bytes against the same battle with the helmet sent as a V21 exporter sends it.
+    u = r;
+    u.version = v21;
+    u.rules |= RULE_IGNORE_ITEMS;
+    r.rules |= RULE_IGNORE_ITEMS;
+    hold(&u.opponent[0], (BattleItem){.cls = BICLASS_UNSUPPORTED, .source = RH_ITEM});
+    const uint32_t n21 = battle_request_encode(&u, other, sizeof other), n22 = battle_request_encode(&r, bytes, sizeof bytes);
+    assert(n21 && n22 == n21 + BATTLE_ITEM_RECORD_BYTES);
+    r.rules &= (uint16_t)~RULE_IGNORE_ITEMS;
+    // Relabelled V21 or V20 the record is refused; nothing after V22.
+    assert(battle_request_encode(&r, bytes, sizeof bytes) == n);
+    bytes[0] = v21;
+    assert(!battle_request_decode(bytes, n, &d));
+    bytes[0] = v20;
+    assert(!battle_request_decode(bytes, n, &d));
+    bytes[0] = v22 + 1;
+    assert(!battle_request_decode(bytes, n, &d));
+    bytes[0] = v22;
+    assert(battle_request_decode(bytes, n, &d));
+    // Never encoded for a V21 peer, nor run from memory as V21; built in memory
+    // as V22 with a bad record, battle_init refuses it as the decoder does.
+    r.version = v21;
+    assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) == BI_CONDITIONS);
+    r.version = v22 + 1;
+    assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) != BI_OK);
+    r.version = v22;
+    r.opponent[0].mon.item.records[0].hp.divisor = 1;
+    assert(battle_init(&b, &r, 1) == BI_CONDITIONS && !battle_request_encode(&r, bytes, sizeof bytes));
+    r.opponent[0].mon.item.records[0].hp.divisor = 6;
+    r.opponent[0].mon.item.records[0].hp.timing = BITIME_AFTER_MOVE;  // the operation at Life Orb's place
+    assert(battle_init(&b, &r, 1) == BI_CONDITIONS && !battle_request_encode(&r, bytes, sizeof bytes));
+    // Without the helmet a V21 request relabelled V22 has the same bytes but the version byte.
+    sb_single(&r, 400, 100, v19_hit(120), 999);
+    const uint32_t s21 = battle_request_encode(&r, other, sizeof other);
+    r.version = v22;
+    const uint32_t s22 = battle_request_encode(&r, bytes, sizeof bytes);
+    assert(s21 && s21 == s22 && other[0] == v21 && bytes[0] == v22 && !memcmp(other + 1, bytes + 1, s21 - 1));
+    // The largest request is unchanged: four records per item already fit.
+    assert(BATTLE_REQUEST_MAX_BYTES(6, 21) == 3165);
+    printf("v22 wire: Rocky Helmet V22 only, Life Orb and Shell Bell kept, %u record edges, the record bytes, "
+           "+%u B per holder (request %u B, max 3165), V20 / V21 / V23 refused, init check\n",
+           checks, (unsigned)(n22 - n21), (unsigned)n);
+#undef V22_ITEM
+}
+
+static unsigned rh_index(const EventLog *log, EventKind kind, uint8_t side, unsigned nth) {
+    return v20_index(log, v20_nth(log, kind, side, nth));
+}
+
+static void test_v22_paths(void) {
+    static BattleRequest r;
+    static V20Run run;
+    static Battle b;
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    const Position holder = {1, 0}, attacker = {0, 0};
+    // The holder knocked out by the first of three strikes: one helmet, the move stops.
+    rh_single(&r, 600, 600, rh_contact(v19_multi(20, 3)), 1);
+    add_reserve(&r, 1);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(run.b.sides[1].battlers[0].fainted && rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100) &&
+           !rh_nth(&run.log, 0, 1) && v20_nth(&run.log, EV_DAMAGE, 1, 0) && !v20_nth(&run.log, EV_DAMAGE, 1, 1) &&
+           battle_active(&run.b, 0)->hp == 500);
+    // Rough Skin and the helmet on each of two strikes: skin, helmet, strike, skin, helmet.
+    rh_single(&r, 600, 600, rh_contact(v19_multi(20, 2)), 999);
+    give(&r.opponent[0], ROUGH_SKIN);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(rh_index(&run.log, EV_ABILITY_DAMAGE, 0, 0) < rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0) &&
+           rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0) < rh_index(&run.log, EV_DAMAGE, 1, 1) &&
+           rh_index(&run.log, EV_DAMAGE, 1, 1) < rh_index(&run.log, EV_ABILITY_DAMAGE, 0, 1) &&
+           rh_index(&run.log, EV_ABILITY_DAMAGE, 0, 1) < rh_index(&run.log, EV_ITEM_DAMAGE, 0, 1) &&
+           battle_active(&run.b, 0)->hp == 250);
+    // Rough Skin leaves 85, the helmet knocks the attacker out (its faint after the helmet).
+    rh_single(&r, 600, 160, rh_contact(v19_hit(40)), 999);
+    give(&r.opponent[0], ROUGH_SKIN);
+    add_reserve(&r, 0);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    const BattleEvent *h = rh_nth(&run.log, 0, 0);
+    assert(find(&run.log, EV_ABILITY_DAMAGE)->hp_after == 85 && rh_is(h, holder, attacker, 100) && h->hp_after == 0 &&
+           run.b.sides[0].battlers[0].fainted && rh_index(&run.log, EV_FAINT, 0, 0) == v20_index(&run.log, h) + 1);
+    // Both knocked out: the holder's faint at the hit (ABL-G04, kept), the helmet, then the attacker's.
+    rh_single(&r, 600, 50, rh_contact(v19_hit(40)), 1);
+    add_reserve(&r, 0);
+    add_reserve(&r, 1);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    h = rh_nth(&run.log, 0, 0);
+    assert(rh_is(h, holder, attacker, 100) && rh_index(&run.log, EV_FAINT, 1, 0) < v20_index(&run.log, h) &&
+           rh_index(&run.log, EV_FAINT, 0, 0) == v20_index(&run.log, h) + 1 && run.b.outcome == OUTCOME_NONE);
+    // Nothing without a strike on the Pokemon: a miss through Protect, a type immunity, a status move.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    BattleMove guard = status_move(BTARGET_SELF, 0);
+    guard.priority = 4;
+    push(&guard, fx(BEFF_PROTECT, BWHO_USER, 0, 3, 0, 0));
+    set_move(&r.opponent[0], 0, 182, guard, 10);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(find(&run.log, EV_PROTECTED) && !rh_nth(&run.log, 0, 0) && battle_active(&run.b, 0)->hp == 600);
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    r.opponent[0].mon.types[0] = r.opponent[0].mon.types[1] = R_GHOST;
+    r.type_chart[R_NORMAL * r.type_count + R_GHOST] = 0;  // the all-neutral chart of these cases, one immunity
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(find(&run.log, EV_NO_EFFECT) && !rh_nth(&run.log, 0, 0) && battle_active(&run.b, 0)->hp == 600);
+    BattleMove touch = status_move(BTARGET_SINGLE, 0);
+    push(&touch, fx(BEFF_STAT, BWHO_TARGET, 0, BSTAT_ATK, -1, 0));
+    rh_single(&r, 600, 600, rh_contact(touch), 999);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(!rh_nth(&run.log, 0, 0) && battle_active(&run.b, 0)->hp == 600);
+    // A substitute broken by the first of two strikes when the rules end the move there: nothing.
+    rh_single(&r, 600, 600, rh_contact(v19_multi(40, 2)), 999);
+    r.volatiles.flags &= (uint8_t)~BVR_SUBSTITUTE_MULTI_HIT_CONTINUES;
+    v21_go(&run, &r);
+    battle_active(&run.b, 1)->vol.substitute_hp = 1;
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(find(&run.log, EV_SUBSTITUTE_BREAK) && !rh_nth(&run.log, 0, 0) && battle_active(&run.b, 1)->hp == 999);
+    // Items off (RULE_IGNORE_ITEMS): the notice, no helmet; strict items refuse instead.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    r.rules |= RULE_IGNORE_ITEMS;
+    v21_go(&run, &r);
+    assert(find(&run.log, EV_ITEMS_NORMALIZED));
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(!rh_nth(&run.log, 0, 0) && battle_active(&run.b, 0)->hp == 600);
+    r.rules |= RULE_STRICT_ITEMS;
+    assert(battle_init(&b, &r, 1) == BI_ITEMS_NORMALIZED);
+    // The attacker's own items after the helmet: its Sitrus Berry (MOVEEND_ITEM_EFFECTS_ATTACKER),
+    // its Life Orb and Shell Bell at the move's end.
+    rh_single(&r, 600, 320, rh_contact(v19_hit(40)), 999);
+    hold(&r.player[0], I_SITRUS);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0) < rh_index(&run.log, EV_ITEM_HEAL, 0, 0) &&
+           battle_active(&run.b, 0)->hp == 320 - 100 + 150);
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    hold(&r.player[0], v20_life_orb());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    const BattleEvent *orb = rh_nth(&run.log, 0, 1);
+    assert(rh_is(rh_nth(&run.log, 0, 0), holder, attacker, 100) && orb && orb->user.side == 0 && orb->amount == 60 &&
+           battle_active(&run.b, 0)->hp == 440);
+    rh_single(&r, 600, 300, rh_contact(v19_hit(40)), 999);
+    hold(&r.player[0], sb_shell_bell());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    const BattleEvent *bell = find(&run.log, EV_ITEM_HEAL);
+    assert(bell && rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0) < v20_index(&run.log, bell) &&
+           bell->amount == sb_heal_for(999u - battle_active(&run.b, 1)->hp));
+    // The holder's own contact move: the foe's item, not its own, would act (none here).
+    rh_single(&r, 600, 600, wait_move(), 999);
+    set_move(&r.opponent[0], 0, 150, rh_contact(v19_hit(40)), 10);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(!find(&run.log, EV_ITEM_DAMAGE) && battle_active(&run.b, 1)->hp == 999);
+    printf("v22 paths: holder knocked out at strike 1 of 3, Rough Skin per strike, Rough Skin + helmet knock-out, "
+           "both down (holder's faint first, ABL-G04), Protect / immune / status move, substitute end, items off "
+           "and strict, the attacker's Sitrus / Life Orb / Shell Bell after it, the holder's own move\n");
+}
+
+// Struggle: V22 recoils with the hit (the reference: recoil, Rough Skin, the
+// helmet); V21 and older keep the contact abilities before the recoil.
+static void test_v22_struggle(void) {
+    static BattleRequest r;
+    static V20Run run;
+    const Action struggle[] = {{.kind = ACT_STRUGGLE, .user = {0, 0}}, move(1, 0, 0)};
+    for (unsigned k = 0; k < 2; ++k) {  // V21, V22: Rough Skin on a foe without the helmet
+        rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+        r.version = k ? BATTLE_REQUEST_VERSION_ON_HIT_ITEMS : BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
+        hold(&r.opponent[0], (BattleItem){0});
+        give(&r.opponent[0], ROUGH_SKIN);
+        v21_go(&run, &r);
+        for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+        battle_run_turn(&run.b, struggle, 2, &run.log);
+        const unsigned skin = v20_index(&run.log, find(&run.log, EV_ABILITY_DAMAGE)),
+                       recoil = v20_index(&run.log, find(&run.log, EV_RECOIL));
+        assert(skin != ~0u && recoil != ~0u && (k ? recoil < skin : skin < recoil) &&
+               battle_active(&run.b, 0)->hp == 600 - 150 - 75);
+    }
+    // V22: recoil 150, Rough Skin 75, the helmet 100 (275 left).
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    give(&r.opponent[0], ROUGH_SKIN);
+    v21_go(&run, &r);
+    for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+    battle_run_turn(&run.b, struggle, 2, &run.log);
+    assert(v20_index(&run.log, find(&run.log, EV_RECOIL)) < v20_index(&run.log, find(&run.log, EV_ABILITY_DAMAGE)) &&
+           v20_index(&run.log, find(&run.log, EV_ABILITY_DAMAGE)) < rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0) &&
+           battle_active(&run.b, 0)->hp == 275);
+    // The recoil knocks the Struggler out: no Rough Skin, no helmet.
+    rh_single(&r, 600, 100, rh_contact(v19_hit(40)), 999);
+    give(&r.opponent[0], ROUGH_SKIN);
+    add_reserve(&r, 0);
+    v21_go(&run, &r);
+    for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+    battle_run_turn(&run.b, struggle, 2, &run.log);
+    assert(find(&run.log, EV_RECOIL)->amount == 150 && run.b.sides[0].battlers[0].fainted &&
+           !find(&run.log, EV_ABILITY_DAMAGE) && !find(&run.log, EV_ITEM_DAMAGE) &&
+           rh_index(&run.log, EV_FAINT, 0, 0) == v20_index(&run.log, find(&run.log, EV_RECOIL)) + 1);
+    // Into a substitute: one recoil, no contact step.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    v21_go(&run, &r);
+    battle_active(&run.b, 1)->vol.substitute_hp = 200;
+    for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+    battle_run_turn(&run.b, struggle, 2, &run.log);
+    assert(event_count(&run.log, EV_RECOIL) == 1 && !find(&run.log, EV_ITEM_DAMAGE) &&
+           v20_index(&run.log, find(&run.log, EV_SUBSTITUTE_HIT)) < v20_index(&run.log, find(&run.log, EV_RECOIL)) &&
+           battle_active(&run.b, 0)->hp == 450);
+    // Protected: no hit, no recoil.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    BattleMove guard = status_move(BTARGET_SELF, 0);
+    guard.priority = 4;
+    push(&guard, fx(BEFF_PROTECT, BWHO_USER, 0, 3, 0, 0));
+    set_move(&r.opponent[0], 0, 182, guard, 10);
+    v21_go(&run, &r);
+    for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+    battle_run_turn(&run.b, struggle, 2, &run.log);
+    assert(find(&run.log, EV_PROTECTED) && !find(&run.log, EV_RECOIL) && battle_active(&run.b, 0)->hp == 600);
+    // The Struggler's Sitrus Berry: V21 eats it before the recoil (at 300 of 600), V22 after it
+    // (the reference's move end follows the hit script's recoil): 300 + 150 - 150 vs 300 - 150 + 150.
+    // The HP is set after the start (on entry at 300 it would eat the berry at once).
+    for (unsigned k = 0; k < 2; ++k) {
+        rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+        r.version = k ? BATTLE_REQUEST_VERSION_ON_HIT_ITEMS : BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
+        hold(&r.opponent[0], (BattleItem){0});
+        hold(&r.player[0], I_SITRUS);
+        v21_go(&run, &r);
+        battle_active(&run.b, 0)->hp = 300;
+        for (unsigned i = 0; i < 4; ++i) battle_active(&run.b, 0)->pp[i] = 0;
+        battle_run_turn(&run.b, struggle, 2, &run.log);
+        const unsigned heal = rh_index(&run.log, EV_ITEM_HEAL, 0, 0), recoil = rh_index(&run.log, EV_RECOIL, 0, 0);
+        assert(heal != ~0u && recoil != ~0u && (k ? recoil < heal : heal < recoil) && battle_active(&run.b, 0)->hp == 300);
+    }
+    printf("v22 Struggle: recoil, Rough Skin, helmet (V21: Rough Skin, recoil); recoil knock-out stops both; "
+           "substitute, Protect; the Struggler's Sitrus after the recoil (V21 before)\n");
+}
+
+static void test_v22_formats(void) {
+    static BattleRequest r;
+    static V20Run run;
+    unsigned helmets = 0;
+    // The four formats: the lead hits the foe's lead once.
+    for (uint8_t format = BATTLE_FORMAT_SINGLE; format <= BATTLE_FORMAT_ROTATION; ++format) {
+        const unsigned per = format == BATTLE_FORMAT_SINGLE ? 1 : format == BATTLE_FORMAT_DOUBLE ? 2 : 3;
+        const uint8_t lead = format == BATTLE_FORMAT_ROTATION ? BPOS_CENTER : 0;
+        make_consumable(&r, format);
+        r.version = RH_V22;
+        for (unsigned i = 0; i < per; ++i) {
+            v19_mon(&r.player[i], 600, 600, 20, (BattleItem){0}, wait_move());
+            v19_mon(&r.opponent[i], 999, 999, 10, rh_helmet(), wait_move());
+        }
+        v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_hit(40)));
+        v21_go(&run, &r);
+        Action a[6];
+        unsigned n = 0;
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t slot = 0; slot < (format == BATTLE_FORMAT_ROTATION ? 1 : per); ++slot)
+                a[n++] = v19_wait(side, format == BATTLE_FORMAT_ROTATION ? lead : slot);
+        a[0] = move(0, lead, lead);
+        battle_run_turn(&run.b, a, n, &run.log);
+        assert(rh_is(rh_nth(&run.log, 0, 0), (Position){1, lead}, (Position){0, lead}, 100) && !rh_nth(&run.log, 0, 1) &&
+               battle_at(&run.b, (Position){0, lead})->hp == 500);
+        ++helmets;
+    }
+    const Action dbl[] = {move(0, 0, 0), v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+    // Double spread over one holder and one without: one helmet.
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = RH_V22;
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_spread(40)));
+    v19_mon(&r.player[1], 999, 999, 20, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, rh_helmet(), wait_move());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, dbl, 4, &run.log);
+    assert(rh_is(rh_nth(&run.log, 0, 0), (Position){1, 1}, (Position){0, 0}, 100) && !rh_nth(&run.log, 0, 1));
+    ++helmets;
+    // Double: every adjacent Pokemon (the partner and a foe hold one): two helmets, one per holder hit.
+    BattleMove around = rh_contact(v19_hit(40));
+    around.target = BTARGET_ALL_ADJACENT;
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = RH_V22;
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, around);
+    v19_mon(&r.player[1], 999, 999, 20, rh_helmet(), wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, rh_helmet(), wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, (BattleItem){0}, wait_move());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, dbl, 4, &run.log);
+    assert(event_count(&run.log, EV_ITEM_DAMAGE) == 2 && battle_active(&run.b, 0)->hp == 400);
+    helmets += 2;
+    // Double spread (deferred: both hit, then each one's results): the first helmet
+    // knocks the attacker out, the second holder's does nothing.
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = RH_V22;
+    v19_mon(&r.player[0], 600, 50, 100, (BattleItem){0}, rh_contact(v19_spread(40)));
+    v19_mon(&r.player[1], 999, 999, 20, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, rh_helmet(), wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, rh_helmet(), wait_move());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, dbl, 4, &run.log);
+    assert(event_count(&run.log, EV_DAMAGE) == 2 && event_count(&run.log, EV_ITEM_DAMAGE) == 1 &&
+           run.b.sides[0].battlers[0].fainted && rh_index(&run.log, EV_DAMAGE, 1, 1) < rh_index(&run.log, EV_ITEM_DAMAGE, 0, 0));
+    ++helmets;
+    // Triple: the left attacker's spread reaches the foes adjacent to it; one helmet per foe struck.
+    make_consumable(&r, BATTLE_FORMAT_TRIPLE);
+    r.version = RH_V22;
+    for (unsigned i = 0; i < 3; ++i) {
+        v19_mon(&r.player[i], 600, 600, 20, (BattleItem){0}, wait_move());
+        v19_mon(&r.opponent[i], 999, 999, 10, rh_helmet(), wait_move());
+    }
+    v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, rh_contact(v19_spread(40)));
+    v21_go(&run, &r);
+    Action t[6];
+    unsigned n = 0;
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t slot = 0; slot < 3; ++slot) t[n++] = v19_wait(side, slot);
+    t[0] = move(0, 0, 0);
+    battle_run_turn(&run.b, t, 6, &run.log);
+    const unsigned struck = event_count(&run.log, EV_DAMAGE);
+    assert(struck >= 1 && struck < 3 && event_count(&run.log, EV_ITEM_DAMAGE) == struck &&
+           battle_active(&run.b, 0)->hp == 600 - 100 * struck);
+    helmets += struck;
+    printf("v22 formats: Single, Double, Triple, Rotation leads; Double spread over one holder, every adjacent "
+           "(partner and foe), a helmet knock-out before the second holder's; Triple left spread (%u of 3 "
+           "reached); %u helmets\n", struck, helmets);
+}
+
+// V21 battles (no contact-hit record) relabelled V22 give the same events, HP
+// and RNG, turn by turn; Struggle is compared without contact abilities and
+// items of the Struggler, the two places where V22 moved its recoil.
+static void v22_same(BattleRequest *r, const Action *a, unsigned n, unsigned turns, bool struggle, const char *what) {
+    static V20Run x, y;
+    static BattleRequest dx, dy;
+    static uint8_t bytes[8192];
+    V20Run *runs[2] = {&x, &y};
+    BattleRequest *decoded[2] = {&dx, &dy};
+    for (unsigned k = 0; k < 2; ++k) {
+        r->version = k ? BATTLE_REQUEST_VERSION_ON_HIT_ITEMS : BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
+        const uint32_t len = battle_request_encode(r, bytes, sizeof bytes);
+        assert(len && battle_request_decode(bytes, len, decoded[k]) && battle_init(&runs[k]->b, decoded[k], 1) == BI_OK);
+        battle_begin(&runs[k]->b, &runs[k]->log);
+        if (struggle)
+            for (unsigned i = 0; i < 4; ++i) battle_active(&runs[k]->b, 0)->pp[i] = 0;
+    }
+    bool same = v21_same_log(&x, &y);
+    for (unsigned t = 0; same && t < turns && x.b.outcome == OUTCOME_NONE; ++t) {
+        battle_run_turn(&x.b, a, n, &x.log);
+        battle_run_turn(&y.b, a, n, &y.log);
+        same = v21_same_log(&x, &y);
+    }
+    if (!same) printf("  v22 differs from V21: %s\n", what);
+    assert(same);
+}
+
+static void test_v22_same_as_v21(void) {
+    static BattleRequest r;
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    const Action dbl[] = {move(0, 0, 0), v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+    const Action struggle[] = {{.kind = ACT_STRUGGLE, .user = {0, 0}}, move(1, 0, 0)};
+    unsigned paths = 0;
+    v20_single(&r, 300, 300, v19_hit(40), wait_move());
+    v22_same(&r, single, 2, 1, false, "Life Orb, one hit"), ++paths;
+    v20_single(&r, 300, 300, rh_contact(v19_multi(40, 5)), wait_move());
+    give(&r.opponent[0], ROUGH_SKIN);
+    v22_same(&r, single, 2, 1, false, "Life Orb, five contact strikes into Rough Skin"), ++paths;
+    v20_single(&r, 300, 300, rh_contact(v19_hit(40)), wait_move());
+    give(&r.opponent[0], IRON_BARBS);
+    v22_same(&r, single, 2, 3, false, "Iron Barbs, three turns"), ++paths;
+    sb_single(&r, 400, 100, v19_multi(40, 5), 999);
+    v22_same(&r, single, 2, 1, false, "Shell Bell, multi-hit"), ++paths;
+    v20_single(&r, 300, 300, v19_hit(40), wait_move());
+    v22_same(&r, struggle, 2, 1, true, "Struggle (Life Orb, no contact ability)"), ++paths;
+    v20_single(&r, 300, 300, v19_hit(40), wait_move());
+    hold(&r.opponent[0], I_SITRUS);
+    r.opponent[0].record.hp = 500;
+    v22_same(&r, single, 2, 3, false, "the foe's Sitrus Berry"), ++paths;
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    v19_mon(&r.player[0], 300, 300, 100, v20_life_orb(), rh_contact(v19_spread(40)));
+    v19_mon(&r.player[1], 200, 200, 20, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[0], 999, 999, 30, (BattleItem){0}, wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, (BattleItem){0}, wait_move());
+    give(&r.opponent[1], ROUGH_SKIN);
+    v22_same(&r, dbl, 4, 2, false, "Double contact spread, Rough Skin"), ++paths;
+    // Rocky Helmet sent as a V21 exporter sends it (unsupported, every item off) in both.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    r.rules |= RULE_IGNORE_ITEMS;
+    hold(&r.opponent[0], (BattleItem){.cls = BICLASS_UNSUPPORTED, .source = RH_ITEM});
+    v22_same(&r, single, 2, 2, false, "the helmet normalised"), ++paths;
+    printf("v22 = v21: %u V21 battles give the same events, HP and RNG as V22\n", paths);
+}
+
+// Random V22 battles in the four formats, contact moves (single, spread,
+// multi-hit) into Rocky Helmet holders, Rough Skin and berries: deterministic,
+// every log fits BC_MAX_EVENTS, every helmet event is a holder's against
+// another Pokemon for its max HP / 6; and the peak events per turn beside the
+// same battles without the helmet (docs/rocky-helmet.md 12.7: the event load).
+static void test_v22_random_formats(void) {
+    static BattleRequest r, bare;
+    static Battle a, bb, c;
+    static EventLog la, lb, lc;
+    const BattleItem items[] = {rh_helmet(), rh_helmet(), I_SITRUS, I_SASH, I_LEFTOVERS18, v20_life_orb(), {0}};
+    const unsigned n = sizeof items / sizeof *items;
+    const uint8_t formats[] = {BATTLE_FORMAT_SINGLE, BATTLE_FORMAT_DOUBLE, BATTLE_FORMAT_TRIPLE, BATTLE_FORMAT_ROTATION};
+    unsigned battles = 0, helmets = 0, helmet_faints = 0, most = 0, most_bare = 0, most_format[4] = {0};
+    for (unsigned f = 0; f < 4; ++f)
+        for (uint32_t seed = 1; seed <= 60; ++seed) {
+            make_consumable(&r, formats[f]);
+            r.version = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS;
+            for (unsigned side = 0; side < 2; ++side) add_reserve(&r, side);
+            for (unsigned side = 0; side < 2; ++side) {
+                BattleEntry *e = side ? r.opponent : r.player;
+                const unsigned count = side ? r.opponent_count : r.player_count;
+                for (unsigned i = 0; i < count; ++i) {
+                    e[i].record.max_hp = (uint16_t)(30 + (seed * 7 + i * 11 + side) % 120);
+                    e[i].record.hp = e[i].record.max_hp;
+                    e[i].record.speed = (uint16_t)(40 + (seed * 13 + i * 7 + side * 3) % 60);
+                    set_move(&e[i], 0, 300 + i, rh_contact(ref_move(40 + (seed % 5) * 20, R_NORMAL, BCAT_PHYSICAL)), 10);
+                    set_move(&e[i], 1, 240, rh_contact(v19_multi(15, 5)), 6);
+                    set_move(&e[i], 2, 250, rh_contact(v19_spread(40)), 6);
+                    set_move(&e[i], 3, 260, v19_hit(50), 6);
+                    hold(&e[i], items[(seed * 5 + side * 3 + i + f) % n]);
+                    if ((seed + i + side) % 4 == 0) give(&e[i], ROUGH_SKIN);
+                }
+            }
+            bare = r;
+            for (unsigned side = 0; side < 2; ++side)
+                for (unsigned i = 0; i < BATTLE_MAX_PER_SIDE; ++i) {
+                    BattleEntry *e = side ? &bare.opponent[i] : &bare.player[i];
+                    if (e->mon.item.source == RH_ITEM) e->mon.item = (BattleItem){0}, e->record.held_item = 0;
+                }
+            assert(battle_init(&a, &r, seed) == BI_OK && battle_init(&bb, &r, seed) == BI_OK &&
+                   battle_init(&c, &bare, seed) == BI_OK);
+            battle_begin(&a, &la);
+            battle_begin(&bb, &lb);
+            battle_begin(&c, &lc);
+            for (unsigned t = 0; t < 40 && a.outcome == OUTCOME_NONE; ++t) {
+                Position pending;
+                while (battle_pending_replacement(&a, &pending)) {
+                    const uint8_t mask = battle_replacement_mask(&a, pending);
+                    uint8_t pick = 0;
+                    while (!(mask & (1u << pick))) ++pick;
+                    assert(battle_replace(&a, pending, pick, &la) && battle_replace(&bb, pending, pick, &lb));
+                }
+                if (a.outcome != OUTCOME_NONE) break;
+                Action actions[BC_MAX_ACTIONS];
+                unsigned count = 0;
+                for (uint8_t side = 0; side < 2; ++side) {
+                    Position actors[BC_MAX_ACTIVE];
+                    const unsigned k = battle_collect_actors(&a, side, actors);
+                    for (unsigned i = 0; i < k; ++i) battle_choose_at(&a, actors[i], &actions[count++]);
+                }
+                for (unsigned i = 0; i < count; ++i) {
+                    Action dummy;
+                    battle_choose_at(&bb, actions[i].user, &dummy);
+                }
+                battle_run_turn(&a, actions, count, &la);
+                battle_run_turn(&bb, actions, count, &lb);
+                assert(la.count == lb.count && la.count < BC_MAX_EVENTS &&
+                       !memcmp(la.events, lb.events, la.count * sizeof(BattleEvent)));
+                if (la.count > most) most = la.count;
+                if (la.count > most_format[f]) most_format[f] = la.count;
+                for (unsigned i = 0; i < la.count; ++i) {
+                    const BattleEvent *e = &la.events[i];
+                    if (e->kind != EV_ITEM_DAMAGE || e->item != RH_ITEM) continue;
+                    assert(!(e->user.side == e->target.side && e->user.slot == e->target.slot));
+                    ++helmets;
+                    if (!e->hp_after) ++helmet_faints;
+                }
+            }
+            // The same battle without the helmet, run with its own choices, for the peak only.
+            for (unsigned t = 0; t < 40 && c.outcome == OUTCOME_NONE; ++t) {
+                Position pending;
+                while (battle_pending_replacement(&c, &pending)) {
+                    const uint8_t mask = battle_replacement_mask(&c, pending);
+                    uint8_t pick = 0;
+                    while (!(mask & (1u << pick))) ++pick;
+                    assert(battle_replace(&c, pending, pick, &lc));
+                }
+                if (c.outcome != OUTCOME_NONE) break;
+                Action actions[BC_MAX_ACTIONS];
+                unsigned count = 0;
+                for (uint8_t side = 0; side < 2; ++side) {
+                    Position actors[BC_MAX_ACTIVE];
+                    const unsigned k = battle_collect_actors(&c, side, actors);
+                    for (unsigned i = 0; i < k; ++i) battle_choose_at(&c, actors[i], &actions[count++]);
+                }
+                battle_run_turn(&c, actions, count, &lc);
+                assert(lc.count < BC_MAX_EVENTS);
+                if (lc.count > most_bare) most_bare = lc.count;
+            }
+            assert(!memcmp(&a.sides, &bb.sides, sizeof a.sides) && a.rng == bb.rng);
+            ++battles;
+        }
+    printf("v22 random formats: %u battles, helmet events %u (%u knock-outs), most events per turn %u "
+           "(Single %u, Double %u, Triple %u, Rotation %u; without the helmet %u) of %u\n",
+           battles, helmets, helmet_faints, most, most_format[0], most_format[1], most_format[2], most_format[3],
+           most_bare, (unsigned)BC_MAX_EVENTS);
+    assert(battles == 240 && helmets > 100 && helmet_faints > 0);
+}
 
 int main(void) {
 #ifdef GC_TEST_V20
@@ -11496,6 +12077,13 @@ int main(void) {
     test_v21_life_orb();
     test_fix_contact_drain();
     test_fix_item_init();
+    assert(test_v22_rocky_helmet() == 0);
+    test_v22_wire();
+    test_v22_paths();
+    test_v22_struggle();
+    test_v22_formats();
+    test_v22_same_as_v21();
+    test_v22_random_formats();
     test_v19_wire();
     test_v19_formats();
     puts("battle tests passed");

@@ -50,8 +50,14 @@ bool bc_execute_move(Battle *battle, Position user, uint8_t move_slot, Position 
 // Struggle's hit through the shared target checks (Protect, semi-invulnerable,
 // accuracy, substitute); typeless. True if it landed (recoil is then due);
 // *lost is the HP the target or its substitute lost (V21 Shell Bell).
+// V22 (docs/rocky-helmet.md 12): Struggle's recoil comes with the hit, before
+// the contact abilities and the holder's contact-hit item (the reference's
+// hit script, then its move end); *recoiled tells that it came here. Older
+// requests keep it after the hit's results (execute_struggle).
 bool bc_struggle_strike(Battle *battle, Position user, Position target, const BattleMove *move, EventLog *log,
-                        unsigned *knocked_out, unsigned *lost);
+                        unsigned *knocked_out, unsigned *lost, bool *recoiled);
+// Struggle's recoil on its user: max HP / 4 (the request's rounding), at least 1.
+void bc_struggle_recoil(Battle *battle, Position user, EventLog *log);
 // Volatile lifetimes (table in battle_core.h).
 typedef enum { VOL_TURN_START, VOL_TURN_END, VOL_SWITCH_OUT, VOL_SHIFT, VOL_ROTATE, VOL_FAINT } VolatileEvent;
 void bc_volatiles_on(Battler *mon, VolatileEvent event);
@@ -174,6 +180,12 @@ void bc_items_after_action(Battle *battle, Position actor, bool actor_checked, c
 // still stands there: its BITIME_AFTER_MOVE record, Life Orb's loss if the
 // move landed, Shell Bell's heal if the move took HP.
 void bc_item_after_move(Battle *battle, Position user, const BcMoveEnd *end, EventLog *log);
+// V22 (docs/rocky-helmet.md): after a strike of a contact move that took HP
+// from the holder at `holder` itself (not its substitute), after the holder's
+// contact abilities: its BITIME_CONTACT_HIT record takes the attacker's max HP
+// / divisor (at least 1) if the attacker still stands; the holder may have
+// fainted. One EV_ITEM_DAMAGE with user = the holder, target = the attacker.
+void bc_item_contact_hit(Battle *battle, Position attacker, Position holder, const BattleMove *move, EventLog *log);
 
 // Ability hooks (battle_abilities.c, docs/abilities.md). All are inert unless
 // the request is V11+ without RULE_IGNORE_ABILITIES. An ability is a list of

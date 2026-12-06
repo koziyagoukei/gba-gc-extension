@@ -256,6 +256,7 @@ static const char *message_text(const SceneMessage *msg) {
     case MSG_ITEM_DAMAGE: return "Hurt by its held item!";
     case MSG_ITEM_CURE: return "Cured by its held item!";
     case MSG_ITEM_ENDURE: return "Hung on using its held item!";
+    case MSG_ITEM_CONTACT_DAMAGE: return "Hurt by the target's held item!";
     case MSG_NONE: return "";
     }
     return "";
@@ -314,7 +315,7 @@ static void draw_message(const BattleLayout *layout) {
             else render_text(x + 210, y + 28, 1, UI_MUTED, "Move #%u", msg->move);
         }
     } else if (msg->kind == MSG_ITEM_HEAL || msg->kind == MSG_ITEM_DAMAGE || msg->kind == MSG_ITEM_CURE ||
-               msg->kind == MSG_ITEM_ENDURE) {
+               msg->kind == MSG_ITEM_ENDURE || msg->kind == MSG_ITEM_CONTACT_DAMAGE) {
         const Battler *b = battler_at(msg->subject);
         CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
         if (name) draw_label(name, x, y + 27, 190, 23);
