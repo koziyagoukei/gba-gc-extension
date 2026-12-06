@@ -1663,3 +1663,30 @@ a turn, core 136 us, presentation 299 us.
   on that path changed since M4-B1c-0c.
 - The GC still runs no ability copy; normalised battles do not reproduce
   the reference's per-move Life Orb result (items section 19).
+
+## 21. M4-B1c-2b: Rocky Helmet in request V22
+
+Branches `milestone4b1c2b` (GC) and `frontier-gc-m4b1c2b` (Frontier), based
+on M4-B1c-2a; release 13 kept. The record is [Rocky Helmet](rocky-helmet.md)
+section 12; in short (`TEST_CONFIRMED` natively, Dolphin is M4-B1c-2c):
+
+- Request/APP V22 (`BATTLE_*_VERSION_ON_HIT_ITEMS`), the V20 layout, adds
+  timing `BITIME_CONTACT_HIT = 6` and operation `BIHP_DAMAGE_ATTACKER = 5`,
+  valid only together, divisor 2..255, no predicate, not used up, one per
+  item; V21 and older refuse them. +8 B per holder; the maximum request
+  (3,165 B) and the structs are unchanged.
+- The first defender-side item hook: `bc_item_contact_hit` at the end of
+  `hit_aftermath`, after the contact abilities, per strike and per target
+  (the deferred spread pass too): the attacker loses its max HP / 6, at
+  least 1, if the strike took HP from the holder itself with a contact move
+  and the attacker is alive; a fainted holder still counts; the item stays.
+- `EV_ITEM_DAMAGE` is reused with `user` = the holder and `target` = the
+  attacker (V18-V21 always had `user` = `target`); the screen says "Hurt by
+  the target's held item!" (`MSG_ITEM_CONTACT_DAMAGE`).
+- V22 only: Struggle's recoil comes before the contact step (the
+  reference's order); V11-V21 keep theirs.
+- Exporter: `HOLD_EFFECT_ROCKY_HELMET` → the record from roster V22; rule B
+  (`ContactHitGate`) turns every item off for a copier holder or a Magic
+  Guard, Long Reach or copier Pokemon that can strike the holder.
+- Battle Frontier: of 73 holders, 70 now simulate their items in a V22
+  Single (V21: 0), 1 stays off for its own Frisk.

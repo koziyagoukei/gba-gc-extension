@@ -32,8 +32,10 @@
 
 | [ITEM-005](../shell-bell.md#11-m4-b1c-1b-implementation-and-verification) | かいがらのすず → V21 `BIHP_HEAL_DEALT`（技全体の実HP損失÷8、最低1、最大HPまで） | PARTIAL / TEST_CONFIRMED | Native・Expansion参照・Exporter。ちからずく・ぶきよう・持ち物特性・特性コピー系・かわりもの（B1c-1b-fix）の所持者では全持ち物オフ。B1c-1c：Dolphin実機（L96 strict、L95 かわりもの）で確認、Nativeリプレイと一致 |
 | [DMG-004](../shell-bell.md#121-major-a-contact-drain-move-drained-after-the-contact-abilities) | 接触ドレイン技と接触特性の順序 → V21 `strike_drain`（打撃ごとのドレインを接触特性より前） | PARTIAL / TEST_CONFIRMED | V21で一致（ドレインパンチ×さめはだ／てつのトゲ／せいでんき、いのちのたま、かいがらのすず、4形式）。V20以下は旧順序のまま。ひんし通知の位置はABL-G04のまま |
+| [ITEM-006](../rocky-helmet.md#12-m4-b1c-2b-implementation-and-verification) | ゴツゴツメット → V22 `BITIME_CONTACT_HIT`・`BIHP_DAMAGE_ATTACKER`（攻撃側の最大HP÷6、最低1、接触特性の後、打撃・対象ごと） | PARTIAL / TEST_CONFIRMED | Native（4形式）・Expansion参照22件・Exporter（規則B、変異8件検出）。所持者のひんし通知の位置はABL-G04のまま。Dolphin・JoyBus未確認（B1c-2c） |
+| [DMG-005](../rocky-helmet.md#123-struggle-v22-only) | わるあがきの反動と接触特性の順序 → V22で反動を接触処理の前 | PARTIAL / TEST_CONFIRMED | V22で参照と一致（反動、さめはだ、メット。反動ひんしで以降なし）。V11〜V21は旧順序のまま（固定シード一致） |
 
-件数は SUPPORTED 9、PARTIAL 10、UNSUPPORTED 4、MISMATCH 1、UNVERIFIED 1、NOT_APPLICABLE 2、計27件（ABL-G04／G05、ITEM-004、B1c-1b-fixでITEM-005とDMG-004を追加）。分岐の全件試験率とは区別する。
+件数は SUPPORTED 9、PARTIAL 12、UNSUPPORTED 4、MISMATCH 1、UNVERIFIED 1、NOT_APPLICABLE 2、計29件（ABL-G04／G05、ITEM-004、B1c-1b-fixでITEM-005とDMG-004、B1c-2bでITEM-006とDMG-005を追加）。分岐の全件試験率とは区別する。
 
 特性監査ABL-G04／G05。[拒否条件](https://github.com/koziyagoukei/gba-gc-extension/blob/1664fb45a7aee928c32c90430073c7bea0711ee5/protocol/battle_protocol.c#L445) · [GC試験](https://github.com/koziyagoukei/gba-gc-extension/blob/1664fb45a7aee928c32c90430073c7bea0711ee5/gamecube/battle/battle_test.c#L9010) · [致死接触のGC試験](https://github.com/koziyagoukei/gba-gc-extension/blob/1664fb45a7aee928c32c90430073c7bea0711ee5/gamecube/battle/battle_test.c#L9162) · [Expansion参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/b091548d05e39450e6c5619244af8ea3c7ee88eb/test/battle/gc_contact_faint_reference.c#L12) · [Exporter試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/b091548d05e39450e6c5619244af8ea3c7ee88eb/test/battle/gc_ability_hooks_export.c#L10)
 

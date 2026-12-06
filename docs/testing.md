@@ -473,3 +473,19 @@ V17-V21, ability-changing moves not run, the Frontier tally).
 `battle_test.c` (`GC_TEST_ROCKY_HELMET`): all refused at the start today, 3
 refusals hold, exit 1. `GC Rocky Helmet` 25/25 (22 references, 3 exporter), `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14. `make check`: 7,090 tests: PASS 4,174 (+25, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-1c no test changed status (the 2,455 failures are the same tests). GC Native default build
 and traces V11-V21 unchanged.
+
+M4-B1c-2b (branches `milestone4b1c2b`, `frontier-gc-m4b1c2b`, [Rocky
+Helmet](rocky-helmet.md) section 12): request/APP V22. `battle_test.c` runs
+the 20 failing-first Rocky Helmet cases in the default suite (20 started, 36
+checks, 0 failed, refusals 3 of 3; `tools/rocky-helmet-tests.sh` exits 0;
+four set-ups corrected, section 12.4) and adds `test_v22_wire`,
+`test_v22_paths`, `test_v22_struggle`, `test_v22_formats` (Single, Double,
+Triple, Rotation), `test_v22_same_as_v21` (8 V21 battles relabelled V22) and
+`test_v22_random_formats` (240 battles, the event peak). -O2 -Werror,
+ASan/UBSan and the presentation test (the V22 message) pass; traces V11-V21
+are those of M4-B1c-2a and the corpus relabelled V22 is V21's. Frontier adds
+`test/battle/gc_rocky_helmet_v22_export.c` (6: rule B in 39 cases over four
+formats, strict and not; Protective Pads and Punching Glove; the record from
+V22; the bytes run on GC Native; unsupported moves and Shell Side Arm; the
+tally); 8 gate mutations all fail it. `GC Rocky Helmet` 31/31, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14 (the same counts as M4-B1c-2a but the 6 new tests). Frontier `make check`:
+7,096 tests: PASS 4,180 (+6, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; compared test by test with M4-B1c-2a, no test changed status (the 2,455 failures are the same, pre-existing tests). Not run in Dolphin (M4-B1c-2c).

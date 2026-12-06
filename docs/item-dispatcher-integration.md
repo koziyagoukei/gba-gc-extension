@@ -95,3 +95,18 @@ B1c-1aの計画どおり、独立したDispatcherも永続状態も追加せず�
 | 失敗先行 | 17件すべて開始・成功（20効果チェック、拒否12件） |
 
 詳細は [Shell Bell](shell-bell.md) 第11章。
+
+## B1c-2b（ゴツゴツメット）の実装結果（TEST_CONFIRMED、GC Native・Exporter）
+
+被弾側の初めての持ち物フックを、独立したDispatcherも永続状態も追加せずに実装した。
+
+| 計画 | 実装 |
+| --- | --- |
+| 版 | Request/APP V22（`BATTLE_*_VERSION_ON_HIT_ITEMS`）。`BITIME_CONTACT_HIT = 6`、`BIHP_DAMAGE_ATTACKER = 5`、構造体と最大長は不変 |
+| 呼び出し位置 | `hit_aftermath` の `bc_ability_contact` の後に `bc_item_contact_hit`。打撃ごとの経路とV19の範囲技遅延処理の両方を通る |
+| イベント | `EV_ITEM_DAMAGE` を再利用（user=所持者、target=攻撃側）。画面は user≠target で `MSG_ITEM_CONTACT_DAMAGE` |
+| わるあがき | V22のみ反動を接触処理の前（`MoveContext.recoil_first`）。V11〜V21は不変 |
+| 永続状態 | なし（`MoveContext` に `bool` 2個、スタック上） |
+| Exporter | 規則B（`ContactHitGate`） |
+
+詳細は [Rocky Helmet](rocky-helmet.md) 第12章。

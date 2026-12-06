@@ -358,3 +358,29 @@
   Helmet](rocky-helmet.md) section 4).
 - Rocky Helmet stays an unsupported item (every item off; strict items
   refused) until V22.
+
+## M4-B1c-2b (release 13 kept, development only)
+
+- Rocky Helmet runs in request V22 ([Rocky Helmet](rocky-helmet.md)
+  section 12). Weakness Policy, the Choice items and the other items of
+  B1c stay UNSUPPORTED; Protective Pads and Punching Glove are unsupported
+  items (every item off).
+- **Struggle's recoil order (M4-B1c-2a finding): fixed in V22 only.** V22
+  runs the recoil before Rough Skin / Iron Barbs and the helmet, as the
+  reference; V11-V21 keep the contact abilities first (their traces are
+  unchanged). In V22 the Struggler's own HP berry is checked after the
+  contact abilities too (the reference's move end).
+- The holder's faint is announced at the hit, before the contact abilities
+  and the helmet (ABL-G04, unchanged); the reference announces it after the
+  helmet. HP and outcome match.
+- A Magic Guard, Long Reach, Trace, Imposter or Wandering Spirit Pokemon
+  that can strike a holder (the other side; in Double and Triple also the
+  holder's own side), Receiver or Power of Alchemy in a format with
+  partners, or a copier holding the helmet turns every item off (strict:
+  refused). The GC runs none of these abilities.
+- A partner's single-target move cannot be aimed at an ally in the GC, so a
+  partner reaches a holder only with a move that hits every adjacent
+  Pokemon.
+- Only the test hooks build APP V22 requests: the normal, Cube Tester and
+  Lab battles (L01-L83) keep their APP versions. Not run in Dolphin
+  (M4-B1c-2c).
