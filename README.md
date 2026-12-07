@@ -35,7 +35,7 @@ GBA はゲームのデータを持ち、コントローラーと「2つ目の画
 | 層 | 場所 | 役割 |
 |---|---|---|
 | GC ランタイム（このリポジトリ） | `gamecube/`, `protocol/` | JoyBus 通信、メッセージ層、対戦の計算（Battle Core）、表示（GX）、アセットのキャッシュ |
-| 汎用コネクタ | [pokeemerald-expansion fork `gc-extension`](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/tree/gc-extension) | GBA 側の通信・モード起動・パーティ/画像/文字の書き出し・結果の受け取り（ゲーム内容は持たない） |
+| 汎用コネクタ | [PokeEm-expansion-CanuseJP-GC `gc-extension`](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/tree/gc-extension) | GBA 側の通信・モード起動・パーティ/画像/文字の書き出し・結果の受け取り（ゲーム内容は持たない） |
 | ゲーム内容 | [Frontier Hack (`frontier-hack`)](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/tree/frontier-hack) | キューブテスター、テスト用ポケモン、ルールの書き出し、GBA second-screen |
 
 ## 対応環境

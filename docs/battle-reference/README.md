@@ -37,8 +37,8 @@
 ## 今回の試験
 
 - GC固定ソースからネイティブ `battle_test.c` を GCC `-O2 -Wall -Wextra -Werror` でビルド・実行し成功。V19の `test_v19_reference`、`test_v19_more`、`test_v19_gaps`、`test_v19_wire`、`test_v19_formats` を含む。[GCのV19試験](https://github.com/koziyagoukei/gba-gc-extension/blob/ba16c9455f25b7588486d0021aa1ae9b68627e11/gamecube/battle/battle_test.c#L8230)
-- Frontier worktreeにあったビルド済みheadless ELFを一時コピーし、`gTestRunnerArgv` を `GC V19 reference` に設定して既存ランナーで実行。対象41件がPASS。ELFは今回再リンクしていない。対象外の `secret_power.c` のASSUME通知が1件出たが、対象41件の失敗は0。[Expansion参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/20debd3e44fb3da4c5a6834f73883fc95a8a1747/test/battle/gc_consumable_item_reference.c#L1)
-- 同じ一時ELF上の `GC V14 reference` 11/11、V15 11/11、V16 13/13、V17 13/13、V18 22/22。一般の反動テストは2/3件がPASS。残り1件は英語の反動メッセージを照合できず失敗した。持ち物と反動を組み合わせた試験とは別。[失敗したメッセージのアサーション](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/20debd3e44fb3da4c5a6834f73883fc95a8a1747/test/battle/move_effect_secondary/recharge.c#L20)
+- Frontier worktreeにあったビルド済みheadless ELFを一時コピーし、`gTestRunnerArgv` を `GC V19 reference` に設定して既存ランナーで実行。対象41件がPASS。ELFは今回再リンクしていない。対象外の `secret_power.c` のASSUME通知が1件出たが、対象41件の失敗は0。[Expansion参照試験](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/20debd3e44fb3da4c5a6834f73883fc95a8a1747/test/battle/gc_consumable_item_reference.c#L1)
+- 同じ一時ELF上の `GC V14 reference` 11/11、V15 11/11、V16 13/13、V17 13/13、V18 22/22。一般の反動テストは2/3件がPASS。残り1件は英語の反動メッセージを照合できず失敗した。持ち物と反動を組み合わせた試験とは別。[失敗したメッセージのアサーション](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/20debd3e44fb3da4c5a6834f73883fc95a8a1747/test/battle/move_effect_secondary/recharge.c#L20)
 - 反動中の持ち物チェックは既存41件の対象外。今回の差分判定はコード照合。Dolphin・GC/GBA実機での新規確認なし。
 
 ## ABL-G04／G05の試験

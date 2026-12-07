@@ -14,7 +14,7 @@
 - 技終了には `BITEM_HP`、`BITIME_AFTER_MOVE = 5`、`BIHP_DAMAGE`、除数2〜255、述語なし、消費フラグと予約バイトは0。いのちのたまは除数10。補正とHP減少の両レコードを別々に並べられる。終了時HP減少は1品につき1レコードに絞る。複数件を許す時点で評価順と個別の発動単位を決める。
 - 新種のレコードやstageをV19以下で検出した場合は、現行通り拒否する。V20でデコードに成功しても、戦闘初期化を直接呼ぶ場合に同じ条件で拒否できるようにする。サイズ上限は既存の `BATTLE_REQUEST_MAX_BYTES` を維持する。いのちのたま1品当たり既存アイテムブロックに16バイト、12体なら最大192バイトのレコード量。持ち物なしから比較する場合、該当版の空ブロックはもともと存在する。224バイトのフレーム数はセッションのチャンクヘッダー込みで実測する。新しい持続的メモリ、Action、Result、EventLogのwire形式は不要。
 
-[版・レコード定義](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/protocol/battle_protocol.h#L447) · [検証関数](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/protocol/battle_protocol.c#L482) · [APP roster上限](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/gamecube/companion/party_view.c#L186) · [Frontierの品目解決](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/frontier_gc_battle.c#L1590)
+[版・レコード定義](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/protocol/battle_protocol.h#L447) · [検証関数](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/protocol/battle_protocol.c#L482) · [APP roster上限](https://github.com/koziyagoukei/gba-gc-extension/blob/3269b7c8cbdd0e87ef539d5ff1baaeefe1566af0/gamecube/companion/party_view.c#L186) · [Frontierの品目解決](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/frontier_gc_battle.c#L1590)
 
 ## 2. 既存Modifierと技の終了点を接続する
 
@@ -31,7 +31,7 @@
 
 GC側は未知レコードや不正な組み合わせを拒否する。正規化されたデータから未転送のROM固有特性を推定できないため、FrontierはRequest生成前に両陣営を検査する。既存の正規化が発生した場合と、同じ条件を完全再現できる場合を、集計と表示上で区別する。
 
-[アイテムと特性の判定](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/frontier_gc_battle.c#L1704) · [ExpansionのTryLifeOrb](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/battle_hold_effects.c#L515) · [特性の監査](ability-mechanics/items-and-moves.md)
+[アイテムと特性の判定](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/frontier_gc_battle.c#L1704) · [ExpansionのTryLifeOrb](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/src/battle_hold_effects.c#L515) · [特性の監査](ability-mechanics/items-and-moves.md)
 
 ## 4. 試験の移行と出荷条件
 
@@ -40,7 +40,7 @@ GC側は未知レコードや不正な組み合わせを拒否する。正規化
 | V20受付 | `sh tools/v20-tests.sh` は `GC_TEST_V20` を指定して失敗先行のグループを有効化する。試験内の仮定数を製品ヘッダーに置き換える。`v20_start` のencode→decode→initを段階別に確認し、各ケースが生成・初期化を通過して本来の効果アサーションまで到達することを検証する。現在の「14 of 14」はRequestで止まった件数。 |
 | codecと能力 | V19以下の拒否・V20境界（除数1/2/255、予約バイト、述語・消費フラグ、終了時レコード重複、最大Request）、GC直初期化でも同一検査、厳密拒否と非厳密の正規化を両陣営で実施する。古いAPPで開始・拒否・結果反映を確認する。 |
 | 算術と順序 | 無補正55/51/46→71/66/60、675→877、みがわり、範囲各対象、連続各ヒット、1回減少、外れ・無効・Protect・状態技・反動待機、反動と撃破特性、両者のひんし、ピボット直前のひんしと補充。素早さ両順で攻撃側・防御側の補正も混ぜる。マジックガード・ちからずくの適用技と非適用技・ぶきよう、先に持ち物が消費されたケースも含める。 |
-| 参照・旧版 | [Expansionの22件](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/test/battle/gc_life_orb_reference.c#L47) の値とイベント順を比較する。対象全滅後、0ダメージ扱い、わるあがき、途中退場、合成補正、ダイマックスは保留。V1〜V19の既存Native、V12〜V19の固定seed、Lab L01〜L72を再実行する。 |
+| 参照・旧版 | [Expansionの22件](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/9601bc98afc3ae96d9df3b4b76b04d316f1062a5/test/battle/gc_life_orb_reference.c#L47) の値とイベント順を比較する。対象全滅後、0ダメージ扱い、わるあがき、途中退場、合成補正、ダイマックスは保留。V1〜V19の既存Native、V12〜V19の固定seed、Lab L01〜L72を再実行する。 |
 | Dolphin・JoyBus | 4形式でHP減少表示、対象ひんし→使用者の減少、再充電、Shift／Rotation、ピボット、切断→復帰→再戦を確認する。V20導入前後のRequest転送量・再送・最大poll間隔を比較し、イベント増加中もpollが継続すること、結果nonceの二重反映防止、持ち物の永続保存に新たな変更が入らないことを確認する。 |
 
 ### 既存V20案との関係
@@ -60,7 +60,7 @@ wire、5324、技終了窓、既知差分の扱いは§13と同じ。本計画�
 | §2-2 `bc_item_after_move` | 採用 | 既存 `bc_item_hp` に新タイミングを渡す。消費・履歴は更新しない。 [関数](https://github.com/koziyagoukei/gba-gc-extension/blob/0c6a37e4639cd9aa823b36c0f890d87f72e132ff/gamecube/battle/battle_items.c#L156) |
 | §2-3 `execute_move` の呼び出し | 採用 | じしんかじょうの後、反動待機の予約・交代の前。同期の1呼び出しで技1回1度。試作の一度フラグは不採用（不要と試験で確認）。[呼び出し](https://github.com/koziyagoukei/gba-gc-extension/blob/0c6a37e4639cd9aa823b36c0f890d87f72e132ff/gamecube/battle/battle_effects.c#L838) |
 | §2-4 わるあがき | 採用（参照後） | Expansionで補正あり・反動の後に減少・反動ひんしなら発動なしを確認してから `execute_struggle` に追加 |
-| §3 GBAの組み合わせ検証 | 採用 | マジックガードは既存 `HpItemAbility`、ちからずくは技終了HPレコードの所持者に追加、ぶきようは既存 `ItemAbility`。いずれも全持ち物オフ（strictは拒否）。[Exporter](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/8219d703a08acc659a919709ba94ce0832da52ca/src/frontier_gc_battle.c#L1800) |
+| §3 GBAの組み合わせ検証 | 採用 | マジックガードは既存 `HpItemAbility`、ちからずくは技終了HPレコードの所持者に追加、ぶきようは既存 `ItemAbility`。いずれも全持ち物オフ（strictは拒否）。[Exporter](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/8219d703a08acc659a919709ba94ce0832da52ca/src/frontier_gc_battle.c#L1800) |
 | 独立Dispatcher（A案） | 不採用 | B案どおり既存 `bc_item_*` の拡張のみ |
 | 試作の抑制入力・一度フラグ・汎用Context | 不採用 | 現行経路で一度だけ到達し、特性効果はExporterの正規化で扱うため |
 | §4 Dolphin・JoyBus | 未実施 | V20に届くLabがなく（一覧は満杯）、今回の範囲外。Native・Exporter・Expansion参照で確認 |

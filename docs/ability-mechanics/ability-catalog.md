@@ -1,6 +1,6 @@
 # 全特性のカタログ
 
-`SOURCE_CONFIRMED`。対象実コードの定義表は `src/data/abilities.h`。数値IDは `include/constants/abilities.h`。対象の既定値は `GEN_LATEST = GEN_9`。 `P_UPDATED_ABILITIES` は種族スロットの世代、`B_*` は戦闘仕様の世代・機能条件として別々に用いる。[gAbilitiesInfo](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L1) · [Ability列挙](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/constants/abilities.h#L5) · [GEN_LATEST](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/config/general.h#L74) · [P_UPDATED_ABILITIES](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/config/pokemon.h#L7)
+`SOURCE_CONFIRMED`。対象実コードの定義表は `src/data/abilities.h`。数値IDは `include/constants/abilities.h`。対象の既定値は `GEN_LATEST = GEN_9`。 `P_UPDATED_ABILITIES` は種族スロットの世代、`B_*` は戦闘仕様の世代・機能条件として別々に用いる。[gAbilitiesInfo](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L1) · [Ability列挙](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/constants/abilities.h#L5) · [GEN_LATEST](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/config/general.h#L74) · [P_UPDATED_ABILITIES](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/include/config/pokemon.h#L7)
 
 | 指標 | 数 |
 |---|---:|
@@ -11,7 +11,7 @@
 | V19 ExporterのHook経路／NONE経路／未対応経路 | 75／5／240 |
 | 調査分類 | 18分類 |
 
-311は実装を機械的に確定した数ではない。一般化したテーブル経由、フォーム表、戦闘外・施設等は直接参照と別に記録。例としてマルチタイプ、ぎょぐん等は直接ランタイム照会の集計に出なくても、特性やフォルムの関連表を読む。Aura Guardの定義は未実装記載で戦闘Cの直接参照なし。314／317は予約枠。種族の配置と、施設で実際に生成され有効になることを区別する。[予約枠と独自特性](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L2446) · [Aura Guard](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L2476) · [フォーム表](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/pokemon/form_change_tables.h#L1)
+311は実装を機械的に確定した数ではない。一般化したテーブル経由、フォーム表、戦闘外・施設等は直接参照と別に記録。例としてマルチタイプ、ぎょぐん等は直接ランタイム照会の集計に出なくても、特性やフォルムの関連表を読む。Aura Guardの定義は未実装記載で戦闘Cの直接参照なし。314／317は予約枠。種族の配置と、施設で実際に生成され有効になることを区別する。[予約枠と独自特性](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L2446) · [Aura Guard](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/abilities.h#L2476) · [フォーム表](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/2d1e107ad820a3b0a601af968b49856f74151ee1/src/data/pokemon/form_change_tables.h#L1)
 
 ## 分類の使い方
 

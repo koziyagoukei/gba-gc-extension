@@ -20,13 +20,13 @@ what was proposed (`INFERRED` there); section 11 is what M4-B1c-1b built and
 ran (`TEST_CONFIRMED` natively, not in Dolphin).
 
 Sources (Frontier `ceb867b5d6`):
-[TryShellBell](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_hold_effects.c#L494) ·
-[TryMoveDamageUpdate](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L3120) ·
-[MoveEndSetValues](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L3343) ·
-[MoveEndSheerForce](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L4358) ·
-[MoveEndLifeOrbShellBell](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L4876) ·
-[ClearDamageCalcResults](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_util.c#L10289) ·
-[move end order](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/include/constants/battle_move_resolution.h#L126) ·
+[TryShellBell](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_hold_effects.c#L494) ·
+[TryMoveDamageUpdate](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L3120) ·
+[MoveEndSetValues](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L3343) ·
+[MoveEndSheerForce](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L4358) ·
+[MoveEndLifeOrbShellBell](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_move_resolution.c#L4876) ·
+[ClearDamageCalcResults](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/src/battle_util.c#L10289) ·
+[move end order](https://github.com/koziyagoukei/PokeEm-expansion-CanuseJP-GC/blob/ceb867b5d69eb7cbd9e01fac213fd9d911375f9d/include/constants/battle_move_resolution.h#L126) ·
 reference tests `test/battle/gc_shell_bell_reference.c` (this stage).
 
 ## 1. The heal (Expansion)
