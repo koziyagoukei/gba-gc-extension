@@ -489,3 +489,16 @@ formats, strict and not; Protective Pads and Punching Glove; the record from
 V22; the bytes run on GC Native; unsupported moves and Shell Side Arm; the
 tally); 8 gate mutations all fail it. `GC Rocky Helmet` 31/31, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14 (the same counts as M4-B1c-2a but the 6 new tests). Frontier `make check`:
 7,096 tests: PASS 4,180 (+6, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; compared test by test with M4-B1c-2a, no test changed status (the 2,455 failures are the same, pre-existing tests). Not run in Dolphin (M4-B1c-2c).
+
+M4-B1c-2c (branches `milestone4b1c2c`, docs only, and `frontier-gc-m4b1c2c`
+in `PokeEm-expansion-CanuseJP-GC`, [Rocky Helmet](rocky-helmet.md) section
+13): Dolphin 2609b runs of the new Lab fixtures L99-L125 (GC V20-V22
+Lab...): 22 battles in four formats, each request equal to the exporter's
+(but the trainer class and OT ids) and each battle replayed natively from
+its PH9 bytes with 0 differing lines; 5 strict refusals on the GBA with no
+GC line; the GC screen checked on L107. The V20 / V21 Labs L73-L98 again:
+20 battles with battle lines identical to M4-B1c-1c, 6 refusals as before.
+Frontier adds `LMIP` (a starting PP for every move) and
+`test/battle/gc_v22_lab_export.c` (`GC V22 Lab export`, 27 fixtures);
+`gc_v21_lab_export.c` now allows fixtures after L98. `GC Rocky Helmet` 31/31, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14, `GC V22` 1/1. `make check -j8`:
+7,097 tests: PASS 4,181 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-2b no test changed status (a `-j4` run failed two `Frontier music` tests that pass alone and at `-j8`: runner-partition dependent). GC Native unchanged (no code change), traces V11-V22 unchanged.

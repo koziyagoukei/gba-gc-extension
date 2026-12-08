@@ -1690,3 +1690,28 @@ section 12; in short (`TEST_CONFIRMED` natively, Dolphin is M4-B1c-2c):
   Guard, Long Reach or copier Pokemon that can strike the holder.
 - Battle Frontier: of 73 holders, 70 now simulate their items in a V22
   Single (V21: 0), 1 stays off for its own Frisk.
+
+## 22. M4-B1c-2c: Rocky Helmet V22 on the GBA → GC path (Dolphin, JoyBus)
+
+Branches `milestone4b1c2c` (GC, documentation only) and
+`frontier-gc-m4b1c2c` (Frontier, in `PokeEm-expansion-CanuseJP-GC`: Lab
+fixtures L99-L125, debug entries, one exporter test). Release 13, request/APP
+V22, the GC battle code and the DOL are those of M4-B1c-2b; no defect was
+found and nothing in the exporter, the protocol or the GC was changed. The
+record is [Rocky Helmet](rocky-helmet.md) section 13; in short:
+
+- 22 battles over Dolphin 2609b and JoyBus (Single, Double, Triple,
+  Rotation; strict items accepted, normalised, V21 control): every request
+  has the length and CRC-32 announced in MODE and equals the exporter's
+  build (but the trainer class and OT ids, which come from the running
+  game); each battle replayed natively from its PH9 bytes, seed and
+  commands gives 0 differing lines.
+- The helmet takes the attacker's max HP / 6 after Rough Skin / Iron Barbs,
+  once per strike and per target, not on a substitute, not after the
+  attacker faints, still when the holder faints; Struggle's recoil comes
+  first (V22). Magic Guard, Protective Pads, Imposter, Long Reach, Receiver
+  and a V21 request turn every item off (no item event).
+- 5 strict refusals (Long Reach, Magic Guard twice, Trace, the helmet in
+  V21) stop on the GBA with the gate's name; the GC receives nothing.
+- JoyBus: CRC errors 0, link lost 0, timeouts 1 (recovered), the known
+  stale-frame NACKs; requests 1,013-1,773 B (maximum 3,165 B, unchanged).

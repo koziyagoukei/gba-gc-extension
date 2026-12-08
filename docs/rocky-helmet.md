@@ -414,4 +414,170 @@ stack; `Battle` and `EventLog` do not change.
 - **Rotation and Triple** have no Expansion reference (no
   `TRIPLE_BATTLE_TEST`); their GC behaviour is the per-strike rule.
 - The B1c-2a findings stay: ITM-TIME-003 and ABL-G04 are unchanged.
-- **Dolphin / JoyBus**: not run (M4-B1c-2c).
+- **Dolphin / JoyBus**: section 13 (M4-B1c-2c).
+
+## 13. M4-B1c-2c: V22 on the GBA → GC path (Dolphin, JoyBus)
+
+Branches `milestone4b1c2c` (GC, documentation only) and
+`frontier-gc-m4b1c2c` (Frontier: Lab fixtures, debug entries, one exporter
+test; in `PokeEm-expansion-CanuseJP-GC`, where the Frontier GC branches
+moved on 2026-12-08). Release 13, request/APP V22, the GC battle code and
+the DOL are those of M4-B1c-2b (`build/companion.dol` 365,632 B,
+SHA-256 `a65872904df5f8b8…`). No defect was found; nothing in the
+exporter, the protocol or the GC was changed. No battle feature was added.
+
+### 13.1 Environment
+
+Dolphin 2609b (integrated mGBA), the test profile, port 2 GBA (Integrated)
+with the Frontier ROM of this branch (SHA-256
+`037053f85426c4783217912bab6f7e715d831d4a5248e253693a85b6bc5421df`) and a
+copy of the Frontier save; the profile's own save, ROM path and Dolphin.ini
+were put back afterwards. Battles start from the debug menu → Utilities →
+**GC V20-V22 Lab...** (the M4-B1c-1c list, renamed; L73-L98 keep their
+places, L99-L125 follow), each with `RULE_FIXED_SEED` and battle id
+`0x4C4142nn` (the GC's seed). The GC logs every request byte (PH9 REQ), its
+items (PH12), events, states, actions and the result; the native
+`battle_replay` replays a log from its PH9 bytes, seed and commands on the
+same core. The Frontier fixtures gain one field, a starting PP for every
+move (`LMIP`), so that an opponent runs out and Struggles (L110, L111).
+
+### 13.2 The battles (L99-L112, L114, L115, L117, L118, L120-L122, L124)
+
+H = Rocky Helmet. Machamp's max HP is 157 (helmet 26), Snorlax's 227 (37);
+Rough Skin and Iron Barbs take 19 (max HP / 8). "Reference" names the
+B1c-2a case of section 2.1 with the same rule.
+
+| Lab | Format | Case | Dolphin (HP lost by the attacker, in order) | Reference |
+|---|---|---|---|---|
+| L99 | Single | both hold H, Tackle against Body Slam | 26 to Snorlax, 37 to Machamp each hit; turn 2 Machamp (the holder) faints to Body Slam and its helmet still takes 37 | amount; holder knocked out |
+| L100 | Single | Tackle into Iron Barbs + H | 19, then 26, each turn | Iron Barbs first |
+| L101 | Single | Tackle into Rough Skin + H | 19, then 26, each turn | Rough Skin first |
+| L102 | Single | the attacker at 10 % into Rough Skin | Rough Skin 19 knocks it out; no helmet | Rough Skin knocks out |
+| L103 | Single | Double Kick into H | 26 after each strike; turn 2 the holder faints to strike 2 and the helmet still fires | one per strike; holder knocked out |
+| L104 | Single | Double Kick at 15 % | strike 1, helmet 26 knocks the attacker out, `MULTI_HIT` 1 | the second strike does not come |
+| L105 | Single | the holder at 5 % knocked out by Tackle | the holder faints, then 26 | still fires |
+| L106 | Single | H behind a substitute | turn 1 26; turn 2 Tackle on the substitute: nothing; turn 3 Double Kick: strike 1 breaks it (nothing), strike 2 hits, 26 | substitute; break then hit |
+| L107 | Double | Breaking Swipe into Ferrothorn (Iron Barbs, H) and Snorlax (H) | Iron Barbs 19, helmet 26 (first target), helmet 26 (second), each turn | one per target |
+| L108 | Triple | Breaking Swipe into two holders, Tackle into the third | 26 + 26 to the spread user, 26 to the Tackle user, each turn | (no Triple reference) |
+| L109 | Rotation | Tackle into the front holder | 26 each turn | (no Rotation reference) |
+| L110 | Single | the foe Struggles into Sharpedo (Rough Skin, H) | turn 2: damage, recoil 39, Rough Skin 19, helmet 26 | Struggle with Rough Skin: recoil, Rough Skin, helmet |
+| L111 | Single | the same at 50 % | recoil 39 knocks the attacker out; nothing after | — |
+| L115 | Single | Clefable (Magic Guard) holds H | 26 to the attacker each turn (Magic Guard on the holder does not matter) | — |
+| L118 | Double | Snorlax (H) and Cofagrigus (Mummy, H) against Bite | 26 to each attacker from each holder | Mummy with the helmet (the GC runs no Mummy here: abilities not strict) |
+| L121 | Rotation | a holder beside Clefable (Magic Guard) and Passimian (Receiver) | 26 each turn (strict items accepted) | (no Rotation reference) |
+| L112 | Single | attacker with Magic Guard | every item off (`rules=00ba`); no item event | Magic Guard: nothing |
+| L114 | Single | attacker with Protective Pads | every item off; no item event | Protective Pads: nothing |
+| L117 | Double | Ditto (Imposter) in the foe's reserve | every item off; no item event | Imposter copying Magic Guard |
+| L120 | Triple | a partner with Long Reach | every item off; no item event | Long Reach: nothing |
+| L122 | Rotation | a foe with Receiver | every item off; no item event | — |
+| L124 | Single, V21 | H in a V21 request | every item off (H unsupported before V22); no item event | — |
+
+The rule-B accepts (L99-L111, L115, L118, L121) carry `rules=02b8`
+(`RULE_STRICT_ITEMS`), the normalised ones `00ba` (`RULE_IGNORE_ITEMS`); the
+GC logs each normalised holder with its id and, in V22, its record
+(`item id=496 records records=1 (OFF: items normalised)`; V21: `unsupported
+records=0`). Every helmet event is `EV_ITEM_DAMAGE` with the holder as user
+and the attacker as target.
+
+**On the GC screen** (L107 rerun with the GC picture saved every 0.1 s):
+turn 1 shows Machamp's Breaking Swipe, "It's not very effective...",
+Ferrothorn's Iron Barbs ("Ability activated!", then "Hurt by an ability!",
+Machamp 157 → 138), "Hurt by the target's held item!" naming Machamp and
+ゴツゴツメット (138 → 112), Ferrothorn's Attack −1, the second holder's
+"Hurt by the target's held item!" (112 → 86), Snorlax's Attack −1. The HP
+bar that falls is the attacker's, the message names the attacker and the
+helmet, the item mark is drawn at the attacker, and each holder's helmet
+comes before its own stage drop (the order of section 12.9). The battle
+ends, the result reaches the GBA and the GBA returns to the field in every
+run.
+
+### 13.3 Refusals on the GBA (strict items)
+
+| Lab | Format | Gate | GBA |
+|---|---|---|---|
+| L113 | Single | attacker Decidueye (Long Reach) | "Strict items: item ability: えんかく" |
+| L116 | Double | the holder's partner Clefable (Magic Guard) | "… item ability: マジックガード" |
+| L119 | Triple | the far foe Porygon2 (Trace) | "… item ability: トレース" |
+| L123 | Rotation | the foe's third, Clefable (Magic Guard) | "… item ability: マジックガード" |
+| L125 | Single, V21 | H in V21 | "Strict items: not simulated: ゴツゴツメット" |
+
+None of the five sent anything: the GC logged no line while each was open
+(no MODE, no request). `test/battle/gc_v22_lab_export.c` (`GC V22 Lab
+export`) builds L99-L125 through `Init`, as a Dolphin run does, and checks
+each verdict, refusal text, rule, item id and helmet record.
+
+### 13.4 Requests on the wire and Dolphin against GC Native
+
+Every request the GC received (22 of 22) has the length and CRC-32 the GBA
+announced in MODE. Against the exporter test's build of the same fixture,
+the decoded requests differ only in the trainer class and each record's OT
+id (taken from the running game); version, rules, every entry, ability,
+move and item block are equal (22 of 22). Each Dolphin battle was replayed
+natively from its PH9 bytes, seed and commands: 0 differing lines in all 22
+(events, states, results; outcome, turns and winner the same).
+
+| Lab | Bytes | Wire | Time | Lab | Bytes | Wire | Time |
+|---|---|---|---|---|---|---|---|
+| L99 | 1,037 | 732 | 457 ms | L110 | 1,021 | 712 | 454 ms |
+| L100 | 1,021 | 712 | 470 ms | L111 | 1,021 | 712 | 456 ms |
+| L101-L105 | 1,021 | 709-712 | 438-488 ms | L112 | 1,013 | 703 | 487 ms |
+| L106 | 1,029 | 724 | 456 ms | L114 | 1,021 | 713 | 455 ms |
+| L107 | 1,397 | 977 | 526 ms | L115 | 1,013 | 703 | 437 ms |
+| L108 | 1,773 | 1,233 | 614 ms | L117 | 1,741 | 1,189 | 558 ms |
+| L109 | 1,757 | 1,211 | 595 ms | L118 | 1,405 | 987 | 527 ms |
+| L120 | 1,749 | 1,204 | 595 ms | L121, L122 | 1,741 | 1,195-1,201 | 575-591 ms |
+| L124 | 1,013 | 702 | 438 ms | | | | |
+
+JoyBus over the 22 battles: CRC errors 0 / 0, link lost 0, GBA queue
+overflows 0, timeouts 1 (L108, recovered), NACKs / retries 16 / 17 (the
+known stale-frame recovery, `stale_drops` 15), longest SI transfer 413 us,
+peaks 18 events in a turn, core 163 us, presentation 296 us. No crash or
+stall. These are Dolphin figures, not hardware ones.
+
+### 13.5 Regression
+
+| Check | Result |
+|---|---|
+| V20 Lab L73-L81, L83 (Dolphin) | battle lines (items, events, states, actions, results) identical to M4-B1c-1c's run, 10 of 10; the requests differ only in the map's environment (9 / 8: the GBA stood on another map) |
+| V20 / V21 Lab L84, L85, L88, L90, L92, L94-L98 (Dolphin: Imposter + Life Orb, Shell Bell, Magic Guard, Sheer Force, strict and not) | battle lines identical to M4-B1c-1c, 10 of 10; requests equal but the environment |
+| Strict refusals L82, L86, L87, L89, L91, L93 (Dolphin) | refused on the GBA with the same texts (ぶきよう, かわりもの); no GC line |
+| GC Native (no code change) | -O2 -Werror and ASan/UBSan `battle_test`, the presentation test (both builds), `tools/v20-tests.sh`, `tools/shell-bell-tests.sh` (17 cases, refusals 12 of 12), `tools/rocky-helmet-tests.sh` (20 cases, 36 checks, refusals 3 of 3), the replay build: pass; fixed-seed traces V11-V22 byte for byte those of M4-B1c-2b |
+| Frontier groups | `GC Rocky Helmet` 31/31, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14, `GC V22` 1/1 (the new test, 27 fixtures) |
+| Frontier `make check` (`-j8`, as M4-B1c-2b) | 7,097 tests: PASS 4,181 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; compared test by test with M4-B1c-2b, no test changed status (the 2,455 failures are the same, pre-existing tests) |
+
+A first full run at `-j4` (lower load beside Dolphin) gave FAILED 2,435:
+20 fewer FLAKY AI tests, and two `Frontier music` tests (SELECT preview,
+catalog redraw) failed there and passed at M4-B1c-2b. Run alone (`TESTS="Frontier
+music"`, 68 of 68) and in the `-j8` run both pass: the failures depend on
+which tests share a runner process, not on this change.
+
+JoyBus over the 20 Dolphin regression battles above: CRC errors 0, link lost 0,
+timeouts 2 (recovered), NACKs / retries 22 / 24 (`stale_drops` 21), longest
+SI transfer 413 us, peaks 19 events, core 200 us, presentation 312 us.
+
+### 13.6 Sizes
+
+| Item | M4-B1c-2b | M4-B1c-2c |
+|---|---|---|
+| Frontier ROM text / data / bss | 25,733,642 / 644,724 / 260,580 | 25,742,114 (+8,472: fixtures and debug entries) / 644,724 / 260,580 |
+| ROM used (of 32 MiB) | 26,378,372 B | 26,386,844 B; EWRAM and IWRAM unchanged |
+| DOL | 365,632 B | unchanged (same SHA-256) |
+| Request maximum | 3,165 B | unchanged |
+| Largest request on the wire | — | 1,773 B (L108, Triple) |
+
+### 13.7 Not verified, still open
+
+- ABL-G04 shows in Dolphin as natively: when the hit knocks the holder out
+  (L99 turn 2, L103 turn 2, L105) the GC announces the holder's faint
+  before the helmet; the reference after. HP, outcome and winner match.
+  Unchanged, as is ITM-TIME-003.
+- Triple and Rotation have no Expansion reference: L108, L109, L120-L122
+  show GC Native = Dolphin, not Expansion compatibility.
+- A partner's single-target contact hit on a holder still cannot be
+  commanded (section 12.9); L107 and L108 cover the spread move only.
+- Mummy (L118) is not run by the GC (abilities not strict); the helmet
+  fires on both holders, as the reference does after Mummy.
+- In the first batch a 4-turn L100 (a lost forfeit press) swallowed the
+  next two fixtures' inputs; L100-L103 were rerun alone and are the logs
+  used here. GC screen text was checked on L107 only (captured frames).
+- Real hardware: not run; every figure here is Dolphin's.

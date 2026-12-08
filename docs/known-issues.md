@@ -382,5 +382,21 @@
   partner reaches a holder only with a move that hits every adjacent
   Pokemon.
 - Only the test hooks build APP V22 requests: the normal, Cube Tester and
-  Lab battles (L01-L83) keep their APP versions. Not run in Dolphin
-  (M4-B1c-2c).
+  Lab battles (L01-L83) keep their APP versions. Not run in Dolphin here
+  (done in M4-B1c-2c, below).
+
+## M4-B1c-2c (release 13 kept, Dolphin / JoyBus)
+
+- Rocky Helmet in V22, rule B and the V21 controls run on the GBA → GC path
+  as in Native (L99-L125, [Rocky Helmet](rocky-helmet.md) section 13); no
+  defect found, no code change.
+- ABL-G04 is visible in Dolphin too: when the hit knocks the holder out
+  (L99 turn 2, L103 turn 2, L105) the GC announces the holder's faint before
+  the helmet; the reference announces it after. HP, outcome and winner
+  match. Not changed (it would change V11-V21).
+- Triple and Rotation have no Expansion reference; their Dolphin battles
+  (L108, L109, L120-L122) are checked against GC Native only, not as
+  Expansion compatibility.
+- On the GBA only the Lab fixtures L99-L123 build APP V22 requests (each
+  fixture names its version); the normal and Cube Tester battles and
+  L01-L98 keep their APP versions.
