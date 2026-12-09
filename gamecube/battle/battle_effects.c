@@ -223,6 +223,7 @@ typedef struct {
         uint8_t effectiveness;
         unsigned lost;
     } hit[2][BC_MAX_ACTIVE];  // per target position, between the two passes of a deferred move
+    BcTargetHit target[2][BC_MAX_ACTIVE];  // V23: what the move did to each target, for its end
 } MoveContext;
 
 static Position subject(const MoveContext *c, const BattleEffect *e, Position target) {
@@ -501,9 +502,11 @@ static void struggle_recoil(MoveContext *c) {
 
 // What follows a hit on the Pokemon itself: Sturdy or Focus Sash (V19), the
 // per-hit effects, V21 the strike's drain (`taken`, 0 before V21), V22
-// Struggle's recoil, then contact abilities and (V22) the holder's
-// contact-hit item (MOVEEND_ABILITIES, then MOVEEND_ITEM_EFFECTS_TARGET).
-static void hit_aftermath(MoveContext *c, Position target, bool sturdy, bool sash, unsigned taken) {
+// Struggle's recoil, then contact abilities and the holder's contact-hit
+// (V22) or target-hit (V23, with the strike's `effectiveness`) item
+// (MOVEEND_ABILITIES, then MOVEEND_ITEM_EFFECTS_TARGET).
+static void hit_aftermath(MoveContext *c, Position target, bool sturdy, bool sash, unsigned taken,
+                          uint8_t effectiveness) {
     Battle *b = c->b;
     if (sturdy) bc_ability_event(b, c->log, target, target, bc_ability(b, battle_at(b, target), BABIL_STURDY));
     if (sash) bc_item_endured(b, target, c->log);
@@ -512,6 +515,7 @@ static void hit_aftermath(MoveContext *c, Position target, bool sturdy, bool sas
     struggle_recoil(c);
     bc_ability_contact(b, c->user, target, c->move, c->id, c->log);
     bc_item_contact_hit(b, c->user, target, c->move, c->log);
+    bc_item_target_hit(b, target, effectiveness, c->log);
 }
 
 // A Fire hit thaws a frozen target (BCR_THAW_ON_FIRE_HIT); `ev` is the hit's event.
@@ -543,6 +547,8 @@ static unsigned strike(MoveContext *c, const BattleEffect *damage, Position targ
         return 0;
     }
     unsigned lost = 0, hits = 0;
+    BcTargetHit *record = &c->target[target.side][target.slot];
+    record->mon = battle_at(b, target);
     unsigned total = damage->arg2 > 1 ? 0 : 1;  // multi-hit counts are rolled after the first damage roll
     const bool twice = doubled(c, battle_at(b, target));
     for (unsigned h = 0; ; ++h) {
@@ -570,6 +576,7 @@ static unsigned strike(MoveContext *c, const BattleEffect *damage, Position targ
             const uint16_t taken = amount < mon->vol.substitute_hp ? amount : mon->vol.substitute_hp;
             mon->vol.substitute_hp = (uint16_t)(mon->vol.substitute_hp - taken);
             lost += taken;
+            record->substitute = true;
             bc_emit(c->log, (BattleEvent){.kind = EV_SUBSTITUTE_HIT, .user = c->user, .target = target,
                                           .move_id = c->id, .amount = taken, .hp_after = mon->vol.substitute_hp,
                                           .effectiveness = ev.effectiveness});
@@ -593,11 +600,13 @@ static unsigned strike(MoveContext *c, const BattleEffect *damage, Position targ
             const unsigned taken = before - battle_at(b, target)->hp;
             lost += taken;
             *struck = true;
+            record->body = true;
+            record->hp_lost += taken;
             if (c->deferred) {
                 c->hit[target.side][target.slot].sturdy = endured;
                 c->hit[target.side][target.slot].sash = sash;
             } else {
-                hit_aftermath(c, target, endured, sash, drain_per_strike(c) ? taken : 0);
+                hit_aftermath(c, target, endured, sash, drain_per_strike(c) ? taken : 0, ev.effectiveness);
             }
         }
         if (damage->arg2 > 1) per_hit_items(c, target);
@@ -610,6 +619,12 @@ static unsigned strike(MoveContext *c, const BattleEffect *damage, Position targ
     if (!c->deferred) thaw(c, target, *struck, ev);
     else c->hit[target.side][target.slot].effectiveness = ev.effectiveness;
     return lost;
+}
+
+// The facts of a move for its end (the origin aside).
+static void move_end(const MoveContext *c, BcMoveEnd *end) {
+    *end = (BcMoveEnd){.landed = c->landed, .lost = c->lost, .category = c->move->category};
+    memcpy(end->target, c->target, sizeof end->target);
 }
 
 static bool blocked_by_protect(MoveContext *c, Position target) {
@@ -650,7 +665,7 @@ static void damaging_results(MoveContext *c, const BattleEffect *damage, Positio
     if (early_drain && !struck) strike_drain(c, lost);  // a substitute took it: no contact ability
     if (c->deferred && struck) {
         hit_aftermath(c, target, c->hit[target.side][target.slot].sturdy, c->hit[target.side][target.slot].sash,
-                      early_drain ? lost : 0);
+                      early_drain ? lost : 0, c->hit[target.side][target.slot].effectiveness);
         thaw(c, target, struck, (BattleEvent){.kind = EV_DAMAGE, .user = c->user, .target = target, .move_id = c->id,
                                               .effectiveness = c->hit[target.side][target.slot].effectiveness});
     }
@@ -756,15 +771,18 @@ static unsigned knocked_out(const MoveContext *c) {
 }
 
 bool bc_struggle_strike(Battle *b, Position user, Position target, const BattleMove *move, EventLog *log,
-                        unsigned *kos, unsigned *lost, bool *recoiled) {
+                        unsigned *kos, BcMoveEnd *end, bool *recoiled) {
     MoveContext c = {.b = b, .log = log, .user = user, .move = move, .id = BATTLE_MOVE_STRUGGLE, .typeless = true,
                      .recoil_first = b->request->version >= BATTLE_REQUEST_VERSION_ON_HIT_ITEMS};
-    *kos = *lost = 0;
+    *kos = 0;
+    *end = (BcMoveEnd){0};
     *recoiled = false;
     const BattleEffect damage = {.kind = BEFF_DAMAGE, .who = BWHO_TARGET, .arg0 = 1, .arg2 = 1};
     if (blocked_by_protect(&c, target) || evaded(&c, target)) return false;
     bool landed, struck;
-    *lost = strike(&c, &damage, target, &landed, &struck);  // V21: what Shell Bell heals from
+    c.lost = strike(&c, &damage, target, &landed, &struck);  // V21: what Shell Bell heals from
+    c.landed = landed;
+    move_end(&c, end);
     if (landed) struggle_recoil(&c);  // V22: a hit on a substitute (no contact step) recoils here
     *recoiled = c.recoiled;
     if (struck && battle_at(b, target)->fainted) *kos = 1;
@@ -877,7 +895,8 @@ static bool execute_move(Battle *b, Position user, uint8_t slot, Position select
     }
     if (damage) bc_ability_after_move(b, user, knocked_out(&c), log);  // Moxie, after recoil
     // V20 Life Orb (landed), V21 Shell Bell (lost): in the move end, after the other Pokemon's HP berries.
-    *end = (BcMoveEnd){.origin = a, .landed = c.landed, .lost = c.lost};
+    move_end(&c, end);
+    end->origin = a;
     if (c.landed && find_effect(m, BEFF_RECHARGE) && !battle_at(b, user)->fainted &&
         !(all_fainted && (b->request->volatiles.flags & BVR_RECHARGE_SKIP_ON_KO)))
         bc_mutable_at(b, user)->vol.recharge = 2;  // blocks the next turn, ticks down at turn ends

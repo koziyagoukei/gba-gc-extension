@@ -200,6 +200,56 @@ void bc_item_contact_hit(Battle *b, Position attacker, Position holder, const Ba
     }
 }
 
+// ------------------------------------------------------------- V23 stages of a holder that was hit
+// (docs/weakness-policy.md). A Pokemon holds one item and a stage record is
+// its item's only record, so each timing has at most one.
+static const BattleItemRecord *stage_record(const Battle *b, const Battler *mon, uint8_t timing) {
+    const BattleItemRecord *x = bc_item_next(b, mon, BITEM_STAGE, NULL);
+    return x && x->stage.timing == timing ? x : NULL;
+}
+
+// The stages, stat by stat in BSTAT order, each trimmed at +6 (an event only
+// for one that changed, with the stage reached), then the use. At the cap the
+// rule decides: NEEDS_ROOM keeps the item, ALWAYS uses it up without a stage.
+static void raise_stages(Battle *b, Position p, Battler *mon, const BattleItemRecord *x, EventLog *log) {
+    bool room = false;
+    for (uint8_t stat = 0; stat < BSTAT_COUNT; ++stat)
+        room |= (x->stage.stats & (1u << stat)) && mon->stat_stages[stat] < 6;
+    if (!room && x->stage.rule == BISTG_NEEDS_ROOM) return;
+    for (uint8_t stat = 0; stat < BSTAT_COUNT; ++stat) {
+        if (!(x->stage.stats & (1u << stat)) || mon->stat_stages[stat] >= 6) continue;
+        const int stage = mon->stat_stages[stat] + x->stage.delta;
+        mon->stat_stages[stat] = (int8_t)(stage > 6 ? 6 : stage);
+        bc_emit(log, (BattleEvent){.kind = EV_STAGE, .user = p, .target = p, .stat = stat,
+                                   .stage = mon->stat_stages[stat], .item = battle_held_item(mon)});
+    }
+    use_up(b, p, mon, x, x->stage.timing, log);
+}
+
+// MOVEEND_ITEM_EFFECTS_TARGET, TryWeaknessPolicy: per strike on the holder
+// itself, the attacker standing or not, if the holder stands. Its type-chart
+// result decides (a typeless Struggle is neutral); fixed damage is an
+// unsupported move.
+void bc_item_target_hit(Battle *b, Position holder, uint8_t effectiveness, EventLog *log) {
+    Battler *mon = bc_mutable_at(b, holder);
+    const BattleItemRecord *x = stage_record(b, mon, BITIME_TARGET_HIT);
+    if (!x || mon->fainted || effectiveness <= 4) return;  // quarters; the condition is SUPER_EFFECTIVE
+    raise_stages(b, holder, mon, x, log);
+}
+
+// MOVEEND_KEE_MARANGA_HP_THRESHOLD_ITEM_TARGET, DamagedStatBoostBerryEffect:
+// once after the whole move, for a Pokemon the move hit itself
+// (IsBattlerTurnDamaged EXCLUDING_SUBSTITUTES: damagedByAttack, whatever HP it
+// lost) with the berry's category. One a forced switch brought in was not hit.
+static void move_damaged(Battle *b, Position p, const BcMoveEnd *end, EventLog *log) {
+    Battler *mon = bc_mutable_at(b, p);
+    const BattleItemRecord *x = stage_record(b, mon, BITIME_MOVE_DAMAGED);
+    if (!x || !end || mon->fainted) return;
+    const BcTargetHit *hit = &end->target[p.side][p.slot];
+    if (hit->mon != mon || !hit->body || end->category != x->stage.arg) return;
+    raise_stages(b, p, mon, x, log);
+}
+
 // ------------------------------------------------------------- V19 consumable items
 // (docs/items.md 12). The check points are the reference's (ItemBattleEffects
 // with IsOnHpThresholdActivation / IsOnStatusChangeActivation / on switch-in,
@@ -311,11 +361,12 @@ void bc_items_actor_check(Battle *b, Position actor, EventLog *log) {
 }
 
 // The end of an action: the actor (MOVEEND_ITEM_EFFECTS_ATTACKER_2, unless
-// done already), every other Pokemon's HP (MOVEEND_KEE_MARANGA_HP_THRESHOLD_
-// ITEM_TARGET), the after-move record of the move's user (`end`: V20 Life Orb,
-// V21 Shell Bell; MOVEEND_LIFE_ORB_SHELL_BELL), then every Pokemon's status
-// and HP (MOVEEND_ITEMS_EFFECTS_ALL). The after-move record comes after the
-// other Pokemon's HP berries (M4-B1c-0c, docs/items.md 15.4).
+// done already), every other Pokemon's hit stat berry (V23), then its HP, one
+// Pokemon after the other (MOVEEND_KEE_MARANGA_HP_THRESHOLD_ITEM_TARGET), the
+// after-move record of the move's user (`end`: V20 Life Orb, V21 Shell Bell;
+// MOVEEND_LIFE_ORB_SHELL_BELL), then every Pokemon's status and HP
+// (MOVEEND_ITEMS_EFFECTS_ALL). The after-move record comes after the other
+// Pokemon's HP berries (M4-B1c-0c, docs/items.md 15.4).
 void bc_items_after_action(Battle *b, Position actor, bool actor_checked, const BcMoveEnd *end, EventLog *log) {
     const bool items = bc_items_consumable(b);
     Position order[BC_MAX_ACTIONS];
@@ -323,8 +374,11 @@ void bc_items_after_action(Battle *b, Position actor, bool actor_checked, const 
     if (items) {
         if (!actor_checked) bc_items_actor_check(b, actor, log);
         count = battler_order(b, order);
-        for (unsigned i = 0; i < count; ++i)
-            if (order[i].side != actor.side || order[i].slot != actor.slot) bc_item_hp_check(b, order[i], log);
+        for (unsigned i = 0; i < count; ++i) {
+            if (order[i].side == actor.side && order[i].slot == actor.slot) continue;
+            move_damaged(b, order[i], end, log);
+            bc_item_hp_check(b, order[i], log);
+        }
     }
     bc_item_after_move(b, actor, end, log);
     for (unsigned i = 0; i < count; ++i)

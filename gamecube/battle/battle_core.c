@@ -803,9 +803,10 @@ static void execute_struggle(Battle *b, Position user, EventLog *log) {
                              .move_flags = BMF_CONTACT};
     // Protect, semi-invulnerable states and substitutes apply as to any hit;
     // the recoil follows only a hit that landed (a substitute hit counts).
-    unsigned kos, lost;
+    unsigned kos;
+    BcMoveEnd end;
     bool recoiled;
-    if (!bc_struggle_strike(b, user, target, &move, log, &kos, &lost, &recoiled)) {
+    if (!bc_struggle_strike(b, user, target, &move, log, &kos, &end, &recoiled)) {
         bc_items_after_action(b, user, false, NULL, log);  // V19: the move end
         return;
     }
@@ -814,7 +815,8 @@ static void execute_struggle(Battle *b, Position user, EventLog *log) {
     bc_items_actor_check(b, user, log);  // V19: after the recoil, before Moxie
     bc_ability_after_move(b, user, kos, log);  // Moxie, after recoil
     // V20 Life Orb, V21 Shell Bell (the HP the hit took / 8): after Struggle's own recoil.
-    bc_items_after_action(b, user, true, &(BcMoveEnd){.origin = origin, .landed = true, .lost = lost}, log);
+    end.origin = origin;
+    bc_items_after_action(b, user, true, &end, log);
 }
 
 BattleActionState battle_action_state(const Battle *b, Position p) {

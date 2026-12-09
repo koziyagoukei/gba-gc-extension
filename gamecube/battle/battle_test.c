@@ -10204,7 +10204,7 @@ static void test_v21_wire(void) {
     const uint8_t v20 = BATTLE_REQUEST_VERSION_MOVE_ITEMS, v21 = BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
     const BattleItem bell = sb_shell_bell(), orb = v20_life_orb();
     // M4-B1c-2b: V22 (Rocky Helmet) follows V21 and adds operation 5; V21's own values are unchanged.
-    assert(v21 == 21 && BATTLE_APP_VERSION_AFTER_MOVE_HEAL == 21 && BATTLE_REQUEST_VERSION_LATEST == v21 + 1);
+    assert(v21 == 21 && BATTLE_APP_VERSION_AFTER_MOVE_HEAL == 21 && BATTLE_REQUEST_VERSION_LATEST >= v21 + 1);
     assert(BIHP_HEAL_DEALT == 4 && BIHP_DAMAGE_ATTACKER == 5 && BIHP_COUNT == 6);
     for (uint8_t v = BATTLE_REQUEST_VERSION_ITEMS; v <= v21; ++v) {
         assert(battle_item_valid(&bell, 253, R_COUNT, v) == (v == v21));   // V21 only
@@ -11367,8 +11367,8 @@ static void test_v22_wire(void) {
     const uint8_t v20 = BATTLE_REQUEST_VERSION_MOVE_ITEMS, v21 = BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL;
     const uint8_t v22 = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS;
     const BattleItem helmet = rh_helmet(), bell = sb_shell_bell(), orb = v20_life_orb();
-    assert(v22 == 22 && BATTLE_APP_VERSION_ON_HIT_ITEMS == 22 && BATTLE_REQUEST_VERSION_LATEST == v22);
-    assert(BITIME_CONTACT_HIT == 6 && BITIME_COUNT == 7 && BIHP_DAMAGE_ATTACKER == 5 && BIHP_COUNT == 6);
+    assert(v22 == 22 && BATTLE_APP_VERSION_ON_HIT_ITEMS == 22 && BATTLE_REQUEST_VERSION_LATEST >= v22);
+    assert(BITIME_CONTACT_HIT == 6 && BITIME_V22_COUNT == 7 && BIHP_DAMAGE_ATTACKER == 5 && BIHP_COUNT == 6);
     for (uint8_t v = BATTLE_REQUEST_VERSION_ITEMS; v <= v22; ++v) {
         assert(battle_item_valid(&helmet, RH_ITEM, R_COUNT, v) == (v == v22));  // V22 only
         assert(battle_item_valid(&bell, 253, R_COUNT, v) == (v >= v21));       // Shell Bell kept
@@ -11440,7 +11440,9 @@ static void test_v22_wire(void) {
     assert(!battle_request_decode(bytes, n, &d));
     bytes[0] = v20;
     assert(!battle_request_decode(bytes, n, &d));
-    bytes[0] = v22 + 1;
+    bytes[0] = v22 + 1;  // V23 keeps the record
+    assert(battle_request_decode(bytes, n, &d) && d.version == v22 + 1);
+    bytes[0] = BATTLE_REQUEST_VERSION_LATEST + 1;
     assert(!battle_request_decode(bytes, n, &d));
     bytes[0] = v22;
     assert(battle_request_decode(bytes, n, &d));
@@ -11448,7 +11450,7 @@ static void test_v22_wire(void) {
     // as V22 with a bad record, battle_init refuses it as the decoder does.
     r.version = v21;
     assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) == BI_CONDITIONS);
-    r.version = v22 + 1;
+    r.version = BATTLE_REQUEST_VERSION_LATEST + 1;
     assert(!battle_request_encode(&r, bytes, sizeof bytes) && battle_init(&b, &r, 1) != BI_OK);
     r.version = v22;
     r.opponent[0].mon.item.records[0].hp.divisor = 1;
@@ -11465,7 +11467,7 @@ static void test_v22_wire(void) {
     // The largest request is unchanged: four records per item already fit.
     assert(BATTLE_REQUEST_MAX_BYTES(6, 21) == 3165);
     printf("v22 wire: Rocky Helmet V22 only, Life Orb and Shell Bell kept, %u record edges, the record bytes, "
-           "+%u B per holder (request %u B, max 3165), V20 / V21 / V23 refused, init check\n",
+           "+%u B per holder (request %u B, max 3165), V20 / V21 refused, init check\n",
            checks, (unsigned)(n22 - n21), (unsigned)n);
 #undef V22_ITEM
 }
@@ -11924,30 +11926,22 @@ static void test_v22_random_formats(void) {
     assert(battles == 240 && helmets > 100 && helmet_faints > 0);
 }
 
-// ---------------------------------------------------------------- M4-B1c-3a: hit stat items (failing first)
+// ---------------------------------------------------------------- M4-B1c-3: hit stat items (request V23)
 //
-// The cases of docs/weakness-policy.md 14 for the provisional request V23
-// (Weakness Policy, Kee Berry, Maranga Berry: BITEM_STAGE records). V23 does
-// not exist yet: these cases write the V23 bytes into an encoded V22 request
-// (the version byte and each holder's 8 record bytes) and expect the GC to
-// start the battle and run the record once B1c-3b defines V23. Today every
-// one is refused at its start (the decoder knows no V23), which is what this
-// milestone records. Built only by tools/hit-stat-items-tests.sh; nothing in
-// the default suite changes.
-//
-// The provisional record (docs/weakness-policy.md 4, approved in B1c-3a as
-// provisional):
+// The cases of docs/weakness-policy.md 14 (Weakness Policy, Kee Berry, Maranga
+// Berry: BITEM_STAGE records), written in B1c-3a against a decoder that did
+// not know V23, their expectations unchanged since: they write the V23 bytes
+// into an encoded V22 request (the version byte and each holder's 8 record
+// bytes), so the wire form is checked apart from the encoder. Also built alone
+// by tools/hit-stat-items-tests.sh. The numbers below are the wire's own:
 //   0 kind BITEM_STAGE (7)
 //   1 timing  BITIME_TARGET_HIT (7, per strike on the holder) | BITIME_MOVE_DAMAGED (8, once per move)
 //   2 condition BISTG_SUPER_EFFECTIVE (1, TARGET_HIT) | BISTG_MOVE_CATEGORY (2, MOVE_DAMAGED)
 //   3 condition argument (0 | BCAT_PHYSICAL | BCAT_SPECIAL)
-//   4 stat mask (1 << BSTAT_*, Atk..Spe)
+//   4 stat mask (1 << BSTAT_*)
 //   5 s8 delta
 //   6 stage rule BISTG_ALWAYS (0) | BISTG_NEEDS_ROOM (1)
 //   7 flags: BIREC_CONSUMED (required)
-// Only the verified combinations are to be accepted (section 14.6): the
-// Weakness Policy's and the Kee / Maranga Berry's, exactly.
-#ifdef GC_TEST_HIT_STAT_ITEMS
 enum {
     HS_V23 = 23,
     HS_BITEM_STAGE = 7,
@@ -11986,7 +11980,7 @@ static BattleItem hs_holder(uint16_t source, uint8_t count) {
     return it;
 }
 
-static unsigned hs_cases, hs_started, hs_checks, hs_failed, hs_refusals, hs_refusals_held, hs_patched;
+static unsigned hs_cases, hs_started, hs_checks, hs_failed, hs_refusals, hs_refusals_held, hs_twins, hs_patched;
 #define HS_CHECK(name, cond)                                                    \
     do {                                                                        \
         ++hs_checks;                                                            \
@@ -12310,7 +12304,7 @@ static int test_v23_hit_stat_items(void) {
             HS_CHECK("berry Rotation: the front holder", hs_used(battle_at(&run.b, (Position){1, BPOS_CENTER})));
         }
     }
-    // ---- Refusals: hold today, must hold after B1c-3b.
+    // ---- Refusals, each beside the same request without its fault.
     {
         static Battle b;
         static EventLog log;
@@ -12363,15 +12357,555 @@ static int test_v23_hit_stat_items(void) {
             ++hs_refusals;
             if (!hs_try(&b, &log, &r, bad[k].version, bad[k].item, bad[k].recs, bad[k].count)) ++hs_refusals_held;
             else printf("  hs refusal not held: %s\n", bad[k].name);
+            // Refused for its own fault: the same request with the item's one true record starts as V23.
+            const HsRec good = hs_for(bad[k].item);
+            r.version = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS;
+            r.opponent[0].mon.item = hs_holder(bad[k].item, 1);
+            if (hs_try(&b, &log, &r, HS_V23, bad[k].item, &good, 1)) ++hs_twins;
+            else printf("  hs refusal without its fault does not start: %s\n", bad[k].name);
         }
 #undef HS_BAD
     }
-    printf("hit stat items (V23, provisional): %u cases, %u started (%u refused at the start), %u effect checks, "
-           "%u failed; refusals %u of %u hold; %u holder blocks patched\n", hs_cases, hs_started,
-           hs_cases - hs_started, hs_checks, hs_failed, hs_refusals_held, hs_refusals, hs_patched);
-    return hs_started == hs_cases && !hs_failed && hs_refusals_held == hs_refusals ? 0 : 1;
+    printf("hit stat items (V23): %u cases, %u started (%u refused at the start), %u effect checks, "
+           "%u failed; refusals %u of %u hold, %u start without their fault; %u holder blocks patched\n", hs_cases, hs_started,
+           hs_cases - hs_started, hs_checks, hs_failed, hs_refusals_held, hs_refusals, hs_twins, hs_patched);
+    return hs_started == hs_cases && !hs_failed && hs_refusals_held == hs_refusals && hs_twins == hs_refusals ? 0 : 1;
 }
-#endif
+
+static BattleItem hs_item(uint16_t source) {
+    BattleItem it = {.cls = BICLASS_RECORDS, .count = 1, .source = source};
+    it.records[0] = (BattleItemRecord){.kind = BITEM_STAGE, .flags = BIREC_CONSUMED};
+    if (source == HS_WP) {
+        it.records[0].stage.timing = BITIME_TARGET_HIT;
+        it.records[0].stage.condition = BISTG_SUPER_EFFECTIVE;
+        it.records[0].stage.stats = (1u << BSTAT_ATK) | (1u << BSTAT_SPA);
+        it.records[0].stage.delta = 2;
+        it.records[0].stage.rule = BISTG_ALWAYS;
+        return it;
+    }
+    it.records[0].stage.timing = BITIME_MOVE_DAMAGED;
+    it.records[0].stage.condition = BISTG_MOVE_CATEGORY;
+    it.records[0].stage.arg = source == HS_KEE ? BCAT_PHYSICAL : BCAT_SPECIAL;
+    it.records[0].stage.stats = (uint8_t)(1u << (source == HS_KEE ? BSTAT_DEF : BSTAT_SPD));
+    it.records[0].stage.delta = 1;
+    it.records[0].stage.rule = BISTG_NEEDS_ROOM;
+    return it;
+}
+
+// V23 on the wire: the three records and nothing else of their kind, from V23
+// only; the documented bytes; +8 B per holder; the older records kept.
+static void test_v23_wire(void) {
+    static BattleRequest r, u, d;
+    static Battle b;
+    static uint8_t bytes[8192], other[8192];
+    const uint8_t v22 = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS, v23 = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+    static const uint16_t ids[] = {HS_WP, HS_KEE, HS_MARANGA};
+    assert(v23 == HS_V23 && BATTLE_APP_VERSION_HIT_STAT_ITEMS == 23 && BATTLE_REQUEST_VERSION_LATEST == v23);
+    assert(BITEM_STAGE == 7 && BITEM_COUNT == 8 && BITIME_TARGET_HIT == 7 && BITIME_MOVE_DAMAGED == 8 && BITIME_COUNT == 9 &&
+           BISTG_SUPER_EFFECTIVE == 1 && BISTG_MOVE_CATEGORY == 2 && BISTG_ALWAYS == 0 && BISTG_NEEDS_ROOM == 1);
+    assert(sizeof(BattleItemRecord) == 8 && !strcmp(battle_item_kind_name(BITEM_STAGE), "stage"));
+    // Every value of every field (the stat mask and the stages whole): three records are valid.
+    unsigned long tried = 0;
+    unsigned valid = 0;
+    BattleItem x = hs_item(HS_WP);
+    for (unsigned timing = 0; timing <= BITIME_COUNT; ++timing)
+        for (unsigned condition = 0; condition <= 3; ++condition)
+            for (unsigned arg = 0; arg <= 3; ++arg)
+                for (unsigned stats = 0; stats < 256; ++stats)
+                    for (int delta = -8; delta <= 8; ++delta)
+                        for (unsigned rule = 0; rule <= 2; ++rule)
+                            for (unsigned flags = 0; flags <= 3; ++flags) {
+                                BattleItemRecord *q = &x.records[0];
+                                q->stage.timing = (uint8_t)timing;
+                                q->stage.condition = (uint8_t)condition;
+                                q->stage.arg = (uint8_t)arg;
+                                q->stage.stats = (uint8_t)stats;
+                                q->stage.delta = (int8_t)delta;
+                                q->stage.rule = (uint8_t)rule;
+                                q->flags = (uint8_t)flags;
+                                ++tried;
+                                if (!battle_item_valid(&x, HS_WP, R_COUNT, v23)) continue;
+                                ++valid;
+                                bool known = false;
+                                for (unsigned k = 0; k < 3; ++k) {
+                                    const BattleItem y = hs_item(ids[k]);
+                                    known |= !memcmp(&y.records[0], q, sizeof *q);
+                                }
+                                assert(known);
+                            }
+    assert(valid == 3);
+    // The other fields' far values.
+    for (unsigned k = 0; k < 3; ++k)
+        for (unsigned v = 0; v < 256; ++v) {
+            BattleItem y = hs_item(ids[k]);
+            y.records[0].stage.delta = (int8_t)v;
+            assert(battle_item_valid(&y, ids[k], R_COUNT, v23) == (v == (ids[k] == HS_WP ? 2 : 1)));
+            y = hs_item(ids[k]);
+            y.records[0].flags = (uint8_t)v;
+            assert(battle_item_valid(&y, ids[k], R_COUNT, v23) == (v == BIREC_CONSUMED));
+        }
+    // V17 to V22 refuse it; V23 keeps every older record; a stage record stands alone.
+    const BattleItem helmet = rh_helmet(), bell = sb_shell_bell(), orb = v20_life_orb(), sitrus = I_SITRUS, sash = I_SASH;
+    for (unsigned k = 0; k < 3; ++k) {
+        const BattleItem it = hs_item(ids[k]);
+        for (uint8_t v = BATTLE_REQUEST_VERSION_ITEMS; v <= v23; ++v)
+            assert(battle_item_valid(&it, ids[k], R_COUNT, v) == (v == v23));
+        const BattleItemRecord beside[] = {it.records[0], helmet.records[0], orb.records[0], sitrus.records[0]};
+        for (unsigned j = 0; j < 4; ++j)
+            for (unsigned first = 0; first < 2; ++first) {
+                BattleItem y = it;
+                y.count = 2;
+                y.records[first] = it.records[0];
+                y.records[1 - first] = beside[j];
+                assert(!battle_item_valid(&y, ids[k], R_COUNT, v23));
+            }
+    }
+    assert(battle_item_valid(&helmet, helmet.source, R_COUNT, v23) && battle_item_valid(&bell, bell.source, R_COUNT, v23) &&
+           battle_item_valid(&orb, orb.source, R_COUNT, v23) && battle_item_valid(&sitrus, sitrus.source, R_COUNT, v23) &&
+           battle_item_valid(&sash, sash.source, R_COUNT, v23));
+    // The new timings belong to BITEM_STAGE alone.
+    for (uint8_t t = BITIME_TARGET_HIT; t <= BITIME_MOVE_DAMAGED; ++t) {
+        BattleItem y = helmet, z = orb, w = sash;
+        y.records[0].hp.timing = t;
+        z.records[1].hp.timing = t;
+        w.records[0].endure.timing = t;
+        assert(!battle_item_valid(&y, y.source, R_COUNT, v23) && !battle_item_valid(&z, z.source, R_COUNT, v23) &&
+               !battle_item_valid(&w, w.source, R_COUNT, v23));
+    }
+    uint32_t size = 0, size22 = 0;
+    for (unsigned k = 0; k < 3; ++k) {
+        hs_single(&r, hs_fire(BCAT_PHYSICAL), ids[k], 999, R_GRASS, R_GRASS);
+        r.version = v23;
+        hold(&r.opponent[0], hs_item(ids[k]));
+        size = battle_request_encode(&r, bytes, sizeof bytes);
+        assert(size && bytes[0] == v23 && size == battle_request_size(&r) && battle_request_decode(bytes, size, &d));
+        assert(!memcmp(&d.opponent[0].mon.item.records[0], &r.opponent[0].mon.item.records[0], sizeof(BattleItemRecord)));
+        uint8_t block[BATTLE_ITEM_HEADER_BYTES + BATTLE_ITEM_RECORD_BYTES] = {BICLASS_RECORDS, 1, 0, 0};
+        msg_put16(block + 2, ids[k]);
+        const HsRec rec = hs_for(ids[k]);
+        memcpy(block + BATTLE_ITEM_HEADER_BYTES, rec.b, sizeof rec.b);
+        unsigned found = 0;
+        for (uint32_t i = 0; i + sizeof block <= size; ++i) found += !memcmp(bytes + i, block, sizeof block);
+        assert(found == 1);
+        // Relabelled V22 the decoder, the encoder and battle_init refuse it; V24 does not exist.
+        bytes[0] = v22;
+        assert(!battle_request_decode(bytes, size, &d));
+        bytes[0] = v23 + 1;
+        assert(!battle_request_decode(bytes, size, &d));
+        for (uint8_t v = v22; v <= v23 + 1; ++v) {
+            r.version = v;
+            assert((battle_request_encode(&r, other, sizeof other) != 0) == (v == v23));
+            assert((battle_init(&b, &r, 1) == BI_OK) == (v == v23));
+        }
+        r.version = v23;
+        r.opponent[0].mon.item.records[0].stage.delta = -1;  // built in memory: battle_init refuses it too
+        assert(battle_init(&b, &r, 1) == BI_CONDITIONS && !battle_request_encode(&r, other, sizeof other));
+        r.opponent[0].mon.item = hs_item(ids[k]);
+        // Beside the same battle as a V22 exporter sends it (unsupported, items off): +8 B.
+        u = r;
+        u.version = v22;
+        u.rules |= RULE_IGNORE_ITEMS;
+        hold(&u.opponent[0], (BattleItem){.cls = BICLASS_UNSUPPORTED, .source = ids[k]});
+        size22 = battle_request_encode(&u, other, sizeof other);
+        assert(size22 && size == size22 + BATTLE_ITEM_RECORD_BYTES);
+    }
+    // Without a stage record a V22 request relabelled V23 differs only in its version byte.
+    rh_single(&r, 600, 600, rh_contact(v19_hit(40)), 999);
+    const uint32_t s22 = battle_request_encode(&r, other, sizeof other);
+    r.version = v23;
+    const uint32_t s23 = battle_request_encode(&r, bytes, sizeof bytes);
+    assert(s22 && s22 == s23 && other[0] == v22 && bytes[0] == v23 && !memcmp(other + 1, bytes + 1, s22 - 1));
+    assert(BATTLE_REQUEST_MAX_BYTES(6, 21) == 3165);
+    printf("v23 wire: %u valid of %lu stage records, V23 only and alone in its item, older records kept, the record "
+           "bytes, +%u B per holder (request %u B, max 3165)\n", valid, tried, (unsigned)(size - size22), (unsigned)size);
+}
+
+// A V23 Single battle built by the encoder's own structures.
+static void hs_v23(BattleRequest *r, BattleMove m, uint16_t item, uint16_t hp) {
+    hs_single(r, m, item, hp, R_NORMAL, R_NORMAL);
+    r->version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+    hold(&r->opponent[0], hs_item(item));
+}
+static const Battler *hs_holder_after(V20Run *run, const BattleRequest *r, int8_t def) {
+    v21_go(run, r);
+    battle_active(&run->b, 1)->stat_stages[BSTAT_DEF] = def;
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    battle_run_turn(&run->b, single, 2, &run->log);
+    return &run->b.sides[1].battlers[0];
+}
+
+// What counts as "was hit" (docs/weakness-policy.md 15.3), each beside its
+// Expansion reference (gc_hit_stat_gate_reference.c, HG_*).
+static void test_v23_hit_facts(void) {
+    static BattleRequest r;
+    static V20Run run;
+    const Position holder = {1, 0};
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    unsigned facts = 0;
+    // HG_NO_HP_LOST: Sturdy at a max HP of 1: no HP lost, hit all the same.
+    static const uint16_t ids[] = {HS_KEE, HS_MARANGA, HS_WP};
+    for (unsigned k = 0; k < 3; ++k) {
+        hs_v23(&r, hs_fire(ids[k] == HS_MARANGA ? BCAT_SPECIAL : BCAT_PHYSICAL), ids[k], 1);
+        r.opponent[0].record.max_hp = 1;
+        hs_types(&r.opponent[0], R_GRASS, R_GRASS);
+        give(&r.opponent[0], HOOKS(5, hk(BABIL_STURDY, 0, 0, 0, 0, 0, 0, 0)));
+        const Battler *h = hs_holder_after(&run, &r, 0);
+        assert(h->hp == 1 && !h->fainted && hs_used(h) && hs_stage(&run.log, holder, ids[k], 0));
+        ++facts;
+    }
+    // HG_SUB_THEN_BODY: the first strike breaks the substitute, the second hits the holder; and the
+    // first alone (the strike that breaks it is no hit on the holder).
+    for (uint8_t hits = 1; hits <= 2; ++hits) {
+        hs_v23(&r, v19_multi(20, hits), HS_KEE, 999);
+        v21_go(&run, &r);
+        battle_active(&run.b, 1)->vol.substitute_hp = 1;
+        battle_run_turn(&run.b, single, 2, &run.log);
+        const Battler *h = battle_active(&run.b, 1);
+        assert(!h->vol.substitute_hp && (hits == 2 ? hs_used(h) && h->stat_stages[BSTAT_DEF] == 1 : hs_kept(h) && h->hp == 999));
+        ++facts;
+    }
+    // An immune target and a status move are no hit.
+    for (unsigned k = 0; k < 2; ++k) {
+        hs_v23(&r, k ? v19_status(BST_PARALYSIS) : hs_fire(BCAT_PHYSICAL), HS_KEE, 999);
+        if (!k) hs_types(&r.opponent[0], R_GHOST, R_GHOST);
+        const Battler *h = hs_holder_after(&run, &r, 0);
+        assert(hs_kept(h) && !hs_stage(&run.log, holder, HS_KEE, 0) && h->hp == 999);
+        ++facts;
+    }
+    // HG_DRAGGED: the holder forced out before the stage keeps its berry; the one that came in was not hit.
+    hs_v23(&r, v19_hit_with(40, fx(BEFF_FORCE_OUT, BWHO_TARGET, 0, 0, 0, 0)), HS_KEE, 999);
+    add_reserve(&r, 1);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(find(&run.log, EV_DRAG_OUT) && run.b.sides[1].active[0] == 1 && !find(&run.log, EV_ITEM_CONSUMED) &&
+           !find(&run.log, EV_STAGE) && hs_kept(&run.b.sides[1].battlers[0]) && hs_kept(&run.b.sides[1].battlers[1]));
+    ++facts;
+    // The policy acts with the strike, before the switch.
+    BattleMove tail = hs_fire(BCAT_PHYSICAL);
+    push(&tail, fx(BEFF_FORCE_OUT, BWHO_TARGET, 0, 0, 0, 0));
+    hs_v23(&r, tail, HS_WP, 999);
+    hs_types(&r.opponent[0], R_GRASS, R_GRASS);
+    add_reserve(&r, 1);
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, single, 2, &run.log);
+    assert(hs_used(&run.b.sides[1].battlers[0]) && hs_kept(&run.b.sides[1].battlers[1]) &&
+           v20_index(&run.log, find(&run.log, EV_ITEM_CONSUMED)) < v20_index(&run.log, find(&run.log, EV_DRAG_OUT)));
+    ++facts;
+    // The user's own berry: hurt by its recoil, not hit by a move; and by its own confusion.
+    hs_v23(&r, v19_hit_with(40, fx(BEFF_RECOIL, BWHO_USER, 0, 33, 0, 0)), HS_KEE, 999);
+    hold(&r.player[0], hs_item(HS_KEE));
+    hs_holder_after(&run, &r, 0);
+    assert(find(&run.log, EV_RECOIL) && hs_kept(battle_active(&run.b, 0)) && hs_used(battle_active(&run.b, 1)));
+    ++facts;
+    hs_v23(&r, v19_hit(40), HS_KEE, 999);
+    hold(&r.player[0], hs_item(HS_KEE));
+    bool hurt = false;
+    for (uint32_t seed = 1; seed < 40 && !hurt; ++seed) {
+        assert(battle_init(&run.b, &r, seed) == BI_OK);
+        battle_begin(&run.b, &run.log);
+        battle_active(&run.b, 0)->vol.confusion = 4;
+        battle_run_turn(&run.b, single, 2, &run.log);
+        if (!find(&run.log, EV_CONFUSION_HIT)) continue;
+        hurt = true;
+        assert(hs_kept(battle_active(&run.b, 0)) && hs_kept(battle_active(&run.b, 1)));
+    }
+    assert(hurt);
+    ++facts;
+    // A Rotation front knocked out by the hit keeps its item: the front stays in the order of the checks.
+    for (unsigned k = 0; k < 3; ++k) {
+        make_consumable(&r, BATTLE_FORMAT_ROTATION);
+        r.version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+        hs_chart(&r);
+        for (unsigned i = 0; i < 3; ++i) {
+            v19_mon(&r.player[i], 600, 600, 20, (BattleItem){0}, wait_move());
+            v19_mon(&r.opponent[i], 999, 999, 10, (BattleItem){0}, wait_move());
+        }
+        v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, hs_fire(ids[k] == HS_MARANGA ? BCAT_SPECIAL : BCAT_PHYSICAL));
+        v19_mon(&r.opponent[0], 999, 1, 10, hs_item(ids[k]), wait_move());
+        hs_types(&r.opponent[0], R_GRASS, R_GRASS);
+        v21_go(&run, &r);
+        const Action a[] = {move(0, BPOS_CENTER, BPOS_CENTER), v19_wait(1, BPOS_CENTER)};
+        const Battler *h = battle_at(&run.b, (Position){1, BPOS_CENTER});
+        battle_run_turn(&run.b, a, 2, &run.log);
+        assert(h->fainted && hs_kept(h) && !find(&run.log, EV_ITEM_CONSUMED) && !find(&run.log, EV_STAGE));
+        ++facts;
+    }
+    // Items off: nothing acts.
+    for (unsigned k = 0; k < 3; ++k) {
+        hs_v23(&r, hs_fire(ids[k] == HS_MARANGA ? BCAT_SPECIAL : BCAT_PHYSICAL), ids[k], 999);
+        hs_types(&r.opponent[0], R_GRASS, R_GRASS);
+        r.rules |= RULE_IGNORE_ITEMS;
+        const Battler *h = hs_holder_after(&run, &r, 0);
+        assert(!h->item_used && !hs_stage(&run.log, holder, ids[k], 0) && !find(&run.log, EV_ITEM_CONSUMED));
+        ++facts;
+    }
+    printf("v23 hit facts: %u (no HP lost, substitute then body, immune / status, forced switch, recoil, confusion, "
+           "Rotation front down, items off)\n", facts);
+}
+
+// Where the stages come in the move (docs/weakness-policy.md 15.2).
+static void test_v23_order(void) {
+    static BattleRequest r;
+    static V20Run run;
+    const Position holder = {1, 0};
+    const Action dbl[] = {move(0, 0, 0), v19_wait(0, 1), v19_wait(1, 0), v19_wait(1, 1)};
+    const BattleAbility rough = HOOKS(24, hk(BABIL_CONTACT_DAMAGE, 0, 0, 8, 0, 0, 0, 0));
+    unsigned orders = 0;
+    // Rough Skin, then the policy; also when Rough Skin knocks the attacker out.
+    for (unsigned k = 0; k < 2; ++k) {
+        hs_v23(&r, rh_contact(hs_fire(BCAT_PHYSICAL)), HS_WP, 999);
+        hs_types(&r.opponent[0], R_GRASS, R_GRASS);
+        give(&r.opponent[0], rough);
+        if (k) r.player[0].record.hp = 1, add_reserve(&r, 0);
+        const Battler *h = hs_holder_after(&run, &r, 0);
+        assert(hs_used(h) && h->stat_stages[BSTAT_ATK] == 2 && run.b.sides[0].battlers[0].fainted == (k == 1) &&
+               v20_index(&run.log, find(&run.log, EV_ABILITY_DAMAGE)) < v20_index(&run.log, hs_stage(&run.log, holder, HS_WP, 0)));
+        ++orders;
+    }
+    // The berry after such a knock-out too.
+    hs_v23(&r, rh_contact(hs_fire(BCAT_PHYSICAL)), HS_KEE, 999);
+    give(&r.opponent[0], rough);
+    r.player[0].record.hp = 1;
+    add_reserve(&r, 0);
+    assert(hs_used(hs_holder_after(&run, &r, 0)) && run.b.sides[0].battlers[0].fainted);
+    ++orders;
+    // HG_MOVE_DROP: the move's own Defense drop at +6 makes room: +5, then the berry's +6.
+    hs_v23(&r, v19_hit_with(40, fx(BEFF_STAT, BWHO_TARGET, 0, BSTAT_DEF, -1, 0)), HS_KEE, 999);
+    const Battler *h = hs_holder_after(&run, &r, 6);
+    const BattleEvent *own = find(&run.log, EV_STAGE), *berry = hs_stage(&run.log, holder, HS_KEE, 0);
+    assert(hs_used(h) && h->stat_stages[BSTAT_DEF] == 6 && own && berry && !own->item && own->stage == 5 &&
+           berry->stage == 6 && own < berry);
+    // The event of an item's stage: user = target = the holder, no move, the stage reached.
+    assert(berry->user.side == 1 && berry->user.slot == 0 && !berry->move_id && berry->item == HS_KEE);
+    ++orders;
+    // KM_SPREAD: a spread move over a Kee and a Sitrus holder: battler order, whichever is left.
+    for (unsigned k = 0; k < 2; ++k) {
+        make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+        r.version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+        v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, v19_spread(40));
+        v19_mon(&r.player[1], 600, 600, 20, (BattleItem){0}, wait_move());
+        v19_mon(&r.opponent[k], 999, 999, 30, hs_item(HS_KEE), wait_move());
+        v19_mon(&r.opponent[1 - k], 999, 500, 25, I_SITRUS, wait_move());
+        v21_go(&run, &r);
+        battle_run_turn(&run.b, dbl, 4, &run.log);
+        const BattleEvent *c0 = v20_nth(&run.log, EV_ITEM_CONSUMED, 1, 0), *c1 = v20_nth(&run.log, EV_ITEM_CONSUMED, 1, 1);
+        assert(c0 && c1 && c0->target.slot == 0 && c1->target.slot == 1 && c0->item == (k ? 523 : HS_KEE) &&
+               c1->item == (k ? HS_KEE : 523) && v20_index(&run.log, v20_nth(&run.log, EV_DAMAGE, 1, 1)) < v20_index(&run.log, c0));
+        ++orders;
+    }
+    // ... and across the sides: foe left (Sitrus), the user's partner (Kee), foe right (Kee), then Life Orb.
+    BattleMove around = v19_hit(40);
+    around.target = BTARGET_ALL_ADJACENT;
+    make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+    r.version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+    v19_mon(&r.player[0], 600, 600, 100, v20_life_orb(), around);
+    v19_mon(&r.player[1], 999, 999, 20, hs_item(HS_KEE), wait_move());
+    v19_mon(&r.opponent[0], 999, 500, 30, I_SITRUS, wait_move());
+    v19_mon(&r.opponent[1], 999, 999, 25, hs_item(HS_KEE), wait_move());
+    v21_go(&run, &r);
+    battle_run_turn(&run.b, dbl, 4, &run.log);
+    Position who[3] = {{9, 9}, {9, 9}, {9, 9}};
+    unsigned n = 0, orb = 0;
+    for (unsigned i = 0; i < run.log.count; ++i) {
+        const BattleEvent *e = &run.log.events[i];
+        if (e->kind == EV_ITEM_CONSUMED && n < 3) who[n++] = e->target;
+        if (e->kind == EV_ITEM_DAMAGE) orb = n;
+    }
+    assert(n == 3 && orb == 3 && who[0].side == 1 && who[0].slot == 0 && who[1].side == 0 && who[1].slot == 1 &&
+           who[2].side == 1 && who[2].slot == 1);
+    ++orders;
+    // A spread move over two policies, only one of them weak to it: each with its own target's
+    // matchup, after both were hit (the deferred pass).
+    for (unsigned k = 0; k < 2; ++k) {
+        BattleMove spread = hs_fire(BCAT_SPECIAL);
+        spread.target = BTARGET_ALL_FOES;
+        make_consumable(&r, BATTLE_FORMAT_DOUBLE);
+        r.version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+        hs_chart(&r);
+        v19_mon(&r.player[0], 600, 600, 100, (BattleItem){0}, spread);
+        v19_mon(&r.player[1], 600, 600, 20, (BattleItem){0}, wait_move());
+        v19_mon(&r.opponent[0], 999, 999, 30, hs_item(HS_WP), wait_move());
+        v19_mon(&r.opponent[1], 999, 999, 25, hs_item(HS_WP), wait_move());
+        hs_types(&r.opponent[k], R_GRASS, R_GRASS);
+        v21_go(&run, &r);
+        battle_run_turn(&run.b, dbl, 4, &run.log);
+        assert(hs_used(battle_at(&run.b, (Position){1, (uint8_t)k})) && hs_kept(battle_at(&run.b, (Position){1, (uint8_t)(1 - k)})) &&
+               v20_index(&run.log, v20_nth(&run.log, EV_DAMAGE, 1, 1)) < v20_index(&run.log, find(&run.log, EV_ITEM_CONSUMED)));
+        ++orders;
+    }
+    // Once used up the item is gone: the next turn's hit raises nothing more.
+    hs_v23(&r, v19_hit(40), HS_KEE, 999);
+    v21_go(&run, &r);
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    for (unsigned t = 0; t < 2; ++t) battle_run_turn(&run.b, single, 2, &run.log);
+    assert(battle_active(&run.b, 1)->stat_stages[BSTAT_DEF] == 1 && !find(&run.log, EV_ITEM_CONSUMED));
+    ++orders;
+    printf("v23 order: %u (contact ability first, its knock-out, the move's own drop, berries in battler order over "
+           "both sides, Life Orb last, spread matchups, once only)\n", orders);
+}
+
+// Every Pokemon's own choice, for `x`.
+static unsigned hs_choose(Battle *x, Action actions[BC_MAX_ACTIONS]) {
+    unsigned count = 0;
+    for (uint8_t side = 0; side < 2; ++side) {
+        Position actors[BC_MAX_ACTIVE];
+        const unsigned m = battle_collect_actors(x, side, actors);
+        for (unsigned i = 0; i < m; ++i) battle_choose_at(x, actors[i], &actions[count++]);
+    }
+    return count;
+}
+static void hs_replace_all(Battle *x, EventLog *log) {
+    Position pending;
+    while (battle_pending_replacement(x, &pending)) {
+        const uint8_t mask = battle_replacement_mask(x, pending);
+        uint8_t pick = 0;
+        while (!(mask & (1u << pick))) ++pick;
+        assert(battle_replace(x, pending, pick, log));
+    }
+}
+
+// V22 battles relabelled V23 give the same events, HP and RNG: nothing older moved.
+static void test_v23_same_as_v22(void) {
+    static BattleRequest r, req[2];
+    static V20Run runs[2];
+    unsigned battles = 0, turns = 0;
+    const BattleItem items[] = {rh_helmet(), I_SITRUS, I_SASH, I_LEFTOVERS18, v20_life_orb(), sb_shell_bell(), {0}};
+    const BattleAbility rough = HOOKS(24, hk(BABIL_CONTACT_DAMAGE, 0, 0, 8, 0, 0, 0, 0));
+    const uint8_t formats[] = {BATTLE_FORMAT_SINGLE, BATTLE_FORMAT_DOUBLE, BATTLE_FORMAT_TRIPLE, BATTLE_FORMAT_ROTATION};
+    for (unsigned f = 0; f < 4; ++f)
+        for (uint32_t seed = 1; seed <= 30; ++seed) {
+            make_consumable(&r, formats[f]);
+            add_reserve(&r, 0);
+            add_reserve(&r, 1);
+            for (unsigned side = 0; side < 2; ++side) {
+                BattleEntry *e = side ? r.opponent : r.player;
+                for (unsigned i = 0; i < (side ? r.opponent_count : r.player_count); ++i) {
+                    e[i].record.max_hp = e[i].record.hp = (uint16_t)(60 + (seed * 7 + i * 11 + side) % 120);
+                    set_move(&e[i], 0, 300, rh_contact(v19_hit(60)), 3);
+                    set_move(&e[i], 1, 301, v19_multi(15, 3), 3);
+                    set_move(&e[i], 2, 302, v19_spread(40), 3);
+                    set_move(&e[i], 3, 303, hs_fire(BCAT_SPECIAL), 3);
+                    hold(&e[i], items[(seed * 5 + side * 3 + i + f) % 7]);
+                    if ((seed + i + side) % 4 == 0) give(&e[i], rough);
+                }
+            }
+            for (unsigned k = 0; k < 2; ++k) {
+                req[k] = r;
+                req[k].version = k ? BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS : BATTLE_REQUEST_VERSION_ON_HIT_ITEMS;
+                assert(battle_init(&runs[k].b, &req[k], seed) == BI_OK);
+                battle_begin(&runs[k].b, &runs[k].log);
+            }
+            assert(v21_same_log(&runs[0], &runs[1]));
+            for (unsigned t = 0; t < 40 && runs[0].b.outcome == OUTCOME_NONE; ++t, ++turns) {
+                for (unsigned k = 0; k < 2; ++k) {
+                    Action actions[BC_MAX_ACTIONS];
+                    hs_replace_all(&runs[k].b, &runs[k].log);
+                    if (runs[k].b.outcome != OUTCOME_NONE) continue;
+                    const unsigned count = hs_choose(&runs[k].b, actions);
+                    battle_run_turn(&runs[k].b, actions, count, &runs[k].log);
+                }
+                assert(v21_same_log(&runs[0], &runs[1]));
+            }
+            ++battles;
+        }
+    printf("v23 = v22: %u battles (%u turns, four formats) give the same events, HP and RNG\n", battles, turns);
+}
+
+// Random V23 battles in the four formats with the three items: the encoded
+// request starts, the run is deterministic, every log fits, every item stage
+// is followed by another of the same item or by its use, a stage never passes
+// +6, and no more items are used than were held.
+static void test_v23_random_formats(void) {
+    static BattleRequest r, d, bare;
+    static Battle a, b, c;
+    static EventLog la, lb, lc;
+    static uint8_t bytes[8192];
+    const BattleItem items[] = {hs_item(HS_WP), hs_item(HS_KEE), hs_item(HS_MARANGA), I_SITRUS, hs_item(HS_WP),
+                                hs_item(HS_KEE), {0}};
+    const uint8_t formats[] = {BATTLE_FORMAT_SINGLE, BATTLE_FORMAT_DOUBLE, BATTLE_FORMAT_TRIPLE, BATTLE_FORMAT_ROTATION};
+    unsigned battles = 0, used[3] = {0}, stages = 0, most[4] = {0}, most_bare[4] = {0};
+    for (unsigned f = 0; f < 4; ++f)
+        for (uint32_t seed = 1; seed <= 60; ++seed) {
+            make_consumable(&r, formats[f]);
+            r.version = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
+            hs_chart(&r);
+            add_reserve(&r, 0);
+            add_reserve(&r, 1);
+            unsigned holders = 0, uses = 0;
+            for (unsigned side = 0; side < 2; ++side) {
+                BattleEntry *e = side ? r.opponent : r.player;
+                for (unsigned i = 0; i < (side ? r.opponent_count : r.player_count); ++i) {
+                    e[i].record.max_hp = e[i].record.hp = (uint16_t)(120 + (seed * 7 + i * 11 + side) % 200);
+                    e[i].record.speed = (uint16_t)(40 + (seed * 13 + i * 7 + side * 3) % 60);
+                    BattleMove spread = hs_fire(BCAT_SPECIAL);
+                    spread.target = seed % 3 ? BTARGET_ALL_FOES : BTARGET_ALL_ADJACENT;
+                    set_move(&e[i], 0, 300 + i, hs_fire((seed + i) % 2 ? BCAT_PHYSICAL : BCAT_SPECIAL), 6);
+                    set_move(&e[i], 1, 240, v19_multi(15, 4), 6);
+                    set_move(&e[i], 2, 250, spread, 6);
+                    set_move(&e[i], 3, 260, v19_hit(50), 6);
+                    if ((seed + i) % 3 == 0) hs_types(&e[i], R_GRASS, R_GRASS);
+                    hold(&e[i], items[(seed * 5 + side * 3 + i + f) % 7]);
+                    holders += e[i].mon.item.cls == BICLASS_RECORDS && e[i].mon.item.records[0].kind == BITEM_STAGE;
+                }
+            }
+            bare = r;
+            for (unsigned side = 0; side < 2; ++side)
+                for (unsigned i = 0; i < BATTLE_MAX_PER_SIDE; ++i) {
+                    BattleEntry *e = side ? &bare.opponent[i] : &bare.player[i];
+                    if (e->mon.item.records[0].kind == BITEM_STAGE) e->mon.item = (BattleItem){0}, e->record.held_item = 0;
+                }
+            const uint32_t n = battle_request_encode(&r, bytes, sizeof bytes);
+            assert(n && n <= BATTLE_REQUEST_MAX_BYTES(6, 21) && battle_request_decode(bytes, n, &d));
+            assert(battle_init(&a, &r, seed) == BI_OK && battle_init(&b, &d, seed) == BI_OK && battle_init(&c, &bare, seed) == BI_OK);
+            battle_begin(&a, &la);
+            battle_begin(&b, &lb);
+            battle_begin(&c, &lc);
+            for (unsigned t = 0; t < 40 && a.outcome == OUTCOME_NONE; ++t) {
+                Action actions[BC_MAX_ACTIONS];
+                hs_replace_all(&a, &la);
+                hs_replace_all(&b, &lb);
+                if (a.outcome != OUTCOME_NONE) break;
+                unsigned count = hs_choose(&a, actions);
+                battle_run_turn(&a, actions, count, &la);
+                count = hs_choose(&b, actions);
+                battle_run_turn(&b, actions, count, &lb);
+                assert(la.count == lb.count && la.count < BC_MAX_EVENTS &&
+                       !memcmp(la.events, lb.events, la.count * sizeof(BattleEvent)));
+                if (la.count > most[f]) most[f] = la.count;
+                for (unsigned i = 0; i < la.count; ++i) {
+                    const BattleEvent *e = &la.events[i];
+                    if (e->kind == EV_STAGE && e->item) {
+                        ++stages;
+                        assert(!e->move_id && e->stage <= 6 && e->user.side == e->target.side &&
+                               e->user.slot == e->target.slot && i + 1 < la.count);
+                        const BattleEvent *next = e + 1;
+                        assert((next->kind == EV_STAGE || next->kind == EV_ITEM_CONSUMED) && next->item == e->item &&
+                               next->target.side == e->target.side && next->target.slot == e->target.slot);
+                    }
+                    if (e->kind == EV_ITEM_CONSUMED && e->item != 523) {
+                        ++uses;
+                        ++used[e->item == HS_WP ? 0 : e->item == HS_KEE ? 1 : 2];
+                    }
+                }
+            }
+            assert(uses <= holders && a.rng == b.rng);
+            // The same battle without the three items, with its own choices, for the peak only.
+            for (unsigned t = 0; t < 40 && c.outcome == OUTCOME_NONE; ++t) {
+                Action actions[BC_MAX_ACTIONS];
+                hs_replace_all(&c, &lc);
+                if (c.outcome != OUTCOME_NONE) break;
+                const unsigned count = hs_choose(&c, actions);
+                battle_run_turn(&c, actions, count, &lc);
+                if (lc.count > most_bare[f]) most_bare[f] = lc.count;
+            }
+            ++battles;
+        }
+    printf("v23 random formats: %u battles, used: policy %u, Kee %u, Maranga %u; %u stage events; most events per turn "
+           "Single %u, Double %u, Triple %u, Rotation %u (without the items %u, %u, %u, %u) of %u\n", battles, used[0],
+           used[1], used[2], stages, most[0], most[1], most[2], most[3], most_bare[0], most_bare[1], most_bare[2],
+           most_bare[3], (unsigned)BC_MAX_EVENTS);
+    assert(battles == 240 && used[0] > 20 && used[1] > 20 && used[2] > 20);
+}
 
 int main(void) {
 #ifdef GC_TEST_V20
@@ -12381,7 +12915,7 @@ int main(void) {
     return test_v21_shell_bell();  // only the Shell Bell cases (docs/shell-bell.md 8)
 #endif
 #ifdef GC_TEST_HIT_STAT_ITEMS
-    return test_v23_hit_stat_items();  // only the hit stat item cases (docs/weakness-policy.md 14), failing first
+    return test_v23_hit_stat_items();  // only the hit stat item cases (docs/weakness-policy.md 14)
 #endif
 #ifdef GC_TEST_ROCKY_HELMET
     return test_v22_rocky_helmet();  // only the Rocky Helmet cases (docs/rocky-helmet.md 10), failing first
@@ -12536,6 +13070,12 @@ int main(void) {
     test_v22_formats();
     test_v22_same_as_v21();
     test_v22_random_formats();
+    assert(test_v23_hit_stat_items() == 0);
+    test_v23_wire();
+    test_v23_hit_facts();
+    test_v23_order();
+    test_v23_same_as_v22();
+    test_v23_random_formats();
     test_v19_wire();
     test_v19_formats();
     puts("battle tests passed");

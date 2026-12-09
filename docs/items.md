@@ -1715,3 +1715,19 @@ record is [Rocky Helmet](rocky-helmet.md) section 13; in short:
   V21) stop on the GBA with the gate's name; the GC receives nothing.
 - JoyBus: CRC errors 0, link lost 0, timeouts 1 (recovered), the known
   stale-frame NACKs; requests 1,013-1,773 B (maximum 3,165 B, unchanged).
+
+## 23. M4-B1c-3b: Weakness Policy, Kee Berry and Maranga Berry in request V23
+
+Branches `milestone4b1c3b` and `frontier-gc-m4b1c3b`. The record is
+[Weakness Policy](weakness-policy.md) section 15; in short:
+
+- Request/APP V23 (`BATTLE_*_VERSION_HIT_STAT_ITEMS`), the V22 layout, adds
+  `BITEM_STAGE`. Only the records of these three items are valid.
+- Weakness Policy acts after each super-effective strike on the holder
+  itself, Attack and Sp. Atk +2, and is used up even at +6. The berries act
+  once after the whole move, +1, and are kept at +6. A fainted holder uses
+  nothing.
+- `EV_STAGE` names the item in `item`, then `EV_ITEM_CONSUMED`. No new event.
+- Exporter: the three items give their record from roster V23; `HitStatGate`
+  turns every item off beside the abilities the GC cannot follow.
+- Battle Frontier: of the 2,040 sets 1,195 simulate their items (V22: 1,188).

@@ -257,10 +257,13 @@ static const char *message_text(const SceneMessage *msg) {
     case MSG_ITEM_CURE: return "Cured by its held item!";
     case MSG_ITEM_ENDURE: return "Hung on using its held item!";
     case MSG_ITEM_CONTACT_DAMAGE: return "Hurt by the target's held item!";
+    case MSG_ITEM_STAGE: return "Its held item raised a stat!";
     case MSG_NONE: return "";
     }
     return "";
 }
+
+static const char *const stat_names[] = {"ATK", "DEF", "SP. ATK", "SP. DEF", "SPEED", "ACCURACY", "EVASION"};
 
 static void draw_message(const BattleLayout *layout) {
     ui_panel(layout->command.x, layout->command.y, layout->command.w, layout->command.h, UI_EDGE, UI_MINT);
@@ -291,8 +294,8 @@ static void draw_message(const BattleLayout *layout) {
         if (name) draw_label(name, x, y + 27, 190, 23);
         else render_text(x, y + 28, 1, UI_MUTED, "%s", msg->subject.side ? "Opponent" : "Player");
         if (msg->kind == MSG_STAGE && msg->stat < BSTAT_COUNT) {
-            static const char *const stats[] = {"ATK", "DEF", "SP. ATK", "SP. DEF", "SPEED", "ACCURACY", "EVASION"};
-            render_text(x + 210, y + 28, 1, UI_MUTED, "%s %s%d", stats[msg->stat], msg->stage > 0 ? "+" : "", msg->stage);
+            render_text(x + 210, y + 28, 1, UI_MUTED, "%s %s%d", stat_names[msg->stat], msg->stage > 0 ? "+" : "",
+                        msg->stage);
         }
         if (msg->kind == MSG_MULTI_HIT)
             render_text(x + 210, y + 28, 1, UI_MUTED, "%d hit%s", msg->stage, msg->stage == 1 ? "" : "s");
@@ -315,7 +318,7 @@ static void draw_message(const BattleLayout *layout) {
             else render_text(x + 210, y + 28, 1, UI_MUTED, "Move #%u", msg->move);
         }
     } else if (msg->kind == MSG_ITEM_HEAL || msg->kind == MSG_ITEM_DAMAGE || msg->kind == MSG_ITEM_CURE ||
-               msg->kind == MSG_ITEM_ENDURE || msg->kind == MSG_ITEM_CONTACT_DAMAGE) {
+               msg->kind == MSG_ITEM_ENDURE || msg->kind == MSG_ITEM_CONTACT_DAMAGE || msg->kind == MSG_ITEM_STAGE) {
         const Battler *b = battler_at(msg->subject);
         CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
         if (name) draw_label(name, x, y + 27, 190, 23);
@@ -323,6 +326,9 @@ static void draw_message(const BattleLayout *layout) {
         CacheEntry *item = battle_item_label(scene.build, msg->item);
         if (item) draw_label(item, x + 210, y + 27, 220, 23);
         else render_text(x + 210, y + 28, 1, UI_MUTED, "Item #%u", msg->item);
+        if (msg->kind == MSG_ITEM_STAGE && msg->stat < BSTAT_COUNT)  // V23: the stat and the stage reached
+            render_text(x + 440, y + 28, 1, UI_MUTED, "%s %s%d", stat_names[msg->stat], msg->stage > 0 ? "+" : "",
+                        msg->stage);
         if (msg->kind == MSG_ITEM_CURE)  // V19: what it cured
             render_text(x + 440, y + 28, 1, UI_MUTED, "%s",
                         msg->condition == BATTLE_CURED_CONFUSION ? "CONF" : condition_label(msg->condition));

@@ -131,8 +131,9 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
             wait(a, 22);
             break;
         case EV_STAGE:
-            message(a, (SceneMessage){.kind = MSG_STAGE, .subject = e->target, .stat = e->stat,
-                                      .stage = e->stage}, 30);
+            // V23: an item names itself in the event; a move or an ability leaves it 0.
+            message(a, (SceneMessage){.kind = e->item ? MSG_ITEM_STAGE : MSG_STAGE, .subject = e->target,
+                                      .stat = e->stat, .stage = e->stage, .item = e->item}, 30);
             break;
         case EV_STATUS:
         case EV_CURE:

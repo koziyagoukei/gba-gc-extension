@@ -168,6 +168,30 @@ int main(void) {
         own |= anim.message.kind == MSG_ITEM_DAMAGE;
     }
     assert(contact && !own && anim.actor[0][BPOS_CENTER].hp == 30);
+    // V23: a stage an item changed has its own message (item, stat, the stage reached);
+    // a move's or an ability's keeps MSG_STAGE. At +6 / +6 only the use is in the log: no message.
+    const EventLog item_stage = {{
+        {.kind = EV_STAGE, .user = {0, BPOS_LEFT}, .target = {1, BPOS_CENTER}, .move_id = 14, .stat = BSTAT_ATK, .stage = 2},
+        {.kind = EV_STAGE, .user = {1, BPOS_CENTER}, .target = {1, BPOS_CENTER}, .stat = BSTAT_ATK, .stage = 4, .item = 502},
+        {.kind = EV_STAGE, .user = {1, BPOS_CENTER}, .target = {1, BPOS_CENTER}, .stat = BSTAT_SPA, .stage = 2, .item = 502},
+        {.kind = EV_ITEM_CONSUMED, .user = {1, BPOS_CENTER}, .target = {1, BPOS_CENTER}, .condition = BITIME_TARGET_HIT,
+         .item = 502},
+    }, 4};
+    animation_play(&anim, triple, &item_stage);
+    unsigned plain = 0, atk = 0, spa = 0;
+    for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) {
+        const SceneMessage *m = &anim.message;
+        plain += m->kind == MSG_STAGE && !m->item && m->stat == BSTAT_ATK && m->stage == 2;
+        const bool own_item = m->kind == MSG_ITEM_STAGE && m->item == 502 && m->subject.side == 1 &&
+                              m->subject.slot == BPOS_CENTER;
+        atk += own_item && m->stat == BSTAT_ATK && m->stage == 4;
+        spa += own_item && m->stat == BSTAT_SPA && m->stage == 2;
+        assert(m->kind != MSG_ITEM_STAGE || own_item);
+    }
+    assert(plain && atk && spa);
+    const EventLog at_cap = {{item_stage.events[3]}, 1};
+    animation_play(&anim, triple, &at_cap);
+    for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) assert(anim.message.kind != MSG_ITEM_STAGE);
     // V19: a status berry clears the status icon, a confusion cure the confusion
     // mark; Focus Sash is a message; the use itself shows nothing more.
     const EventLog consumable = {{

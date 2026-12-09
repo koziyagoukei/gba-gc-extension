@@ -502,3 +502,20 @@ Frontier adds `LMIP` (a starting PP for every move) and
 `test/battle/gc_v22_lab_export.c` (`GC V22 Lab export`, 27 fixtures);
 `gc_v21_lab_export.c` now allows fixtures after L98. `GC Rocky Helmet` 31/31, `GC Imposter Life Orb` 11/11, Shell Bell references 34/34, contact drain 6/6, `GC V18` 45/45, `GC V19` 62/62, `GC V20` 39/39, `GC V21` 14/14, `GC V22` 1/1. `make check -j8`:
 7,097 tests: PASS 4,181 (+1, the new test), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; against M4-B1c-2b no test changed status (a `-j4` run failed two `Frontier music` tests that pass alone and at `-j8`: runner-partition dependent). GC Native unchanged (no code change), traces V11-V22 unchanged.
+
+M4-B1c-3a and M4-B1c-3b (branches `milestone4b1c3a` / `milestone4b1c3b`,
+`frontier-gc-m4b1c3a` / `frontier-gc-m4b1c3b`, [Weakness
+Policy](weakness-policy.md) sections 14 and 15): request/APP V23.
+`battle_test.c` runs the 37 hit stat item cases and 30 refusals in the
+default suite (54 checks, 0 failed; every refused request starts once its one
+fault is removed; `tools/hit-stat-items-tests.sh` exits 0) and adds
+`test_v23_wire`, `test_v23_hit_facts`, `test_v23_order`,
+`test_v23_same_as_v22` (120 battles) and `test_v23_random_formats` (240
+battles). -O2 -Werror, ASan/UBSan and the presentation test pass; traces
+V11-V22 are those of M4-B1c-3a. Frontier adds
+`test/battle/gc_hit_stat_gate_reference.c` (16, `GC hit stat gate reference`)
+and `test/battle/gc_hit_stat_v23_export.c` (7, `GC hit stat V23 export`).
+Mutations: GC 43 of 44 found (the other behaves the same), exporter 66 of 66.
+Frontier `make check -j8`: 7,153 tests: PASS 4,237 (+23, the new tests),
+FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL
+14; against M4-B1c-3a no test changed status. Not run in Dolphin (M4-B1c-3c).

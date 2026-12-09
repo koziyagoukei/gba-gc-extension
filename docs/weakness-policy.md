@@ -4,8 +4,9 @@
 V23 / `BITEM_STAGE` as provisional, the two timings and the event reuse for
 B1c-3a. Section 14 is M4-B1c-3a: the Expansion references, the GC
 failing-first cases and the gate and record recommendations (tests and
-documents only: no GC code, no exporter code, no protocol constant).** Where
-section 14 differs from the draft, section 14 is the measurement.
+documents only: no GC code, no exporter code, no protocol constant).
+Section 15 is M4-B1c-3b: request V23, the GC, the exporter and their
+verification.** A later section wins over an earlier one.
 
 Branch: GC `milestone4b1c3` (this document, from `milestone4b1c2c` 7e0a095).
 Frontier unchanged. Release 13 kept.
@@ -659,3 +660,253 @@ and checks the event order against `KM_SPREAD`.
    the consumption alone (or no message).
 5. Kee / Maranga beside another Pokemon's HP berry: the reference's battler
    order (one item per Pokemon).
+
+## 15. M4-B1c-3b: implementation and verification (2026-12-10)
+
+Branches: GC `milestone4b1c3b` (from `milestone4b1c3a` d3e9b54), Frontier
+`frontier-gc-m4b1c3b` (from `frontier-gc-m4b1c3a` 3519e43324, remote `gc`).
+The owner approved 14.12 and asked for four checks before the code (15.5).
+Release 13 kept; no Lab fixture, not run in Dolphin (B1c-3c).
+
+Implemented: Weakness Policy, Kee Berry, Maranga Berry. Nothing else: the
+four type-reaction items and every other unsupported item stay
+`BICLASS_UNSUPPORTED`.
+
+### 15.1 Request V23
+
+V23 is the V22 layout plus one record kind. Sizes, the 4-record limit and
+the 3,165 B maximum are unchanged; a holder's item block grows from 4 to
+12 B.
+
+| Byte | `BITEM_STAGE` (7) | Weakness Policy | Kee Berry | Maranga Berry |
+|---|---|---|---|---|
+| 1 | timing | `BITIME_TARGET_HIT` (7) | `BITIME_MOVE_DAMAGED` (8) | 8 |
+| 2 | condition | `BISTG_SUPER_EFFECTIVE` (1) | `BISTG_MOVE_CATEGORY` (2) | 2 |
+| 3 | its argument | 0 | `BCAT_PHYSICAL` | `BCAT_SPECIAL` |
+| 4 | stat mask | Atk and Sp. Atk | Def | Sp. Def |
+| 5 | stages (s8) | +2 | +1 | +1 |
+| 6 | rule | `BISTG_ALWAYS` (0) | `BISTG_NEEDS_ROOM` (1) | 1 |
+| 7 | flags | `BIREC_CONSUMED` | `BIREC_CONSUMED` | `BIREC_CONSUMED` |
+
+`item_stage_valid` accepts these three records and nothing else, from V23
+only, as the item's only record. Over every value of six fields and the
+useful range of the delta, `test_v23_wire` tries 8,355,840 records: 3 are
+valid. Refused: another stat or mask, a drop, another amount, another
+timing, a category paired with the other stat, the other rule, a missing or
+extra flag, a second record, a V22 or older request.
+
+### 15.2 Where the items act
+
+| | Weakness Policy | Kee / Maranga Berry |
+|---|---|---|
+| Hook | `bc_item_target_hit`, the last step of `hit_aftermath` | `move_damaged`, in `bc_items_after_action` |
+| Reference | `MOVEEND_ITEM_EFFECTS_TARGET` | `MOVEEND_KEE_MARANGA_HP_THRESHOLD_ITEM_TARGET` |
+| How often | after each strike, until used up | once, after the whole move |
+| Reads | that strike's matchup (quarters, above 4) | the move's facts for that Pokemon (15.3) and its category |
+| At +6 | used up, whatever room there is | kept |
+| Order | after Rough Skin / Iron Barbs, before the next strike; in the second pass of a spread move with the matchup kept from the first | Pokemon by Pokemon in the reference's order, each one's hit stat berry, then its HP; before Life Orb and Shell Bell |
+
+Both need a holder that still stands. Struggle has no type, so it never
+fires the policy; it is physical, so it feeds the Kee Berry. Neither asks
+whether the attacker still stands.
+
+### 15.3 What counts as "was hit"
+
+The two conditions are not the same, so the move's end keeps the facts apart
+per target position instead of one "was damaged" bit (`BcMoveEnd.target`,
+`BcTargetHit`):
+
+| Fact | Field | Read by |
+|---|---|---|
+| a strike hit the Pokemon itself (`damagedByAttack`), even for 0 HP | `body` | the berries |
+| a strike hit its substitute | `substitute` | nothing yet |
+| HP the Pokemon itself lost | `hp_lost` | nothing yet |
+| which Pokemon was hit | `mon` | the berries: one that a forced switch brought in was not hit |
+| fainted | `mon->fainted` (its own state) | both |
+| category of the move that ran | `BcMoveEnd.category` | the berries |
+| matchup of the strike | argument of `bc_item_target_hit` | the policy |
+
+Measured against Expansion (`gc_hit_stat_gate_reference.c`) and run in the GC
+(`test_v23_hit_facts`): a Sturdy holder with 1 max HP loses nothing and still
+uses any of the three; a strike after the one that broke the substitute is a
+hit, the one that broke it is not; a forced switch leaves both Pokemon's
+berries alone; recoil and confusion are no hit.
+
+**Where the GC agrees only because it does not run an ability.** In Expansion
+a Disguise or Ice Face that blocks the damage stops the policy but not the
+berries. The GC runs neither ability: its holder loses HP, `body` is true and
+the berries are eaten, the same answer for another reason. If the GC ever
+runs them, the block must set `body` and leave `hp_lost` at 0, and the policy
+must look at the block. They are not part of this milestone.
+
+### 15.4 Exporter gates (final)
+
+`HitStatGate` runs after the older gates, once per holder. A hit turns every
+item off (`ITEMS_OFF_ABILITY`); strict items refuse the battle.
+
+| Item | Holder | Pokemon that can strike it |
+|---|---|---|
+| Weakness Policy | Contrary, Simple, Disguise, Ice Face, Color Change, Protean, Libero, **Forecast, Mimicry, Zen Mode**, Tera Shell, **Tera Shift** | Normalize, Aerilate, Pixilate, Refrigerate, Galvanize, **Dragonize**, Liquid Voice, Mind's Eye; **Mega Sol if it knows Weather Ball** |
+| Kee Berry | Contrary, Simple, Weak Armor, Stamina, Water Compaction, Anger Shell | Sheer Force |
+| Maranga Berry | Contrary, Simple, Anger Shell | Sheer Force |
+| every one | Trace, Imposter, Receiver, Power of Alchemy, Wandering Spirit | Trace, Imposter, Wandering Spirit; Receiver and Power of Alchemy in every format but Single |
+
+| Weakness Policy, any Pokemon of the battle, the holder included | |
+|---|---|
+| Delta Stream | always |
+| **Primordial Sea, Desolate Land, Orichalcum Pulse, Sand Spit** | if a Pokemon that can strike the holder knows Weather Ball |
+
+**Bold**: not in the recommendation of 14.5, added after new references
+(below). Who can strike, as `ContactHitGate`: every Pokemon of the other
+side, reserves and Rotation's back included; in Double and Triple also the
+rest of the holder's own side.
+
+The rule behind the lists: gate when a hit lands in both engines but the item
+reads it differently. An ability that only stops or allows the hit, or moves
+a stage at another time, is not listed: that battle differs with or without
+the item.
+
+Changes from 14.5, each measured in `gc_hit_stat_gate_reference.c` (16
+tests):
+
+| Added | Why |
+|---|---|
+| Forecast, Mimicry, Zen Mode (holder) | change its own types: a Castform in sun is weak to Water, a Mimicry holder on Electric Terrain no longer to Fighting, Galarian Zen Mode adds Fire |
+| Tera Shift (holder) | enters as the form with Tera Shell |
+| Dragonize, Mega Sol with Weather Ball (striker) | change the move's type |
+| four weather abilities with Weather Ball | a weather the GC does not run gives Weather Ball another type |
+
+Not gated: Scrappy (the GC runs it), Sheer Force for the policy (it fires),
+Disguise and Ice Face for the berries (eaten either way), Justified, Anger
+Point and other raises for the policy (used up at any stage), Opportunist.
+
+### 15.5 The four checks made before the code
+
+1. **Opportunist: no gate.** The holder's stages and the use are right; only
+   the foe's copy is missing, as after any move that raises stages.
+2. **Disguise / Ice Face beside a berry: no gate.** The use agrees (15.3).
+   The HP differs by the block itself, with or without the berry.
+3. **Stage abilities against the cap.** Only those that move the berry's own
+   stat with the same hit, before the berry, change the decision: Stamina,
+   Weak Armor and Water Compaction for Kee, Anger Shell for both. Measured:
+   Water Compaction from +4 reaches +6 and the berry is kept; Anger Shell
+   leaves +6 and the berry is eaten.
+4. **Existing item gates.** `ItemAbility` (Klutz, Ripen, Unnerve, both As
+   One, Harvest, Gluttony, Cheek Pouch, Unburden, Symbiosis and others)
+   looks at every Pokemon in every version and applies to V23 as it is;
+   `ConsumableItemAbility` (Cud Chew) covers the new berries. Neither was
+   changed.
+
+### 15.6 Events and screen
+
+`EV_STAGE` with `item` set: `user` = `target` = the holder, the stat, the
+stage reached. One event per stat that rose, then one `EV_ITEM_CONSUMED`
+(`condition` = the timing, 7 or 8). `item` is 0 in a move's or an ability's
+`EV_STAGE`. The screen shows `MSG_ITEM_STAGE`, "Its held item raised a
+stat!", with the item, the stat and the stage; a presentation message, not a
+new event.
+
+With Attack and Sp. Atk both at +6 the policy gives `EV_ITEM_CONSUMED` alone
+and the screen shows nothing, as it shows nothing for any other consumption
+event. Accepted by the owner as a known display difference.
+
+### 15.7 Tests
+
+| Check | Result |
+|---|---|
+| the 37 failing-first cases | 37 started, 54 checks, 0 failed |
+| the 30 refusals | 30 hold, and all 30 requests start once their one fault is removed |
+| `test_v23_wire` | 3 valid records of 8,355,840; round trip; +8 B per holder |
+| `test_v23_hit_facts` | 17 facts (15.3), a knocked-out Rotation front included |
+| `test_v23_order` | 10 orders: Rough Skin, the berry beside HP berries, Life Orb and others |
+| `test_v23_same_as_v22` | 120 V22 battles, 1,271 turns, relabelled V23: the same |
+| `test_v23_random_formats` | 240 battles in four formats: 142 / 439 / 215 uses (policy / Kee / Maranga), 938 stage events |
+| Expansion references | 31 of 14.1 and 16 new: all pass |
+| `gc_hit_stat_v23_export.c` | 7 pass. Gate table: 8,160 checks over four formats and both sides, 0 wrong; every ability in the game on the holder and on a foe, 0 wrong; Weather Ball 576 checks; 57 moves that change a type, matchup, category or ability: all unsupported in four formats; V22 still sends the three as unsupported |
+| Exporter bytes on GC Native | 5 requests (four of 1,021 B, one of 1,389 B) decode, re-encode to the same bytes and run: policy +2 / +2 and used; neutral hit, kept; Kee +1; Maranga +1; Rock Slide into Charizard (knocked out, policy kept) and a Snorlax (Kee eaten) |
+
+Mutations, each alone, in a copy:
+
+| Part | Mutants | Found |
+|---|---:|---:|
+| GC core, record rule, wire, screen | 44 | 43 |
+| Exporter gate and records | 66 | 66 |
+
+The one GC mutant that survives lets the move's user pass the berry's check:
+a move never strikes its own user, so the behaviour is the same. The first
+run had a second survivor, the berry's own "holder still stands" test. It
+matters in Rotation, where the front stays in the order of checks after it
+fainted. The code was right and had no test; `test_v23_hit_facts` now has it.
+The exporter mutants go both ways: every ability left out of its list, one at
+a time (42), and 24 that widen or narrow a rule (another item's list, the own
+side always or never, Receiver in Single, Mega Sol or a weather without
+Weather Ball, reserves ignored, the records sent in V22).
+
+### 15.8 Regression
+
+| Check | Result |
+|---|---|
+| GC Native -O2 -Werror, ASan / UBSan, presentation (both) | pass |
+| `tools/v20-tests.sh`, `shell-bell-tests.sh`, `rocky-helmet-tests.sh`, `hit-stat-items-tests.sh` | exit 0 |
+| fixed-seed traces V11-V22 | byte for byte those of d3e9b54 |
+| Frontier `make check -j8` | 7,153 tests (B1c-3a 7,130): PASS 4,237 (+23, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; compared test by test, no test changed status |
+
+### 15.9 The 2,040 sets
+
+Set-up of 14.8: each `gBattleFrontierMons` set as the player's lead, level
+50, IVs 31, in a Single against a plain Snorlax (Immunity, Tackle, no item);
+V22 and V23 in the same run.
+
+| | V22 | V23 | Change |
+|---|---:|---:|---:|
+| Requests built | 1,996 | 1,996 | 0 |
+| Items simulated | 1,188 | 1,195 | +7 |
+| Strict items accepted | 1,188 | 1,195 | +7 |
+| Strict everything accepted | 133 | 133 | 0 |
+
+The 7 are the Weakness Policy sets (91, 168, 170, 666, 998, 1616, 1914). The
+one Kee Berry set (128) has Harvest, an existing gate. No set holds a Maranga
+Berry. The opponent has no gated ability, so this is the gain without a
+gating foe: 103 of the 2,040 sets carry a striker-side or field ability that
+gates the policy, and 114 one that gates a berry, if they face a holder.
+
+### 15.10 Size and speed
+
+| | B1c-3a | B1c-3b | Change |
+|---|---:|---:|---:|
+| `companion.dol` (release 13) | 365,632 B | 367,648 B | +2,016 B |
+| its ELF text / data / bss | 293,094 / 72,280 / 3,002,624 | 294,678 / 72,668 / 3,002,624 | +1,584 / +388 / 0 |
+| ROM ELF text / data / bss | 25,742,114 / 644,724 / 260,580 | 25,744,198 / 644,724 / 260,580 | +2,084 / 0 / 0 |
+| `pokeemerald.gba` (padded to 32 MiB) | 33,554,432 B, SHA-256 037053f8… | 33,554,432 B, SHA-256 5405b5a4… | 0 |
+| ROM space in use | 26,386,844 B | 26,388,928 B | +2,084 |
+| EWRAM / IWRAM, static | 232,052 / 28,532 B | 232,052 / 28,532 B | 0 / 0 |
+| Request maximum | 3,165 B | 3,165 B | 0 |
+| a holder's request | | +8 B per holder | |
+| largest holder request in the 2,040 sets (set 1914, Single) | 1,061 B | 1,069 B | +8 |
+| largest request of all 2,040 sets in V23 (no holder of the three) | | 1,109 B | |
+
+Most events in one turn over 240 random battles (Single / Double / Triple /
+Rotation): 16 / 24 / 41 / 16 with the three items, 14 / 22 / 37 / 18 in the
+same battles without them, of `BC_MAX_EVENTS` 1,992.
+
+On the GC `Battle` (4,228 B), `EventLog` and `BattleRequest` keep their size;
+`BcMoveEnd`, on the stack, grows from 12 to 88 B and the move's context holds
+the same per-target facts.
+
+Time of `battle_run_turn` on the host (x86-64, -O2, 1,600 battles in four
+formats, best of 9, two rounds): V22 battles 4.72 and 4.74 µs a turn before,
+4.71 and 4.74 µs after. The same battles as V23: 4.86 and 4.82 µs. With every
+Pokemon holding one of the three: 4.60 and 4.56 µs (other battles, fewer
+turns). Not measured on a GameCube or in Dolphin.
+
+### 15.11 Known differences and what is not verified
+
+- The policy used up at +6 / +6 has no message (15.6).
+- A holder's faint is announced at the hit (ABL-G04, unchanged).
+- Triple and Rotation have no Expansion reference; there the GC is checked
+  against its own rule only.
+- A partner's single-target move cannot be aimed at an ally in the GC; a
+  partner reaches a holder only with a move that hits every adjacent Pokemon.
+- Mummy and Lingering Aroma are not gated, as for Rocky Helmet.
+- Disguise, Ice Face and Opportunist are not run (15.3, 15.5).
+- Not run in Dolphin or over JoyBus, nor on hardware: B1c-3c.

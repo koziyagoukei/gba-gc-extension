@@ -152,7 +152,8 @@ typedef struct {
     uint8_t battler;         // EV_SEND_OUT: roster index; amount=max HP, hp_after=current HP
     uint8_t condition;       // status events and send-out
     uint8_t stat;            // EV_STAGE
-    int8_t stage;            // EV_STAGE: new stage
+    int8_t stage;            // EV_STAGE: new stage (V23: user = target = the holder, move_id 0 and item set
+                             // when its held item changed it; item 0 for a move or an ability)
     union {
         uint16_t ability;    // EV_ABILITY*: the source ability id
         uint16_t item;       // V18 EV_ITEM_*: the holder's item id (names only)

@@ -400,3 +400,19 @@
 - On the GBA only the Lab fixtures L99-L123 build APP V22 requests (each
   fixture names its version); the normal and Cube Tester battles and
   L01-L98 keep their APP versions.
+
+## M4-B1c-3b (release 13 kept, development only)
+
+- Weakness Policy, Kee Berry and Maranga Berry run in request V23
+  ([Weakness Policy](weakness-policy.md) section 15). The type-reaction
+  items, the Choice items and the other items of B1c stay UNSUPPORTED.
+- With Attack and Sp. Atk both at +6 the policy is used up without a message
+  (accepted by the owner).
+- Disguise, Ice Face and Opportunist are not run. Beside a hit stat berry the
+  use still agrees with the reference; the HP a blocked hit saves and the
+  foe's copied stages do not.
+- The abilities of section 15.4 turn every item off (strict: refused).
+- The holder's faint stays at the hit (ABL-G04, unchanged). Triple and
+  Rotation have no Expansion reference.
+- Only the test hooks build APP V23 requests. Not run in Dolphin, over JoyBus
+  or on hardware (B1c-3c).

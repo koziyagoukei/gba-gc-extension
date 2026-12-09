@@ -47,15 +47,17 @@ bool bc_move_has_effect(const BattleMove *move, uint8_t kind);
 bool bc_effects_supported(const BattleRequest *request, const BattleMove *move);
 // Executes one move (PP, targets, effects); returns true if a pivot switch is due.
 bool bc_execute_move(Battle *battle, Position user, uint8_t move_slot, Position selected, EventLog *log);
+typedef struct BcMoveEnd BcMoveEnd;  // what a move's end tells the item checks (below)
 // Struggle's hit through the shared target checks (Protect, semi-invulnerable,
 // accuracy, substitute); typeless. True if it landed (recoil is then due);
-// *lost is the HP the target or its substitute lost (V21 Shell Bell).
+// *end gets the move end's facts but its origin: the HP the target or its
+// substitute lost (V21 Shell Bell) and what it did to the target (V23).
 // V22 (docs/rocky-helmet.md 12): Struggle's recoil comes with the hit, before
 // the contact abilities and the holder's contact-hit item (the reference's
 // hit script, then its move end); *recoiled tells that it came here. Older
 // requests keep it after the hit's results (execute_struggle).
 bool bc_struggle_strike(Battle *battle, Position user, Position target, const BattleMove *move, EventLog *log,
-                        unsigned *knocked_out, unsigned *lost, bool *recoiled);
+                        unsigned *knocked_out, BcMoveEnd *end, bool *recoiled);
 // Struggle's recoil on its user: max HP / 4 (the request's rounding), at least 1.
 void bc_struggle_recoil(Battle *battle, Position user, EventLog *log);
 // Volatile lifetimes (table in battle_core.h).
@@ -163,11 +165,26 @@ void bc_item_on_entry(Battle *battle, Position position, EventLog *log);  // sta
 // whether the move landed on a target, a substitute included (Life Orb), and
 // the HP the move took from every target and substitute (MoveContext.lost:
 // every hit, the ally's included, at most the HP each had; Shell Bell).
+// V23: what the move did to the Pokemon at each target position, kept apart
+// because the items read different parts (docs/weakness-policy.md 15.3):
+//   body       a strike hit the Pokemon itself (the reference's
+//              damagedByAttack): true even if it lost no HP (Sturdy at 1 max HP)
+//   substitute a strike hit its substitute instead
+//   hp_lost    the HP the Pokemon itself lost, without its substitute's
+// Whether it fainted is its own state (mon->fainted); mon is the Pokemon that
+// was hit, which a forced switch may have replaced by the move's end.
 typedef struct {
+    const Battler *mon;
+    bool body, substitute;
+    unsigned hp_lost;
+} BcTargetHit;
+struct BcMoveEnd {
     const Battler *origin;
     bool landed;
     unsigned lost;
-} BcMoveEnd;
+    uint8_t category;  // V23: BCAT_* of the move that ran (Struggle: physical)
+    BcTargetHit target[2][BC_MAX_ACTIVE];
+};
 // The end of an action (the reference's move end): the actor's checks (once),
 // every other Pokemon's HP check, the user's after-move record (`end`: NULL,
 // or no origin, when no move reached its end), then every Pokemon's checks,
@@ -186,6 +203,12 @@ void bc_item_after_move(Battle *battle, Position user, const BcMoveEnd *end, Eve
 // / divisor (at least 1) if the attacker still stands; the holder may have
 // fainted. One EV_ITEM_DAMAGE with user = the holder, target = the attacker.
 void bc_item_contact_hit(Battle *battle, Position attacker, Position holder, const BattleMove *move, EventLog *log);
+// V23 (docs/weakness-policy.md): after a strike that hit the Pokemon at
+// `holder` itself, at the point of bc_item_contact_hit: its BITIME_TARGET_HIT
+// record (Weakness Policy) if the strike was super effective (`effectiveness`
+// in quarters, above 4) and it still stands. The other timing,
+// BITIME_MOVE_DAMAGED (Kee, Maranga), runs inside bc_items_after_action.
+void bc_item_target_hit(Battle *battle, Position holder, uint8_t effectiveness, EventLog *log);
 
 // Ability hooks (battle_abilities.c, docs/abilities.md). All are inert unless
 // the request is V11+ without RULE_IGNORE_ABILITIES. An ability is a list of

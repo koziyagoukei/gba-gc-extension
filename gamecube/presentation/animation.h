@@ -26,6 +26,9 @@ typedef enum {
     // V22: the holder's item hurt the Pokemon that struck it (Rocky Helmet):
     // subject = that Pokemon, item = the holder's item id.
     MSG_ITEM_CONTACT_DAMAGE,
+    // V23: the held item of `subject` changed its stage (Weakness Policy, Kee
+    // Berry, Maranga Berry): stat, stage = the stage reached, item = its item id.
+    MSG_ITEM_STAGE,
 } MessageKind;
 
 typedef struct {

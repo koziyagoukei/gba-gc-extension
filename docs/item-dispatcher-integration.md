@@ -110,3 +110,16 @@ B1c-1aの計画どおり、独立したDispatcherも永続状態も追加せず�
 | Exporter | 規則B（`ContactHitGate`） |
 
 詳細は [Rocky Helmet](rocky-helmet.md) 第12章。
+
+## B1c-3b（じゃくてんほけん、アッキ／タラプのみ）の実装結果（TEST_CONFIRMED、GC Native・Exporter）
+
+| 計画 | 実装 |
+| --- | --- |
+| 版 | Request/APP V23（`BATTLE_*_VERSION_HIT_STAT_ITEMS`）。`BITEM_STAGE = 7`、`BITIME_TARGET_HIT = 7`、`BITIME_MOVE_DAMAGED = 8`。最大長は不変。受理するのは3品の形だけ |
+| 呼び出し位置 | ほけんは `hit_aftermath` の最後（打撃ごと）。きのみは `bc_items_after_action` の1巡目で、個体ごとにHPのきのみの前（技全体で1回） |
+| 被弾情報 | `BcMoveEnd` に技カテゴリと対象ごとの `BcTargetHit`（本体命中、身代わり命中、実HP損失、当たった個体） |
+| イベント | `EV_STAGE`（`.item`）と `EV_ITEM_CONSUMED` を再利用。画面は `MSG_ITEM_STAGE` |
+| 永続状態 | なし（スタック上のみ） |
+| Exporter | `HitStatGate`（品ごとの特性一覧） |
+
+詳細は [Weakness Policy](weakness-policy.md) 第15章。
