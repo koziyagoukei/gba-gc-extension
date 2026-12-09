@@ -8,6 +8,13 @@ proposal for the owner to approve or change before B1c-3a starts.
 Branch: GC `milestone4b1c3` (this document, from `milestone4b1c2c` 7e0a095).
 Frontier unchanged. Release 13 kept.
 
+Baseline (the owner's, checked 2026-12-09): GC `milestone4b1c2c` =
+7e0a095367 locally and on `origin`; Frontier `frontier-gc-m4b1c2c` =
+779909d35d on remote `gc` (PokeEm-expansion-CanuseJP-GC) and checked out,
+clean, in `decomps/pokeemerald-frontier-gc` (the checkout with the `gc`
+remote; `decomps/pokeemerald-frontier-desktop` has no `gc` remote and is not
+used). M4-B1c-2 (Rocky Helmet V22) is approved as complete.
+
 The Expansion sources quoted are those of the Frontier GC branches
 (`frontier-gc-m4b1c2b` 9da6509d0d; `frontier-gc-m4b1c2c` only added Lab
 fixtures and a test). Behaviour marked "predicted" is read from the code and
@@ -25,11 +32,11 @@ has not been run; B1c-3a must measure it (section 9).
 
 "Simple hit stat berries" is read here as **Kee Berry and Maranga Berry**
 (the only berries that raise a stat when hit). The four type items
-(Snowball, Absorb Bulb, Cell Battery, Luminous Moss) are not berries, but
-they share Weakness Policy's timing and record (section 4), so they are
-proposed as an optional part of the same version. Jaboca / Rowap (damage
-back, B1c-2's family), Enigma (a heal on a super-effective hit) and the
-resist berries are not B1c-3.
+(Snowball, Absorb Bulb, Cell Battery, Luminous Moss) are **not in the
+roadmap and not proposed**: they are only described (section 2.1) because
+they share Weakness Policy's stage, and the V23 record leaves room for them
+in a later version. Jaboca / Rowap (damage back, B1c-2's family), Enigma (a
+heal on a super-effective hit) and the resist berries are not B1c-3.
 
 ## 2. The reference (this build's Expansion)
 
@@ -94,6 +101,24 @@ section 13).
   Normalize, Liquid Voice, Sheer Force, Protean, Libero, Forecast, Mimicry
   are not run by the GC (unsupported, inert outside strict).
 
+## 3a. What V22 (Rocky Helmet) can give B1c-3
+
+| V22 piece | Reuse | Why |
+|---|---|---|
+| `BITEM_HP` | **no** | an HP change; a stage change is another meaning (packing stat, delta and stage rule into `hp.divisor` / `pred` would change what V18-V22 records mean) |
+| `BITIME_CONTACT_HIT` | **the code point yes, the timing no** | Weakness Policy and the type items run at the same reference stage, per strike, but on **any** damaging strike, not only contact; `CONTACT_HIT` keeps its contact meaning and a sibling timing is added |
+| `BIHP_DAMAGE_ATTACKER` | no | nothing hurts the attacker |
+| `EV_ITEM_DAMAGE` (user ≠ target) | no | the holder changes its own stages: user = target = holder; no two-Pokemon event is needed |
+| `bc_item_contact_hit` | **yes, its place and preconditions** | called at the end of `hit_aftermath` and in the deferred spread pass, only after a strike on the Pokemon itself (not the substitute): exactly the reference's `IsBattlerTurnDamaged(EXCLUDING_SUBSTITUTES)`. Differences: the holder must be standing (the helmet fires for a fainted holder), the item is used up, and the strike's effectiveness must be passed in |
+| multi-hit and spread | **yes** | per strike and per target as the helmet; `use_up` empties the holder, so later strikes see no item (the reference's `removeitem`) |
+| order and faints | **yes** | after the contact abilities, as the helmet; a holder knocked out does nothing, so ABL-G04's faint notice position does not matter here |
+| exporter rule B (`ContactHitGate`) | **the shape yes** | per holder, the Pokemon that can strike it (by format) and the holder's own copiers; the ability lists differ (section 6), so the gate becomes a table per record kind rather than a second copy of the loop |
+| Kee / Maranga | `bc_items_after_action` first pass, `BcMoveEnd` (V20 / V21) | the reference stage the GC already runs for the other Pokemon's HP berries; `BcMoveEnd` needs who was struck and the category |
+| `EV_STAGE`, `EV_ITEM_CONSUMED`, `use_up`, `item_used` history | **yes** | the effect and the consumption already exist (section 5) |
+
+New in V23: one record kind (`BITEM_STAGE`) and two timings. No new event
+kind is needed (section 5).
+
 ## 4. Proposed protocol V23 (provisional)
 
 `BATTLE_REQUEST_VERSION_` / `BATTLE_APP_VERSION_HIT_STAT_ITEMS = 23`. One new
@@ -106,29 +131,29 @@ BITEM_STAGE = 7 (V23)
                        MOVEEND_ITEM_EFFECTS_TARGET) or BITIME_MOVE_DAMAGED = 8 (once after a
                        move of another Pokemon that took HP from the holder itself;
                        MOVEEND_KEE_MARANGA_HP_THRESHOLD_ITEM_TARGET)
-  2 u8 condition       BISTG_SUPER_EFFECTIVE = 1 (arg 0) | BISTG_MOVE_TYPE = 2 (arg = type)
-                       | BISTG_MOVE_CATEGORY = 3 (arg = BCAT_PHYSICAL / BCAT_SPECIAL)
+  2 u8 condition       BISTG_SUPER_EFFECTIVE = 1 (arg 0, TARGET_HIT only)
+                       | BISTG_MOVE_CATEGORY = 2 (arg = BCAT_PHYSICAL / BCAT_SPECIAL, MOVE_DAMAGED only)
+                       (a later version may add a move-type condition for the type items)
   3 u8 condition arg
   4 u8 stat mask       1 << BSTAT_* (Atk..Spe only; applied in BSTAT order)
   5 s8 delta           -6..6, not 0 (the same for every stat of the mask)
-  6 u8 stage rule      BISTG_ALWAYS = 0 (acts and is used up at +6 too: Weakness Policy,
-                       type items) | BISTG_NEEDS_ROOM = 1 (nothing at the limit: Kee, Maranga)
+  6 u8 stage rule      BISTG_ALWAYS = 0 (acts and is used up at +6 too: Weakness Policy)
+                       | BISTG_NEEDS_ROOM = 1 (nothing at the limit, item kept: Kee, Maranga)
   7 u8 flags           BIREC_CONSUMED (required)
 ```
 
 | Item | Record |
 |---|---|
 | Weakness Policy | STAGE(TARGET_HIT, SUPER_EFFECTIVE, 0, ATK\|SPA, +2, ALWAYS, CONSUMED) |
-| Snowball / Cell Battery | STAGE(TARGET_HIT, MOVE_TYPE, Ice / Electric, ATK, +1, ALWAYS, CONSUMED) |
-| Absorb Bulb / Luminous Moss | STAGE(TARGET_HIT, MOVE_TYPE, Water, SPA / SPD, +1, ALWAYS, CONSUMED) |
 | Kee / Maranga Berry | STAGE(MOVE_DAMAGED, MOVE_CATEGORY, physical / special, DEF / SPD, +1, NEEDS_ROOM, CONSUMED) |
 
 | Point | Finding |
 |---|---|
-| Older versions | `battle_item_valid` refuses `BITEM_STAGE` and timings 7-8 before V23, `BISTG_SUPER_EFFECTIVE` at `MOVE_DAMAGED`, a missing `BIREC_CONSUMED`, an empty mask, delta 0. V1-V22 traces unchanged |
+| Older versions | `battle_item_valid` refuses `BITEM_STAGE` and timings 7-8 before V23, a condition at the other timing, a missing `BIREC_CONSUMED`, an empty mask, delta 0. V1-V22 traces unchanged |
 | Size | +8 bytes per holder (one record of four); the largest request (3,165 B) and the structs unchanged |
 | Effectiveness | "super effective" = the strike's effectiveness > 4 quarters (> ×1), typeless never; the same value `strike()` already returns |
-| Why one kind | the type items and the berries differ only in timing, condition and stage rule; a record per item family would triple the validation |
+| Why one kind | Weakness Policy and the berries differ only in timing, condition and stage rule; one validator; the type items would fit later with one more condition |
+| Why not `BITEM_HP` / `BITEM_CURE` | a stage change is neither; stuffing it into `hp.divisor` / `pred` would give V18-V22 bytes a second meaning |
 | Alternative | reuse `BattlePredicate` for the condition (new `BPRED_SUPER_EFFECTIVE`, `BPRED_MOVE_CATEGORY`): one vocabulary, but predicates are shared with modifiers and abilities, so their validation would widen in every user. Not recommended |
 
 ## 5. Proposed GC hooks (provisional)
@@ -137,9 +162,9 @@ BITEM_STAGE = 7 (V23)
 `bc_item_contact_hit`, and at the same place of the deferred spread pass;
 `hit_aftermath` gets the strike's effectiveness. V23, the holder **not
 fainted** (unlike the helmet), the strike took HP from the Pokemon itself,
-the condition holds. Then: the item event, each stat of the mask in order
-(clamped at ±6; only a change emits `EV_STAGE`), then `use_up` (always, even
-when no stage moved).
+the condition holds. Then each stat of the mask in order (clamped at ±6;
+only a change emits `EV_STAGE`), then `use_up` (always, even when no stage
+moved).
 
 **MOVE_DAMAGED** (`bc_item_move_damaged`): in `bc_items_after_action`'s first
 pass, for each Pokemon but the user in the reference's battler order, before
@@ -152,8 +177,8 @@ physical and damages: a Kee holder hit by Struggle eats it (predicted).
 
 | Option | What | For | Against |
 |---|---|---|---|
-| **(a) recommended** | new `EV_ITEM_STAGE` (user = target = holder, `.item`) announcing the item, then the existing `EV_STAGE` (user = holder) per change, then `EV_ITEM_CONSUMED` | the ability pattern (`bc_ability_event` then `EV_STAGE`); old kinds keep their meaning | one more kind for replay / trace tools |
-| (b) | `EV_STAGE` with `.item` set and no announce | no new kind | `EV_STAGE` from a move or ability today carries `move_id` / ability; a mixed meaning |
+| **(a) recommended** | the existing `EV_STAGE` (user = target = holder, `move_id` 0, `.item` = the item id) per stat that changed, then the existing `EV_ITEM_CONSUMED` (condition = the timing) | no new kind; the V19 pattern (the effect event carries `.item`, then `EV_ITEM_CONSUMED`); no move or ability `EV_STAGE` sets the `ability` / `item` union today (`apply_stat`, `stage_change`), so a non-zero `.item` on `EV_STAGE` is unambiguous and V23-only | the presentation must read `.item` on `EV_STAGE` to name the item; at +6 / +6 only `EV_ITEM_CONSUMED` appears |
+| (b) | a new `EV_ITEM_STAGE` announcing the item before the `EV_STAGE` events | the ability pattern (`EV_ABILITY` then `EV_STAGE`); the item is named even when nothing moves | one more kind for the replay, trace and presentation tools |
 
 **The +6 message**: the reference shows "won't go higher" for each stat it
 could not raise; the GC emits nothing. HP, stages and the item's consumption
@@ -170,13 +195,14 @@ Triple also its own side).
 | Who | Ability | Why | Items |
 |---|---|---|---|
 | holder | Contrary, Simple | the change negated / doubled | all |
-| holder | Disguise, Ice Face | the strike deals 0 and clears the flags: no activation | TARGET_HIT |
+| holder | Disguise, Ice Face | the strike deals 0 and clears the flags: no activation | Weakness Policy |
 | holder | Color Change, Protean, Libero, Forecast, Mimicry, Zen Mode (types later), Tera Shell (not very effective at full HP) | the effectiveness of later hits | Weakness Policy only |
 | holder | Trace, Imposter, Receiver, Power of Alchemy, Wandering Spirit | may gain any of the above | all |
-| striker | Aerilate, Pixilate, Refrigerate, Galvanize, Normalize, Liquid Voice | the move's type: effectiveness and the type items | TARGET_HIT |
+| striker | Aerilate, Pixilate, Refrigerate, Galvanize, Normalize, Liquid Voice | the move's type, so its effectiveness | Weakness Policy |
 | striker | Sheer Force | skips the Kee / Maranga stage | MOVE_DAMAGED |
 | striker | Trace, Imposter, Wandering Spirit; Receiver, Power of Alchemy with partners | may gain the above | as above |
 | other side of the holder | Opportunist | copies the raise | all |
+| holder (Kee / Maranga) | Contrary changes the limit test (`CompareStat` is Contrary-aware) | covered by the Contrary row | — |
 | already gated | Klutz, Ripen, Unnerve, As One, Harvest, Cud Chew (consumed berries), Symbiosis, Unburden | `ItemAbility` / `ConsumableItemAbility` | — |
 
 Not gated (an inert ability's own difference, not the item's): abilities at
@@ -186,13 +212,49 @@ Flying Press, Thousand Arrows, Roost, Soak, Forest's Curse, Gravity...) and
 fixed-damage moves must stay unsupported (never run); B1c-3a checks each
 against `ResolveEffects` / `UnmodelledMoveFlags`.
 
-Frontier sets (`frontier.csv`, the template ability, `INFERRED`): Contrary 15,
-Simple 4, Disguise 3, Ice Face 6, Protean 8, Libero 3, Forecast 12, Mimicry 3,
-copiers 10, Pixilate 3, Galvanize 2, Opportunist 0. None of the 7 Weakness
-Policy holders (Sturdy, Hydration, Shell Armor, Solid Rock, Stance Change,
-Weak Armor, Full Metal Body) carries a holder gate. Striker gates for one
-holder in a Single 3-on-3: 15 / 2,040 sets per foe, about 2.2 % of battles
-(independent draws, as in rocky-helmet.md 6).
+Ability counts in the 2,040 sets (`frontier.csv`, the template ability,
+`INFERRED`): Contrary 15, Simple 4, Disguise 3, Ice Face 6, Protean 8,
+Libero 3, Forecast 12, Mimicry 3, copiers 10, Pixilate 3, Galvanize 2,
+Opportunist 0. None of the 7 Weakness Policy holders (Sturdy, Hydration,
+Shell Armor, Solid Rock, Stance Change, Weak Armor, Full Metal Body) carries
+a holder gate. Striker gates for one holder in a Single 3-on-3: 15 / 2,040
+sets per foe, about 2.2 % of battles (independent draws, as in
+rocky-helmet.md 6).
+
+### 6.1 The sets (`TEST_CONFIRMED`, measured 2026-12-09)
+
+Measured with the exporter itself on `frontier-gc-m4b1c2c` (a temporary,
+uncommitted test through `FrontierGcBattle_TestExport`, removed afterwards;
+the checkout is clean): each holder set as the lead of a Single against a
+plain Snorlax (Immunity, Tackle, no item), request V22, the set-up of
+`gc_v20_coverage.c`. "If supported" is the same set holding nothing: the
+upper bound for the item alone (its own gates of section 6 do not touch
+these sets, so the bound is reached).
+
+| | Weakness Policy | Kee Berry | Maranga Berry |
+|---|---:|---:|---:|
+| Sets holding it | 7 | 1 | 0 |
+| Request built (non-strict) | 7 | 1 | — |
+| Items simulated today (V22) | 0 (the policy turns every item off) | 0 | — |
+| Strict items accepted today | 0 | 0 | — |
+| Items simulated if supported | **7** | **0** (Harvest: `ItemAbility` turns every item off) | — |
+| Strict items accepted if supported | **7** | 0 | — |
+| Strict everything (items + abilities + moves) today / if supported | 0 / **0** | 0 / 0 | — |
+| Every item off avoided | 7 sets | 0 | — |
+
+Why strict everything stays 0 (measured per set: does the lead's ability
+run, do all its moves run; the foe is supported): Golem 2 (ability runs, a
+move does not), Lapras 1, Lapras 3, Aegislash 3, Armarouge 3 (neither),
+Rhyperior 1 (moves run, Solid Rock does not), Solgaleo 1 (ability runs, a
+move does not). The static upper bound of 3 in ITM-PLAN-001 counted move
+effects only; with the abilities the measured figure is 0.
+
+Building a request and starting a fully strict battle are different
+things: all 7 build today; none can start fully strict before or after
+B1c-3. For the whole roster this means at most +7 sets keeping their items
+(and accepted with strict items) and no change in requests built or in fully
+strict starts (130 in the last full count, M4-B1c-1b-fix2; the V22 roster
+total was not re-measured here).
 
 ## 7. Stages and scope
 
@@ -200,16 +262,18 @@ holder in a Single 3-on-3: 15 / 2,040 sets per foe, about 2.2 % of battles
 |---|---|---|
 | B1c-3 (this) | the draft | documents |
 | B1c-3a | Expansion references (section 9), failing-first native cases on provisional constants, the gate tally, the open checks | tests and documents |
-| B1c-3b | request/APP V23, the hooks, the exporter records and gates | GC core, protocol, exporter; V1-V22 unchanged |
+| B1c-3b | request/APP V23, the hooks, the exporter records and gates, regression (V11-V22 traces, the earlier item tests, Frontier `make check` at -j8 against the 2,455 known failures, test by test) | GC core, protocol, exporter; V1-V22 unchanged |
 | B1c-3c | Dolphin / JoyBus (Lab fixtures after L125) | Lab fixtures and documents |
 
-Scope options for the owner:
+Scope options for the owner (only roadmap items):
 
-| Option | Items | Frontier value | Cost |
+| Option | Items | Frontier gain (6.1) | Cost |
 |---|---|---|---|
-| **A (recommended)** | Weakness Policy + Kee / Maranga (the roadmap) + the four type items | WP 7 sets; Kee 0 retained; type items 0 | one record kind, two timings; the type items add only the MOVE_TYPE condition and the striker type gate |
-| B | Weakness Policy + Kee / Maranga | as A | as A without MOVE_TYPE |
-| C | Weakness Policy only | as A for Frontier | one timing; Kee / Maranga's `BcMoveEnd` change deferred |
+| **A (recommended: the roadmap row)** | Weakness Policy + Kee / Maranga | +7 sets keep their items (all Weakness Policy) | one record kind, two timings; `BcMoveEnd` gains who was struck and the category |
+| B | Weakness Policy only | the same +7 | one timing; Kee / Maranga left for later (no Frontier set gains from them today) |
+
+The four type items are outside the roadmap and not proposed (0 Frontier
+sets).
 
 ## 8. Proposed completion conditions for B1c-3b
 
@@ -238,10 +302,9 @@ and the held item; no English text (the build is Japanese).
 | WP: Contrary, Simple holder | −2 / −2; +4 / +4 |
 | WP: fixed damage (Seismic Toss) on a weak type, Struggle | nothing |
 | WP: spread move on two holders, one weak | the weak one only |
-| WP: Rocky Helmet order check (holder of the policy, attacker contact, Rough Skin) | Rough Skin, then the policy |
+| WP: contact hit on a Rough Skin holder | Rough Skin, then the policy |
 | WP vs Sheer Force attacker | fires |
 | WP: Opportunist foe | the foe copies +2 / +2 |
-| Type items: Snowball (Ice), Absorb Bulb (Water), at +6 | +1, used up; at +6 used up (to confirm) |
 | Kee: physical hit; special hit; status move | Def +1; nothing; nothing |
 | Kee: multi-hit physical | once, after the last strike |
 | Kee: at Def +6 | nothing, kept |
@@ -256,7 +319,43 @@ outcomes where the GC can run them, plus Triple (adjacency) and Rotation
 (the front) for the per-strike hook, and refusals of a V23 record in V22 /
 V21 requests and of each invalid record field.
 
-## 10. Open checks and findings
+## 10. Risks to existing behaviour
+
+| Risk | Where | Containment |
+|---|---|---|
+| A new call in `hit_aftermath` and the deferred pass | every damaging strike, V1-V22 | the hook returns at once below V23 and when the holder has no `BITEM_STAGE` record; V11-V22 fixed-seed traces must stay byte-identical |
+| `hit_aftermath` / `BcMoveEnd` signatures | the V20-V22 after-move and contact-hit paths | the new fields are read only by V23 records; Life Orb, Shell Bell and Rocky Helmet tests unchanged |
+| `EV_STAGE` with `.item` | presentation, replay, trace tools | only V23 emits it; older logs have `.item` 0 on `EV_STAGE` |
+| The exporter | `ResolveItem`, `ResolveConsumable`, `CheckItems` | records only from roster V23; V17-V22 requests byte-identical (the M4-B1a+ legacy check and the V20-V22 Lab exports) |
+| Kee / Maranga beside the other Pokemon's HP berries | `bc_items_after_action`, first pass | battler order as the reference; one item per Pokemon, so at most one of the two acts |
+| Weakness Policy at +6 / +6 | the stage rule | measured in B1c-3a before the constant is fixed |
+
+## 11. Known limits kept (not B1c-3 work)
+
+ABL-G04 (the faint notice before the contact abilities; a fainted holder
+does nothing here, so it does not touch B1c-3); Triple and Rotation have no
+Expansion references (GC-only cases, as B1c-2); a single-target contact move
+cannot be aimed at an ally in the GC; Mummy's unverified conditions; the
+JoyBus ASSET_INFO timeout and its retry; no run on a physical GBA /
+GameCube. Struggle's recoil order (V22 only) is unchanged.
+
+## 12. Approvals needed before B1c-3a
+
+1. Scope: A (Weakness Policy + Kee / Maranga, the roadmap) or B (Weakness
+   Policy only).
+2. Request/APP V23 with one record kind `BITEM_STAGE` = 7 and the timings
+   `BITIME_TARGET_HIT` = 7 / `BITIME_MOVE_DAMAGED` = 8 (section 4).
+3. Events: reuse `EV_STAGE` (with `.item`) and `EV_ITEM_CONSUMED`, no new
+   kind (option a), or a new announce kind (option b).
+4. The exporter gates of section 6, including those for abilities the GC
+   does not run (Contrary, Simple, Disguise, Ice Face, the type changers,
+   the -ate abilities, Sheer Force for the berries, Opportunist, copiers).
+5. If the reference shows Weakness Policy is kept at +6 / +6, follow the
+   reference (the stage rule changes, nothing else).
+6. The +6 "won't go higher" message stays a presentation difference (no
+   event) unless the owner wants one.
+
+## 13. Open checks and findings
 
 - **Weakness Policy at +6 / +6.** The code consumes it with no change. If
   the measurement differs, the record's stage rule follows the measurement.
@@ -266,5 +365,5 @@ V21 requests and of each invalid record field.
 - Sheer Force also skips the other Pokemon's HP berries at the Kee /
   Maranga stage (the same jump); the GC's V19 order for a Sheer Force move is
   not re-examined here (Sheer Force is not run by the GC).
-- No Frontier set gains a strict start from B1c-3 alone: Weakness Policy's
-  strict upper bound stays 3 (move blockers), Kee's 0 (Harvest).
+- No Frontier set gains a fully strict start from B1c-3 (measured, 6.1):
+  7 sets keep their items, none starts with every strict rule.
