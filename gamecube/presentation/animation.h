@@ -87,4 +87,6 @@ void animation_init(BattleAnimation *a, const Battle *battle);
 void animation_intro(BattleAnimation *a, const BattleLayout *layout);
 void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventLog *log);
 bool animation_tick(BattleAnimation *a, const BattleLayout *layout);
+// An item whose record can put its name in a message (MSG_ITEM_*): its name label is fetched before the battle.
+bool animation_shows_item(const BattleItem *item);
 #endif

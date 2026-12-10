@@ -384,3 +384,18 @@ bool animation_tick(BattleAnimation *a, const BattleLayout *layout) {
     }
     return true;
 }
+
+bool animation_shows_item(const BattleItem *item) {
+    if (item->cls != BICLASS_RECORDS) return false;
+    for (unsigned i = 0; i < item->count && i < BATTLE_MAX_ITEM_RECORDS; ++i)
+        switch (item->records[i].kind) {
+        case BITEM_HP:      // V18, V20-V22
+        case BITEM_CURE:    // V19
+        case BITEM_ENDURE:  // V19
+        case BITEM_STAGE:   // V23 (missing until M4-B1c-3c: the screen said "Item #502")
+            return true;
+        default:
+            break;
+        }
+    return false;
+}

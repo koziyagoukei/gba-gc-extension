@@ -252,17 +252,10 @@ static void build_plan(void) {
             if (b.request.version >= BATTLE_REQUEST_VERSION_ABILITIES && record->ability &&
                 entries[i].mon.ability.cls != BACLASS_NONE)
                 plan_add(battle_ability_label_key(record->ability));
-            // V18: names of items that can act on the screen (an HP record; V19 a cure or endure
-            // record), unless every item is off.
+            // V18: names of items that can act on the screen, unless every item is off.
             if (b.request.version >= BATTLE_REQUEST_VERSION_END_TURN_ITEMS && record->held_item &&
-                !(b.request.rules & RULE_IGNORE_ITEMS) && entries[i].mon.item.cls == BICLASS_RECORDS)
-                for (unsigned k = 0; k < entries[i].mon.item.count && k < BATTLE_MAX_ITEM_RECORDS; ++k)
-                    if (entries[i].mon.item.records[k].kind == BITEM_HP ||
-                        entries[i].mon.item.records[k].kind == BITEM_CURE ||
-                        entries[i].mon.item.records[k].kind == BITEM_ENDURE) {
-                        plan_add(battle_item_label_key(record->held_item));
-                        break;
-                    }
+                !(b.request.rules & RULE_IGNORE_ITEMS) && animation_shows_item(&entries[i].mon.item))
+                plan_add(battle_item_label_key(record->held_item));
         }
     }
 }

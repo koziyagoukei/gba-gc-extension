@@ -12643,6 +12643,44 @@ static void test_v23_hit_facts(void) {
            "Rotation front down, items off)\n", facts);
 }
 
+// M4-B1c-3c (docs/weakness-policy.md 16.6, 16.7).
+static void test_v23_edges(void) {
+    static BattleRequest r;
+    static V20Run run;
+    const Action single[] = {move(0, 0, 0), move(1, 0, 0)};
+    static const uint16_t berries[] = {HS_KEE, HS_MARANGA};
+    unsigned edges = 0;
+    // The attacker is no holder for its own move (the reference's loop leaves it out). No exported
+    // damaging move targets its user; a record that does shows the rule: the hit counts, no berry.
+    for (unsigned k = 0; k < 2; ++k) {
+        BattleMove own = hs_fire(k ? BCAT_SPECIAL : BCAT_PHYSICAL);
+        own.target = BTARGET_SELF;
+        hs_v23(&r, own, berries[k], 999);
+        hold(&r.player[0], hs_item(berries[k]));
+        v21_go(&run, &r);
+        battle_run_turn(&run.b, single, 2, &run.log);
+        const BattleEvent *hit = find(&run.log, EV_DAMAGE);
+        assert(hit && hit->target.side == 0 && !battle_active(&run.b, 0)->fainted);
+        assert(hs_kept(battle_active(&run.b, 0)) && !find(&run.log, EV_ITEM_CONSUMED));
+        ++edges;
+    }
+    // Disguise / Ice Face are not run (unsupported, inert): the hit costs HP. A holder that stands
+    // eats, as the reference's does; one the hit knocks out keeps its berry, where the reference's
+    // blocks the hit, stands and eats (gc_hit_stat_block_reference.c, HB_*).
+    for (unsigned k = 0; k < 2; ++k)
+        for (unsigned down = 0; down < 2; ++down) {
+            hs_v23(&r, hs_fire(k ? BCAT_SPECIAL : BCAT_PHYSICAL), berries[k], 999);
+            give(&r.opponent[0], (BattleAbility){.cls = BACLASS_UNSUPPORTED, .source = k ? 248 : 209});
+            if (down) r.opponent[0].record.hp = 1;
+            add_reserve(&r, 1);
+            const Battler *h = hs_holder_after(&run, &r, 0);
+            assert(down ? h->fainted && hs_kept(h) && !find(&run.log, EV_ITEM_CONSUMED) && !find(&run.log, EV_STAGE)
+                        : !h->fainted && h->hp < 999 && hs_used(h) && h->stat_stages[k ? BSTAT_SPD : BSTAT_DEF] == 1);
+            ++edges;
+        }
+    printf("v23 edges: %u (the attacker's own berry, a hit an unsupported ability would block)\n", edges);
+}
+
 // Where the stages come in the move (docs/weakness-policy.md 15.2).
 static void test_v23_order(void) {
     static BattleRequest r;
@@ -13073,6 +13111,7 @@ int main(void) {
     assert(test_v23_hit_stat_items() == 0);
     test_v23_wire();
     test_v23_hit_facts();
+    test_v23_edges();
     test_v23_order();
     test_v23_same_as_v22();
     test_v23_random_formats();

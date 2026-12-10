@@ -189,6 +189,15 @@ int main(void) {
         assert(m->kind != MSG_ITEM_STAGE || own_item);
     }
     assert(plain && atk && spa);
+    // M4-B1c-3c: the name in an item's message is fetched for every record kind with a message.
+    for (unsigned kind = 0; kind <= BITEM_STAGE; ++kind) {
+        const BattleItem held = {.cls = BICLASS_RECORDS, .count = 1, .records = {{.kind = kind}}};
+        assert(animation_shows_item(&held) == (kind == BITEM_HP || kind == BITEM_CURE || kind == BITEM_ENDURE ||
+                                               kind == BITEM_STAGE));
+    }
+    const BattleItem second = {.cls = BICLASS_RECORDS, .count = 2, .records = {{.kind = BITEM_MODIFIER}, {.kind = BITEM_STAGE}}};
+    const BattleItem off = {.cls = BICLASS_UNSUPPORTED, .count = 1, .records = {{.kind = BITEM_STAGE}}};
+    assert(animation_shows_item(&second) && !animation_shows_item(&off));
     const EventLog at_cap = {{item_stage.events[3]}, 1};
     animation_play(&anim, triple, &at_cap);
     for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) assert(anim.message.kind != MSG_ITEM_STAGE);

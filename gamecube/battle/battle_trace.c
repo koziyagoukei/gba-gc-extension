@@ -11,6 +11,10 @@
 //   cc -std=c11 -O2 -Iprotocol -Igamecube/battle protocol/*.c gamecube/battle/battle_*.c
 //      (without battle_test.c) -o build/battle-trace
 //   build/battle-trace [version] > trace.txt     (version 12 by default; 13 and 14 relabel the same data)
+// Version 11 keeps of each ability only what its one flagless hook can carry
+// (M4-B1c-3c; before that the V11 run stopped at the first request it could
+// not encode, so the "V11 trace" of older records compared no battle). The
+// corpus has no held items: items are covered by battle_test and tools/*.sh.
 //
 // Version 15 adds weather to the same corpus (field rules, weather abilities
 // and moves drawn after the V12 data, so 12 to 14 are unchanged): the V15
@@ -353,6 +357,18 @@ static void add_weather(BattleRequest *r, uint32_t seed) {
 #undef WB
 #endif
 
+// Version 11 and older carry one hook without flags and no V12 kind: the first
+// hook of an ability that fits is kept, any other ability becomes none.
+static void old_ability(BattleAbility *a, uint8_t version) {
+    a->count = a->count ? 1 : 0;
+    memset(a->hooks + 1, 0, sizeof a->hooks - sizeof a->hooks[0]);
+    if (a->cls == BACLASS_HOOKS && !a->hooks[0].flags && (!a->hooks[0].chance_den || a->hooks[0].chance_den == 100) &&
+        battle_ability_valid(a, NTYPES, version)) return;
+    if (a->cls != BACLASS_UNSUPPORTED) a->cls = BACLASS_NONE;
+    a->count = 0;
+    memset(a->hooks, 0, sizeof a->hooks);
+}
+
 static void build(BattleRequest *r, uint8_t format, uint32_t seed, uint8_t version) {
     memset(r, 0, sizeof *r);
     lcg = seed * 2654435761u + format;
@@ -391,6 +407,11 @@ static void build(BattleRequest *r, uint8_t format, uint32_t seed, uint8_t versi
                                          .substitute_divisor = 4};
     for (unsigned i = 0; i < r->player_count; ++i) random_entry(&r->player[i], (uint8_t)i, format, i);
     for (unsigned i = 0; i < r->opponent_count; ++i) random_entry(&r->opponent[i], (uint8_t)(0x80 + i), format, i + 3);
+    if (version < BATTLE_REQUEST_VERSION_ABILITY_HOOKS)
+        for (unsigned i = 0; i < r->player_count; ++i) {
+            old_ability(&r->player[i].mon.ability, version);
+            old_ability(&r->opponent[i].mon.ability, version);
+        }
     // Leads must stand.
     for (unsigned i = 0; i < active; ++i) {
         if (!r->player[i].record.hp) r->player[i].record.hp = 1;
