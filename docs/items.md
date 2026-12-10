@@ -1731,3 +1731,18 @@ Branches `milestone4b1c3b` and `frontier-gc-m4b1c3b`. The record is
 - Exporter: the three items give their record from roster V23; `HitStatGate`
   turns every item off beside the abilities the GC cannot follow.
 - Battle Frontier: of the 2,040 sets 1,195 simulate their items (V22: 1,188).
+
+## 24. M4-B1c-3c: the hit stat items in V23 on the GBA → GC path (Dolphin, JoyBus)
+
+Branches `milestone4b1c3c` and `frontier-gc-m4b1c3c`. Release 13 and V23 kept;
+battle core, protocol and exporter unchanged. The record is
+[Weakness Policy](weakness-policy.md) section 16; in short:
+
+- Labs L126-L193 (68): 56 battles in four formats and 12 strict refusals.
+  Each battle agrees with values written from the references, with the
+  exporter's request and with its native replay.
+- Fixed: the GC screen said "Item #502" instead of the name of Weakness
+  Policy, Kee Berry and Maranga Berry. Screen only.
+- A hit that a Disguise or Ice Face would block can knock the holder out in
+  the GC only; its berry is then kept there and eaten in Expansion. The
+  missing ability, not the item: outside the guaranteed range.

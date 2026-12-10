@@ -519,3 +519,15 @@ Mutations: GC 43 of 44 found (the other behaves the same), exporter 66 of 66.
 Frontier `make check -j8`: 7,153 tests: PASS 4,237 (+23, the new tests),
 FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL
 14; against M4-B1c-3a no test changed status. Not run in Dolphin (M4-B1c-3c).
+
+M4-B1c-3c (branches `milestone4b1c3c`, `frontier-gc-m4b1c3c`, [Weakness
+Policy](weakness-policy.md) section 16): V23 over Dolphin and JoyBus. Labs
+L126-L193: 56 battles checked against values written from the references, the
+exporter's request and a native replay (1,280 lines, 0 different); 12 strict
+refusals. V20-V22 Labs again: 42 battles identical to M4-B1c-2c. The GC screen
+was read too, which found the missing item names; `presentation_test` now
+checks `animation_shows_item` for every record kind. `battle_test` adds
+`test_v23_edges` (mutations 44 of 44 found); `battle_trace 11` now really runs
+its 1,200 battles. Frontier adds `gc_v23_lab_export.c` (1) and
+`gc_hit_stat_block_reference.c` (2). `make check -j8`: 7,156 tests, PASS 4,240
+(+3), FAILED 2,455; no test changed status.

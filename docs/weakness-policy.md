@@ -6,7 +6,7 @@ B1c-3a. Section 14 is M4-B1c-3a: the Expansion references, the GC
 failing-first cases and the gate and record recommendations (tests and
 documents only: no GC code, no exporter code, no protocol constant).
 Section 15 is M4-B1c-3b: request V23, the GC, the exporter and their
-verification.** A later section wins over an earlier one.
+verification. Section 16 is M4-B1c-3c: the same over Dolphin and JoyBus.** A later section wins over an earlier one.
 
 Branch: GC `milestone4b1c3` (this document, from `milestone4b1c2c` 7e0a095).
 Frontier unchanged. Release 13 kept.
@@ -909,4 +909,263 @@ turns). Not measured on a GameCube or in Dolphin.
   partner reaches a holder only with a move that hits every adjacent Pokemon.
 - Mummy and Lingering Aroma are not gated, as for Rocky Helmet.
 - Disguise, Ice Face and Opportunist are not run (15.3, 15.5).
-- Not run in Dolphin or over JoyBus, nor on hardware: B1c-3c.
+- Not run in Dolphin or over JoyBus here (done in B1c-3c, section 16), nor on
+  hardware.
+
+## 16. M4-B1c-3c: V23 on the GBA → GC path (Dolphin, JoyBus)
+
+Branches `milestone4b1c3c` (GC) and `frontier-gc-m4b1c3c` (Frontier, in
+`PokeEm-expansion-CanuseJP-GC`: Lab fixtures, debug entries, tests). Release
+13 and request/APP V23 kept. The battle core, the protocol and the exporter
+are those of M4-B1c-3b; no battle feature or item was added. **One defect was
+found and fixed, in the GC's screen only (16.5): the three items had no
+name.** It changes the DOL, so every battle was run again on the fixed one;
+the figures below are that final run's.
+
+### 16.1 Environment
+
+| | |
+|---|---|
+| Emulator | Dolphin 2609b, integrated mGBA on port 2, the M4-B1c-2c test profile with a copy of the Frontier save (profile restored afterwards) |
+| Frontier ROM | SHA-256 `6dcb50464ee12331f4b2fda950cd9a14f1a2063e69590dd223d11b455d6ec100`, SHA-1 `93901de6c394226142561986ec30fff046c6df6b` |
+| DOL | 367,648 B, SHA-256 `bd64763e5364de8d71a39868e9fad61c7ccaf03bb7b4d175a8d2708ce8675c43`, built from 14555fd (release 13). M4-B1c-3b's was `77281e2c4e3a3b9d…`, the same size |
+| Versions | release 13, request/APP V23 (L163, L164: V22) |
+
+Battles start from the debug menu → Utilities → **GC V23 Lab...** (L126-L193,
+after the untouched L01-L125), with `RULE_FIXED_SEED` and battle id
+`0x4C4142nn` as the seed. The GC logs every request byte (PH9 REQ), items,
+events, states, actions and the result.
+
+### 16.2 How a battle passes
+
+Three independent checks, so that the GC and its native build being wrong in
+the same way is not a pass:
+
+1. **Expected values.** Which holder uses which item in which turn, the stat,
+   the stage reached and the timing were written down from the Expansion
+   references (sections 14 and 15) and the fixture, not from GC output. They
+   are compared with the Dolphin log, and no other item event may appear.
+2. **Request.** Length and CRC-32 equal MODE's; the decoded request equals
+   the exporter test's build of the same fixture but for the trainer class
+   and OT ids, which come from the running game.
+3. **GC Native.** The battle is replayed from its own PH9 bytes, seed and
+   commands; every event, state and result line must be equal.
+
+All 56 battles pass all three (1,280 logged lines, 0 different). Together they
+use the three items 44 times (Policy 22, Kee 10, Maranga 12) and a Sitrus
+Berry 3 times. In the first run, on the older DOL, the player never turned in
+L192; its key plan was corrected, and the final run turns Kee, Maranga and
+Policy to the front.
+
+Triple and Rotation have no Expansion reference. There check 1 is the rule of
+the Single and Double references applied to those formats, so what is shown is
+GC Native = Dolphin = that rule, not Expansion compatibility.
+
+### 16.3 The battles
+
+"foe 2" is the foe's second position. Policy, Kee, Maranga = the three items;
+each entry is one `EV_ITEM_CONSUMED`, with the stages its `EV_STAGE` lines
+reached.
+
+| Lab | Format | Case | Used in Dolphin | Request (B) |
+|---|---|---|---|---|
+| L126 | Single | x2: +2 / +2, used up; the second x2 hit does nothing more | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1021 |
+| L127 | Single | x4 | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1013 |
+| L128 | Single | neutral, resisted and immune keep it; then x2 | T4 foe 1 Policy: Atk to +2, SpA to +2 | 1045 |
+| L129 | Single | Attack at +6 already: Sp. Atk +2 only | T4 foe 1 Policy: SpA to +2 | 1029 |
+| L130 | Single | Attack at +5 (Growl): trimmed to +6, Sp. Atk +2 | T4 foe 1 Policy: Atk to +6, SpA to +2 | 1037 |
+| L131 | Single | both at +6 (Work Up): no stage, still used up | T7 foe 1 Policy: no stage | 1037 |
+| L132 | Single | Double Kick: after the first strike, once | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1021 |
+| L133 | Single | the substitute takes a x2 hit: kept; Double Kick breaks it and hits: used | T3 foe 1 Policy: Atk to +2, SpA to +2 | 1021 |
+| L134 | Single | the hit knocks the holder out: nothing | none | 1021 |
+| L135 | Single | Sturdy leaves 1 HP: used | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1013 |
+| L136 | Single | Rough Skin knocks the attacker out first: still used | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1013 |
+| L137 | Single | Iron Barbs, then the policy | T1 foe 1 Policy: Atk to +2, SpA to +2 | 1013 |
+| L138 | Single | the foe has 1 PP, then Struggles: kept | none | 1021 |
+| L139 | Single | Struggle is physical: eaten | T2 own 1 Kee: Def to +1 | 1021 |
+| L140 | Single | Struggle is physical: kept | none | 1021 |
+| L141 | Single | a special hit keeps it, a physical one: Def +1, once | T2 foe 1 Kee: Def to +1 | 1021 |
+| L142 | Single | a physical hit keeps it, a special one: Sp. Def +1, once | T2 foe 1 Maranga: SpD to +1 | 1021 |
+| L143 | Single | Double Kick into Iron Barbs: eaten after both strikes | T1 foe 1 Kee: Def to +1 | 1013 |
+| L144 | Single | Twin Beam (special): eaten after the last strike | T1 foe 1 Maranga: SpD to +1 | 1013 |
+| L145 | Single | Def at +6 (Iron Defense): kept | none | 1021 |
+| L146 | Single | Sp. Def at +6 (Amnesia): kept | none | 1021 |
+| L147 | Single | a hit on the substitute keeps it; Double Kick breaks it and hits: eaten | T3 foe 1 Kee: Def to +1 | 1037 |
+| L148 | Single | the same with Water Gun and Twin Beam | T4 foe 1 Maranga: SpD to +1 | 1029 |
+| L149 | Single | the hit knocks the holder out: nothing | none | 1013 |
+| L150 | Single | the same | none | 1013 |
+| L151 | Single | Dragon Tail: neither the holder that left nor the one that came eats; Tackle: that one does | T2 foe 1 Kee: Def to +1 | 1397 |
+| L152 | Single | Disguise is not run: the hit costs HP, the berry is eaten (Expansion: no HP, eaten) | T1 foe 1 Kee: Def to +1 | 1005 |
+| L153 | Single | the boundary: the hit knocks the holder out here, Expansion's stands and eats | none | 1005 |
+| L154 | Double | Surf into the partner (x2), a foe (x2) and a foe (neutral): per target | T1 own 2 Policy: Atk to +2, SpA to +2; T1 foe 1 Policy: Atk to +2, SpA to +2 | 1389 |
+| L155 | Double | the partner and a foe eat Maranga, a foe keeps Kee | T1 own 2 Maranga: SpD to +1; T1 foe 2 Maranga: SpD to +1 | 1389 |
+| L156 | Double | the partner and a foe eat Kee, a foe keeps Maranga | T1 foe 1 Kee: Def to +1; T1 own 2 Kee: Def to +1 | 1397 |
+| L157 | Double | battler order: foe left Sitrus, partner Maranga, foe right Sitrus | T1 own 2 Maranga: SpD to +1 | 1389 |
+| L158 | Double | Earthquake: each policy with its strike, then Kee, then the user's Life Orb | T1 own 2 Policy: Atk to +2, SpA to +2; T1 foe 2 Policy: Atk to +2, SpA to +2; T1 foe 1 Kee: Def to +1 | 1413 |
+| L159 | Triple | both allies and three foes, five items | T1 foe 1 Policy: Atk to +2, SpA to +2; T1 own 1 Maranga: SpD to +1; T1 foe 2 Maranga: SpD to +1 | 1765 |
+| L160 | Triple | out of reach (the far ally and foe): kept | T1 foe 1 Maranga: SpD to +1; T1 own 2 Maranga: SpD to +1; T1 foe 2 Maranga: SpD to +1 | 1765 |
+| L161 | Rotation | Karate Chop into whichever holder is in front; the back keeps its items | T1 foe 2 Policy: Atk to +2, SpA to +2 | 1757 |
+| L162 | Rotation | every front is knocked out: it keeps its item, and so does the next one | none | 1757 |
+| L163 | Single | V22: unsupported: every item off | items off (`00ba`) | 1013 |
+| L165 | Single | Stamina gates Kee only: accepted, Maranga eaten | T1 foe 1 Maranga: SpD to +1 | 1005 |
+| L166 | Single | Weak Armor (holder) and Sheer Force (striker) gate the berries only: accepted, used | T1 foe 1 Policy: Atk to +2, SpA to +2 | 997 |
+| L167 | Single | Orichalcum Pulse, and only the holder itself knows Weather Ball: accepted, used | T1 own 1 Policy: Atk to +2, SpA to +2 | 1061 |
+| L168 | Single | Weather Ball in a sun the GC runs (Fire x2 on Ice): accepted, used | T1 own 1 Policy: Atk to +2, SpA to +2 | 1053 |
+| L169 | Single | gate: the holder's Contrary | items off (`00ba`) | 1005 |
+| L171 | Single | gate: the holder's Trace | items off (`00ba`) | 1005 |
+| L174 | Single | gate: the holder's Protean | items off (`00ba`) | 1013 |
+| L175 | Single | gate: the foe's Pixilate (it would turn Tackle into a x2 hit) | items off (`00ba`) | 1013 |
+| L178 | Double | gate: the partner's Delta Stream; the Flying holder is hit by Rock Slide | items off (`00ba`) | 1373 |
+| L180 | Double | gate: the partner's Primordial Sea, Weather Ball in the foe's reserve | items off (`00ba`) | 1765 |
+| L181 | Single | gate: the foe's Sheer Force | items off (`00ba`) | 1005 |
+| L183 | Single | gate: the holder's Weak Armor | items off (`00ba`) | 1005 |
+| L185 | Single | gate: the holder's Water Compaction | items off (`00ba`) | 1005 |
+| L188 | Single | existing gate: the holder's Harvest | items off (`00ba`) | 1005 |
+| L190 | Rotation | gate: the foe's Receiver | items off (`00ba`) | 1725 |
+| L191 | Triple | gate: the partner's Pixilate | items off (`00ba`) | 1749 |
+| L192 | Rotation | the player turns Kee, Maranga and Policy to the front, each hit x2 by a physical move: Maranga is kept | T1 own 2 Kee: Def to +1; T3 own 2 Policy: Atk to +2, SpA to +2 | 1773 |
+| L193 | Double | the front holder is knocked out with its berry; the reserve in its place uses its own policy | T2 foe 1 Policy: Atk to +2, SpA to +2 | 1757 |
+
+Accepted battles carry `rules=02b8` (`RULE_STRICT_ITEMS`), normalised ones
+`00ba` (`RULE_IGNORE_ITEMS`). A normalised battle keeps its item ids and
+records in the request and has no stage or consumption event from an item.
+
+### 16.4 Refusals on the GBA (strict items)
+
+| Lab | Format | Gate | GBA text after "Strict items: " |
+|---|---|---|---|
+| L164 | Single, V22 | Kee Berry before V23 | not simulated: アッキのみ |
+| L170 | Single | the holder's Simple | item ability: たんじゅん |
+| L172 | Double | Imposter in the foe's reserve | item ability: かわりもの |
+| L173 | Single | the holder's Color Change | item ability: へんしょく |
+| L176 | Rotation | Refrigerate third on the foe's side | item ability: フリーズスキン |
+| L177 | Triple | Delta Stream third on the foe's side | item ability: デルタストリーム |
+| L179 | Single | Orichalcum Pulse with Weather Ball | item ability: ひひいろのこどう |
+| L182 | Double | the partner's Sheer Force | item ability: ちからずく |
+| L184 | Single | the holder's Stamina, Kee | item ability: じきゅうりょく |
+| L186 | Single | the holder's Anger Shell | item ability: いかりのこうら |
+| L187 | Single | the foe's Unnerve (older gate) | item ability: きんちょうかん |
+| L189 | Single | the holder's Disguise, Policy | item ability: ばけのかわ |
+
+Each text was read on the GBA screen, and the GC logged no line while it was
+open: nothing was sent. These are representatives. All gates of 15.4 are
+covered by the exporter tests (`gc_hit_stat_v23_export.c`,
+`gc_hit_stat_gate_reference.c`); `gc_v23_lab_export.c` builds all 68 fixtures
+through `Init` as a Dolphin run does.
+
+### 16.5 The GC screen, and the defect found there
+
+On the M4-B1c-3b DOL the message "Its held item raised a stat!" said **"Item
+#502"** and "Item #580" where the item's name belongs. Before a battle the GC
+fetches the names it may show; `build_plan` (`battle_view.c`) asked for the
+name of an item with an HP, cure or endure record, and M4-B1c-3b had not added
+`BITEM_STAGE`. The events, the item ids and the battle were right, which is
+why no log comparison and no native test could see it.
+
+The choice is now `animation_shows_item` (`presentation/animation.c`), next to
+the messages it serves, and `presentation_test` checks it for every record
+kind. On the fixed DOL: L126 names じゃくてんほけん for ATK +2
+and SP. ATK +2, L143 アッキのみ (DEF +1) after both strikes and Iron Barbs, L157
+タラプのみ (SP. DEF +1) between the two Sitrus Berries, each at its holder. L131
+(+6 / +6) goes from "It's super effective!" to the next move with no item
+message, as accepted.
+
+Not changed: the plan holds 72 names and pictures. Four Pokemon a side with
+everything need 64. Five or six a side, each with four different moves, a
+shown ability and a shown item, could pass 72, and the last ones would show
+as "Move #" or "Item #". That limit is older than V23.
+
+The 12 refusals were run on the older DOL; they stop on the GBA and the GC
+receives nothing, so the DOL takes no part.
+
+Link figures (Dolphin, not hardware):
+
+| 56 V23 battles | |
+|---|---|
+| CRC errors (GC / GBA), link lost, queue overflows | 0 / 0, 0, 0 |
+| Timeouts | 2, both recovered by the first retry (L135 `ASSET_INFO`, 503 ms; L169 `ASSET_CHUNK`, 504 ms) |
+| NACKs / retries | 39 / 41 (the known stale-frame recovery, `stale_drops` 36) |
+| Longest SI transfer | 413 us |
+| Request | 997-1,773 B (697-1,237 B on the wire), maximum 3,165 B |
+| Peaks in a turn | 25 events, core 195 us, presentation 313 us |
+
+The run on the older DOL had 3 timeouts, all recovered: `ASSET_INFO` (L191),
+`ASSET_CHUNK` (L151) and `HELLO` (L159, before the session). So the known
+timeout is not only `ASSET_INFO`: logs since M4-B1a show the same single lost
+reply, after the same wait, for `HELLO`, `APP` and `ASSET_CHUNK` too. These
+five all came before the battle's first turn, and the first retry answered
+each one. (Among the older `APP` ones, one came after a battle had ended.)
+
+### 16.6 The Disguise / Ice Face boundary
+
+Section 15.5 left both abilities ungated beside a berry because the use
+agrees. That holds only while the holder survives in both engines:
+
+| | Expansion | GC (abilities not run) |
+|---|---|---|
+| the hit would leave the holder standing (L152) | no HP lost, berry eaten | HP lost, berry eaten |
+| the hit would knock it out (L153) | stands, berry eaten | faints, berry kept |
+
+The GC side is `test_v23_edges` and L152 / L153, the Expansion side
+`gc_hit_stat_block_reference.c` (2 tests, 8 cases: at 1 HP a Disguise holder
+keeps 1 HP and eats either berry, an Ice Face holder the Kee Berry; a special
+hit on Ice Face, or the second of two strikes on a Disguise, knocks it out and
+the berry stays). The difference starts at the blocked hit:
+the same battle without the berry also ends with a fainted holder in one
+engine and a standing one in the other. Given the holder's state, the berry
+does the right thing in both, so this is the missing ability, not a V23 item
+defect. No gate was added: it would turn every item off and still leave the
+HP and the faint wrong. **Not guaranteed**: HP, faints, and so the use of any
+item after a hit that a Disguise or Ice Face would block. No Battle Frontier
+set pairs either ability with one of the berries. The policy stays gated
+(15.4), since there the use itself differs while the holder stands (L189).
+Opportunist is unchanged: only the foe's copied stages are missing.
+
+### 16.7 The mutant left over from M4-B1c-3b
+
+The one of 44 that no test found let the berry step include the attacker. In
+every request the exporter can build, a damaging move never targets its own
+user, so the attacker has no "was hit" fact and the mutant behaves the same.
+A hand-made request whose damaging move targets its user does reach it: the
+reference skips the attacker, and so must the GC. `test_v23_edges` runs that
+request for both berries. With it 44 of 44 mutants are found.
+
+### 16.8 Regression
+
+| Check | Result |
+|---|---|
+| V20 / V21 Labs (20) and V22 Labs (22) in Dolphin, final DOL | battle lines (items, events, states, actions, results) identical to M4-B1c-2c's, 42 of 42; CRC errors 0, link lost 0, timeouts 3 (recovered), NACKs / retries 39 / 42. The strict refusals of L82-L125 were not run again in Dolphin; `GC V22 Lab export` covers V22's |
+| GC Native | -O2 and ASan/UBSan `battle_test` pass with the same output, the presentation test (both builds); V20 14 cases, Shell Bell 17, Rocky Helmet 20, hit stat items 37 with 30 refusals: 0 failed; `battle_test` differs from M4-B1c-3b only by the new "v23 edges" line |
+| Fixed-seed traces | V12-V23 byte for byte those of M4-B1c-3b; V11 see below |
+| Frontier `make check -j8` | 7,156 tests: PASS 4,240 (+3, the new tests), FAILED 2,455, KNOWN_FAILING 19, TO_DO 419, EXPECT_FAILING 9, ASSUMPTION_FAIL 14; compared test by test with M4-B1c-3b, none changed status |
+
+**Finding: the old "V11 trace" compared no battle.** `battle_trace.c` draws
+abilities a V11 request cannot carry, so for V11 it stopped at its first
+request ("codec failed", 27 bytes) and earlier milestones compared that line
+with itself. The tool now keeps only what a V11 request can hold. It runs
+1,200 V11 battles (18,317 damage events); their traces are byte for byte the
+same on this core, on M4-B1c-3b's and on M4-B1c-3a's. V12-V22 were real
+comparisons, and the tool's change leaves their output as it was. The corpus
+holds no items in any version; items are covered by `battle_test` and the
+`tools/*.sh` suites.
+
+### 16.9 Sizes
+
+| Item | M4-B1c-3b | M4-B1c-3c |
+|---|---|---|
+| Frontier ROM text / data / bss | 25,744,198 / 644,724 / 260,580 | 25,759,243 (+15,045: fixtures and debug entries) / 644,724 / 260,580 |
+| ROM used (of 32 MiB) | 26,388,928 B | 26,403,968 B (+15,040) |
+| EWRAM / IWRAM | 232,052 / 28,532 B | unchanged |
+| DOL file | 367,648 B | 367,648 B |
+| DOL text / data / bss | 294,678 / 72,668 / 3,002,624 | 294,718 (+40) / 72,664 (-4) / 3,002,624 (unchanged) |
+| Request maximum | 3,165 B | unchanged; largest on the wire 1,773 B |
+
+### 16.10 Known differences and what is not verified
+
+- The policy used up at +6 / +6 has no message (accepted by the owner).
+- Disguise, Ice Face and Opportunist: 16.6.
+- A holder's faint is announced at the hit (ABL-G04, unchanged).
+- Triple and Rotation: no Expansion reference (16.2).
+- A partner's single-target move cannot be aimed at an ally in the GC.
+- The gates in Dolphin are representatives, not the full list (16.4).
+- Real hardware: not run. Every link and time figure here is Dolphin's.

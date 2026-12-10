@@ -416,3 +416,18 @@
   Rotation have no Expansion reference.
 - Only the test hooks build APP V23 requests. Not run in Dolphin, over JoyBus
   or on hardware (B1c-3c).
+
+## M4-B1c-3c (release 13 kept, Dolphin / JoyBus)
+
+- Fixed: the GC screen named Weakness Policy, Kee Berry and Maranga Berry
+  only by number (M4-B1c-3b; [Weakness Policy](weakness-policy.md) 16.5).
+- Disguise and Ice Face beside a hit stat berry: when the hit they would block
+  knocks the holder out, the GC keeps the berry and Expansion's holder stands
+  and eats it. Not gated (16.6).
+- The GC fetches at most 72 names and pictures before a battle. Five or six
+  Pokemon a side, each with four different moves, a shown ability and a shown
+  item, could need more; the last would show as "Move #" or "Item #". Older
+  than V23, not seen in any run.
+- `battle_trace` with version 11 compared no battle before this milestone
+  (16.8). It does now, and V11 is unchanged. The corpus holds no items.
+- Not run on hardware. Triple and Rotation have no Expansion reference.
