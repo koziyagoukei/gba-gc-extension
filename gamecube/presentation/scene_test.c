@@ -1,0 +1,345 @@
+// Move-name display check for the battle scene (M4-B1d-0e).
+//
+// The scene draws through render.h and the asset labels; this test replaces
+// both with recorders (no GX), plays battle_trace's corpus through the real
+// core, the real animation and the real scene.c, draws every frame, and reads
+// back what the message panel showed. For each EV_MOVE_USED the animation
+// presents (user and target on screen, as animation.c filters them), the
+// panel must show one "Move used" message whose second column is that
+// move's label (or "Struggle"), next to the name of a Pokemon that knows the
+// move; no other message may show a move label, and every turn must finish.
+//
+//   tools/scene-test.sh [BASE]   (BASE: build scene.c from that commit, to show the failure)
+//
+// The core and the animation are only read: the test checks what is drawn,
+// never the battle (the corpora's battles are battle_trace's, unchanged).
+
+#define BATTLE_TRACE_NO_MAIN
+#include "../battle/battle_trace.c"
+
+#include "animation.h"
+#include "assets.h"
+#include "scene.h"
+#include "../companion/render.h"
+
+#include <stdarg.h>
+
+// ------------------------------------------------------------ recorders
+typedef struct {
+    float x, y;
+    const GXTexObj *texture;  // NULL: text
+    char text[96];
+} Draw;
+static Draw draws[1024];
+static unsigned draw_count;
+
+static void note_draw(float x, float y, const GXTexObj *texture, const char *text) {
+    if (draw_count >= sizeof draws / sizeof *draws) return;
+    Draw *d = &draws[draw_count++];
+    d->x = x;
+    d->y = y;
+    d->texture = texture;
+    d->text[0] = 0;
+    if (text) snprintf(d->text, sizeof d->text, "%s", text);
+}
+
+void render_rect(float x, float y, float w, float h, uint32_t rgba) { (void)x, (void)y, (void)w, (void)h, (void)rgba; }
+void render_text(float x, float y, float scale, uint32_t rgba, const char *fmt, ...) {
+    (void)scale, (void)rgba;
+    char text[96];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(text, sizeof text, fmt, ap);
+    va_end(ap);
+    note_draw(x, y, NULL, text);
+}
+void render_texture(GXTexObj *texture, float x, float y, float w, float h, uint32_t rgba) {
+    (void)w, (void)h, (void)rgba;
+    note_draw(x, y, texture, NULL);
+}
+void render_texture_part(GXTexObj *texture, unsigned tw, unsigned th, unsigned u, unsigned v, unsigned uw,
+                         unsigned vh, float x, float y, float w, float h, uint32_t rgba) {
+    (void)texture, (void)tw, (void)th, (void)u, (void)v, (void)uw, (void)vh, (void)x, (void)y, (void)w, (void)h,
+        (void)rgba;
+}
+void render_scissor(float x, float y, float w, float h) { (void)x, (void)y, (void)w, (void)h; }
+void render_scissor_reset(void) {}
+GXTexObj *ui_art(UiArt art) { (void)art; return NULL; }
+void ui_panel(float x, float y, float w, float h, uint32_t border, uint32_t fill) {
+    (void)x, (void)y, (void)w, (void)h, (void)border, (void)fill;
+}
+
+// Labels: one fake cache entry per id (moves, abilities, items) or per record (names).
+#define LABEL_IDS 2048
+static CacheEntry move_labels[LABEL_IDS], ability_labels[LABEL_IDS], item_labels[LABEL_IDS];
+static CacheEntry name_labels[64];
+static const PokemonRecord *name_records[64];
+static unsigned name_count;
+static bool drop_odd_move_labels;  // a label the cache does not hold: "Move #id"
+
+static CacheEntry *label(CacheEntry *table, unsigned id) {
+    if (id >= LABEL_IDS) return NULL;
+    table[id].width = 96;
+    table[id].height = 16;
+    return &table[id];
+}
+CacheEntry *battle_move_label(uint32_t build, uint16_t move) {
+    (void)build;
+    if (drop_odd_move_labels && (move & 1)) return NULL;
+    return label(move_labels, move);
+}
+CacheEntry *battle_ability_label(uint32_t build, uint16_t ability) { (void)build; return label(ability_labels, ability); }
+CacheEntry *battle_item_label(uint32_t build, uint16_t item) { (void)build; return label(item_labels, item); }
+CacheEntry *battle_sprite(uint32_t build, const PokemonRecord *mon, Position pos) {
+    (void)build, (void)mon, (void)pos;
+    return NULL;
+}
+CacheEntry *battle_label(uint32_t build, const PokemonRecord *mon) {
+    (void)build;
+    for (unsigned i = 0; i < name_count; ++i)
+        if (name_records[i] == mon) return &name_labels[i];
+    if (name_count >= 64) return NULL;
+    name_records[name_count] = mon;
+    name_labels[name_count].width = 96;
+    name_labels[name_count].height = 16;
+    return &name_labels[name_count++];
+}
+
+static int move_of(const GXTexObj *t) {
+    if (!t) return -1;
+    for (unsigned i = 0; i < LABEL_IDS; ++i)
+        if (t == &move_labels[i].texture) return (int)i;
+    return -1;
+}
+static const PokemonRecord *name_of(const GXTexObj *t) {
+    for (unsigned i = 0; i < name_count; ++i)
+        if (t == &name_labels[i].texture) return name_records[i];
+    return NULL;
+}
+
+// ------------------------------------------------------------ the panel
+typedef struct {
+    char header[96];
+    const PokemonRecord *name;  // label in the name column
+    int move;                   // move label in the second column (-1: none)
+    char detail[96];            // text in the second column
+} Panel;
+
+static Panel read_panel(const BattleLayout *layout) {
+    Panel p = {.move = -1};
+    const float x = layout->message.x + 14, y = layout->message.y + 8;
+    for (unsigned i = 0; i < draw_count; ++i) {
+        const Draw *d = &draws[i];
+        if (d->x == x && d->y == y && !d->texture) snprintf(p.header, sizeof p.header, "%s", d->text);
+        if (d->x == x && d->y == y + 27 && d->texture) p.name = name_of(d->texture);
+        if (d->x == x + 210 && d->y == y + 27 && d->texture && move_of(d->texture) >= 0) p.move = move_of(d->texture);
+        if (d->x == x + 210 && d->y == y + 28 && !d->texture) snprintf(p.detail, sizeof p.detail, "%s", d->text);
+    }
+    return p;
+}
+
+static bool same_panel(const Panel *a, const Panel *b) {
+    return !strcmp(a->header, b->header) && a->name == b->name && a->move == b->move && !strcmp(a->detail, b->detail);
+}
+
+// ------------------------------------------------------------ counters
+static unsigned failures, shown, expected_total, turns, frames_max;
+static unsigned long frames_total;
+static unsigned c_miss, c_immune, c_multi, c_spread, c_struggle, c_fail, c_status, c_no_move, c_repeat, c_unlabelled;
+static unsigned c_named[3];  // Hidden Power, Return, Frustration ids shown
+static unsigned per_format[5];
+
+#define FAIL(...) do { if (failures++ < 20) { printf("FAIL f=%u s=%u: ", format, seed); printf(__VA_ARGS__); puts(""); } } while (0)
+
+static bool knows(const PokemonRecord *r, unsigned move) {
+    for (unsigned m = 0; m < 4; ++m)
+        if (r->moves[m] == move) return true;
+    return false;
+}
+
+// SCENE_DEBUG=FORMAT:SEED prints that battle's events and panels.
+static bool debug(unsigned format, unsigned seed) {
+    const char *d = getenv("SCENE_DEBUG");
+    unsigned f, s;
+    return d && sscanf(d, "%u:%u", &f, &s) == 2 && f == format && s == seed;
+}
+
+// Plays one log through the scene, frame by frame, and checks the panel.
+static void check_log(const BattleLayout *layout, const EventLog *log, unsigned format, unsigned seed,
+                      Position *last_user, uint16_t *last_move) {
+    // What the panel must show: animation.c's own filter for EV_MOVE_USED.
+    uint16_t expect[BC_MAX_EVENTS];
+    unsigned n = 0;
+    for (unsigned i = 0; i < log->count && i < BC_MAX_EVENTS; ++i) {
+        const BattleEvent *e = &log->events[i];
+        if (e->kind != EV_MOVE_USED) {
+            if (e->kind == EV_FLINCH || e->kind == EV_RECHARGE || e->kind == EV_STATUS_BLOCK) ++c_no_move;
+            continue;
+        }
+        if (!battle_layout_anchor(layout, e->target) || !battle_layout_anchor(layout, e->user)) continue;
+        expect[n++] = e->move_id;
+        // what follows this use, up to the next one
+        unsigned damage = 0;
+        bool miss = false, immune = false, multi = false, fail = false, stage = false;
+        for (unsigned j = i + 1; j < log->count && log->events[j].kind != EV_MOVE_USED; ++j) {
+            const BattleEvent *f = &log->events[j];
+            damage += f->kind == EV_DAMAGE;
+            miss |= f->kind == EV_MISS;
+            immune |= f->kind == EV_NO_EFFECT;
+            multi |= f->kind == EV_MULTI_HIT;
+            fail |= f->kind == EV_FAIL;
+            stage |= (f->kind == EV_STAGE || f->kind == EV_STATUS) && !damage;
+        }
+        c_miss += miss, c_immune += immune, c_multi += multi, c_fail += fail, c_status += stage && !damage;
+        c_spread += damage > 1 && !multi;
+        c_struggle += e->move_id == BATTLE_MOVE_STRUGGLE;
+        const unsigned slot = e->user.side * BC_MAX_ACTIVE + e->user.slot;
+        if (slot < 2 * BC_MAX_ACTIVE) {
+            c_repeat += last_move[slot] == e->move_id && last_user[slot].side == e->user.side;
+            last_move[slot] = e->move_id;
+            last_user[slot] = e->user;
+        }
+        if (e->move_id == 237) ++c_named[0];
+        if (e->move_id == 216) ++c_named[1];
+        if (e->move_id == 218) ++c_named[2];
+    }
+    expected_total += n;
+    ++turns;
+    ++per_format[format];
+
+    if (debug(format, seed))
+        for (unsigned i = 0; i < log->count; ++i)
+            printf(" ev %u kind=%u user=%u.%u target=%u.%u move=%u\n", i, log->events[i].kind, log->events[i].user.side,
+                   log->events[i].user.slot, log->events[i].target.side, log->events[i].target.slot, log->events[i].move_id);
+    battle_scene_play(log);
+    Panel prev = {.move = -1};
+    bool first = true;
+    unsigned seen = 0, frame = 0;
+    for (;; ++frame) {
+        if (frame > 20000) { FAIL("the animation does not finish"); return; }
+        const bool done = battle_scene_tick();
+        draw_count = 0;
+        battle_scene_draw();
+        const Panel p = read_panel(layout);
+        if (first || !same_panel(&p, &prev)) {
+            first = false;
+            prev = p;
+            if (debug(format, seed))
+                printf("  frame %u: '%s' name=%p move=%d detail='%s'\n", frame, p.header, (const void *)p.name, p.move, p.detail);
+            const bool move_message = !strcmp(p.header, "Move used");
+            if (!move_message) {
+                if (p.move >= 0) FAIL("move label %d under \"%s\"", p.move, p.header);
+            } else if (seen >= n) {
+                FAIL("a move message beyond the %u uses in the log", n);
+            } else {
+                const uint16_t want = expect[seen++];
+                if (want == BATTLE_MOVE_STRUGGLE) {
+                    if (strcmp(p.detail, "Struggle") || p.move >= 0) FAIL("Struggle shown as '%s' / %d", p.detail, p.move);
+                } else if (drop_odd_move_labels && (want & 1)) {
+                    char text[32];
+                    snprintf(text, sizeof text, "Move #%u", want);
+                    if (strcmp(p.detail, text)) FAIL("unlabelled move %u shown as '%s'", want, p.detail);
+                    else ++c_unlabelled;
+                } else if (p.move != want) {
+                    FAIL("move %u shown as label %d", want, p.move);
+                } else if (!p.name || !knows(p.name, want)) {
+                    FAIL("move %u next to a Pokemon that does not know it", want);
+                }
+                if (p.move == want || (want == BATTLE_MOVE_STRUGGLE && !strcmp(p.detail, "Struggle"))) ++shown;
+            }
+        }
+        if (done) break;
+    }
+    if (frame > frames_max) frames_max = frame;
+    frames_total += frame;
+    if (seen != n) FAIL("%u move messages for %u uses", seen, n);
+}
+
+enum { PLAIN, NAMED_MOVES, LOW_PP };
+static void play(uint8_t version, unsigned seeds, int mode) {
+    static BattleRequest built, decoded;
+    static uint8_t bytes[8192];
+    static Battle b;
+    static EventLog log;
+    for (uint8_t format = BATTLE_FORMAT_SINGLE; format <= BATTLE_FORMAT_ROTATION; ++format)
+        for (uint32_t seed = 1; seed <= seeds; ++seed) {
+            build(&built, format, seed, version);
+            if (mode == LOW_PP)  // every move of the player's runs out: Struggle
+                for (unsigned i = 0; i < built.player_count; ++i)
+                    for (unsigned m = 0; m < 4; ++m)
+                        if (built.player[i].record.pp[m] > 1) built.player[i].record.pp[m] = 1;
+            if (mode == NAMED_MOVES)  // E1's move ids (the exporter fixes their data; the GC shows the id's name)
+                for (unsigned i = 0; i < built.player_count; ++i) {
+                    built.player[i].record.moves[0] = 237;
+                    built.player[i].record.moves[1] = 216;
+                    built.opponent[i].record.moves[0] = 218;
+                }
+            const uint32_t n = battle_request_encode(&built, bytes, sizeof bytes);
+            if (!n || !battle_request_decode(bytes, n, &decoded)) { printf("codec failed f=%u s=%u\n", format, seed); ++failures; continue; }
+            if (battle_init(&b, &decoded, seed) != BI_OK) continue;
+            name_count = 0;
+            const BattleLayout *layout = battle_layout_find(decoded.format);
+            battle_scene_reset();
+            if (!battle_scene_begin(0x1234, &b)) { ++failures; continue; }
+            for (unsigned f = 0; f < 2000 && !battle_scene_tick(); ++f) {}
+            Position last_user[2 * BC_MAX_ACTIVE] = {0};
+            uint16_t last_move[2 * BC_MAX_ACTIVE] = {0};
+            log.count = 0;
+            battle_begin(&b, &log);
+            check_log(layout, &log, format, seed, last_user, last_move);
+            for (unsigned t = 0; t < 60 && b.outcome == OUTCOME_NONE; ++t) {
+                Position pending;
+                while (battle_pending_replacement(&b, &pending)) {
+                    const uint8_t mask = battle_replacement_mask(&b, pending);
+                    uint8_t pick = 0;
+                    while (!(mask & (1u << pick))) ++pick;
+                    log.count = 0;
+                    battle_replace(&b, pending, pick, &log);
+                    check_log(layout, &log, format, seed, last_user, last_move);
+                }
+                if (b.outcome != OUTCOME_NONE) break;
+                Action actions[BC_MAX_ACTIONS];
+                unsigned count = 0;
+                for (uint8_t side = 0; side < 2; ++side) {
+                    Position actors[BC_MAX_ACTIVE];
+                    const unsigned k = battle_collect_actors(&b, side, actors);
+                    for (unsigned i = 0; i < k; ++i) battle_choose_at(&b, actors[i], &actions[count++]);
+                }
+                battle_scene_choose(t + 1, actions[0].user);
+                draw_count = 0;
+                battle_scene_draw();
+                const Panel choose = read_panel(layout);
+                if (choose.move >= 0) FAIL("move label left on the choice screen");
+                log.count = 0;
+                battle_run_turn(&b, actions, count, &log);
+                check_log(layout, &log, format, seed, last_user, last_move);
+            }
+        }
+}
+
+int main(void) {
+    play(BATTLE_REQUEST_VERSION_ABILITY_HOOKS, 60, PLAIN);   // V12 corpus (statuses, multi-hit, spread)
+    play(23, 60, PLAIN);                                     // V23 (weather)
+    feature = F_HIT_STAT;
+    play(23, 30, PLAIN);                                     // V23 hit stat items
+    feature = F_NONE;
+    play(23, 20, NAMED_MOVES);                               // Hidden Power / Return / Frustration ids
+    play(23, 10, LOW_PP);                                    // Struggle
+    drop_odd_move_labels = true;
+    play(23, 10, PLAIN);                                     // a label the cache does not hold
+    drop_odd_move_labels = false;
+    printf("scene move names: %u turns (single %u, double %u, triple %u, rotation %u), %u uses shown of %u, "
+           "longest turn %u frames, %lu frames in all\n", turns, per_format[1], per_format[2], per_format[3],
+           per_format[4], shown, expected_total, frames_max, frames_total);
+    printf("  after a use: miss %u, no effect %u, multi-hit %u, spread %u, failed %u, status/stage only %u; "
+           "Struggle %u; flinch/recharge/blocked %u; same move again %u; unlabelled %u; HP %u, Return %u, "
+           "Frustration %u\n", c_miss, c_immune, c_multi, c_spread, c_fail, c_status, c_struggle, c_no_move, c_repeat,
+           c_unlabelled, c_named[0], c_named[1], c_named[2]);
+    const bool covered = c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
+                         c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
+                         per_format[2] && per_format[3] && per_format[4] && expected_total;
+    if (!covered) { puts("FAIL: a case the test must cover never happened"); ++failures; }
+    if (failures) { printf("scene-test: FAIL (%u)\n", failures); return 1; }
+    puts("scene-test OK");
+    return 0;
+}

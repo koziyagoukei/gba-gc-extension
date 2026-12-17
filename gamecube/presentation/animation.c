@@ -101,8 +101,12 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
             message(a, (SceneMessage){.kind = MSG_NO_MOVES}, 30);
             break;
         case EV_SHIFT:
+            // The message first, in the same tick as the swap: shown after it, the
+            // previous message (a move's name) stood one frame beside the Pokemon
+            // that had just moved into its user's slot (M4-B1d-0e).
+            message(a, (SceneMessage){.kind = MSG_SHIFT, .subject = e->target}, 0);
             add(a, (AnimationStep){.kind = ANIM_SHIFT, .source = e->user, .target = e->target});
-            message(a, (SceneMessage){.kind = MSG_SHIFT, .subject = e->target}, 22);
+            wait(a, 22);
             break;
         case EV_ROTATE:
             add(a, (AnimationStep){.kind = ANIM_ROTATE, .target = e->target, .rotation = e->rotation});

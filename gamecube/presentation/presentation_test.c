@@ -74,6 +74,24 @@ int main(void) {
     finish(&anim, triple);
     assert(anim.actor[0][BPOS_CENTER].battler == 0 && anim.actor[0][BPOS_CENTER].hp == 30);
     assert(anim.actor[1][BPOS_CENTER].battler == 2 && anim.actor[1][BPOS_CENTER].hp == 32);
+    // M4-B1d-0e: a shift after a move: the frame that swaps the slots already shows the shift's
+    // message, never the move's (whose name would stand beside the Pokemon moved into the slot).
+    const EventLog move_then_shift = {{
+        {.kind = EV_MOVE_USED, .user = {1, BPOS_LEFT}, .target = {0, BPOS_LEFT}, .move_id = 33},
+        {.kind = EV_SHIFT, .user = {0, BPOS_CENTER}, .target = {0, BPOS_LEFT}},
+    }, 2};
+    animation_play(&anim, triple, &move_then_shift);
+    bool swapped = false, used = false;
+    for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) {
+        used |= anim.message.kind == MSG_MOVE && anim.message.move == 33;
+        if (!swapped && anim.actor[0][BPOS_LEFT].battler == 0) {
+            swapped = true;
+            assert(anim.message.kind == MSG_SHIFT);
+        }
+    }
+    assert(used && swapped);
+    animation_play(&anim, triple, &(EventLog){{move_then_shift.events[1]}, 1});  // back as before
+    finish(&anim, triple);
     const EventLog entrant = {{
         {.kind = EV_WITHDRAW, .target = {0, BPOS_LEFT}, .battler = 1},
         {.kind = EV_SEND_OUT, .target = {0, BPOS_LEFT}, .battler = 3, .amount = 90, .hp_after = 65},

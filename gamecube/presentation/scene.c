@@ -306,10 +306,8 @@ static void draw_message(const BattleLayout *layout) {
             if (ability) draw_label(ability, x + 210, y + 27, 220, 23);
             else render_text(x + 210, y + 28, 1, UI_MUTED, "Ability #%u", msg->ability);
         }
-    } else if (msg->kind == MSG_WEATHER_DAMAGE || msg->kind == MSG_TERRAIN_HEAL || msg->kind == MSG_TERRAIN_BLOCK) {
-        const Battler *b = battler_at(msg->subject);
-        CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
-        if (name) draw_label(name, x, y + 27, 190, 23);
+        // The move's name next to its user (M4-B1d-0e: M4-W had left this block in the
+        // weather-damage branch, which a move message never reaches).
         if (msg->kind == MSG_MOVE) {
             CacheEntry *move = battle_move_label(scene.build, msg->move);
             if (msg->move == BATTLE_MOVE_STRUGGLE)
@@ -317,6 +315,10 @@ static void draw_message(const BattleLayout *layout) {
             else if (move) draw_label(move, x + 210, y + 27, 220, 23);
             else render_text(x + 210, y + 28, 1, UI_MUTED, "Move #%u", msg->move);
         }
+    } else if (msg->kind == MSG_WEATHER_DAMAGE || msg->kind == MSG_TERRAIN_HEAL || msg->kind == MSG_TERRAIN_BLOCK) {
+        const Battler *b = battler_at(msg->subject);
+        CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
+        if (name) draw_label(name, x, y + 27, 190, 23);
     } else if (msg->kind == MSG_ITEM_HEAL || msg->kind == MSG_ITEM_DAMAGE || msg->kind == MSG_ITEM_CURE ||
                msg->kind == MSG_ITEM_ENDURE || msg->kind == MSG_ITEM_CONTACT_DAMAGE || msg->kind == MSG_ITEM_STAGE) {
         const Battler *b = battler_at(msg->subject);
