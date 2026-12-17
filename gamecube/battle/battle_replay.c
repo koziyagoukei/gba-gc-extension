@@ -15,7 +15,7 @@
 //      gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c
 //      gamecube/battle/battle_replay.c
 //      -o build/battle-replay
-//   build/battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR]
+//   build/battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-entries]
 //                       [-print | -without | -without-items | -version N]
 // A log may hold several fixed-seed battles (each starts at "PH9 REQ 0000").
 // With one battle the tool replays it; with more it refuses unless -all
@@ -33,6 +33,9 @@
 // final factor) and prints the damage events: the same hits without it.
 // -version N relabels the request (V13 <-> V14 share the layout, so a V14
 // run replays with the V13 arithmetic) and prints its damage events too.
+// -entries (M4-B1d-0d) prints the decoded request first (REQUEST, ENTRY and
+// MOVE lines: each entry's ability block and converted moves) for
+// tools/dolphin_verify.py; it changes nothing else.
 
 #include "battle_core.h"
 
@@ -45,7 +48,7 @@
 #define MAX_LINES 20000
 static char *expected[MAX_LINES];
 static unsigned expected_count, compared, mismatches;
-static bool print_all, without, without_items;
+static bool print_all, without, without_items, print_entries;
 static int relabel = -1;
 
 typedef struct { unsigned turn, actor, kind, slot, target, rotation; } Command;
@@ -299,6 +302,26 @@ static int replay(const LogBattle *lb, unsigned index) {
             if (it->cls == BICLASS_RECORDS && !kept) it->cls = BICLASS_NONE;
         }
 #endif
+    if (print_entries) {  // -entries (M4-B1d-0d): the request's entries as decoded, before the battle
+        printf("REQUEST v=%u format=%u rules=%04x players=%u opponents=%u\n", r.version, r.format, (unsigned)r.rules,
+               r.player_count, r.opponent_count);
+        for (unsigned side = 0; side < 2; ++side)
+            for (unsigned i = 0; i < (side ? r.opponent_count : r.player_count); ++i) {
+                const BattleEntry *e = side ? &r.opponent[i] : &r.player[i];
+                const BattleAbility *a = &e->mon.ability;
+                printf("ENTRY side=%u i=%u species=%u ability=%u cls=%u hooks=%u kind=%u arg0=%u arg1=%d arg2=%u "
+                       "friendship=%u stats=%u,%u,%u,%u,%u,%u\n", side, i, e->record.species, a->source, a->cls, a->count,
+                       a->count ? a->hooks[0].kind : 0, a->count ? a->hooks[0].arg0 : 0, a->count ? a->hooks[0].arg1 : 0,
+                       a->count ? a->hooks[0].arg2 : 0, e->record.friendship, e->record.max_hp, e->record.attack,
+                       e->record.defense, e->record.sp_attack, e->record.sp_defense, e->record.speed);
+                for (unsigned m = 0; m < 4; ++m)
+                    if (e->record.moves[m])
+                        printf("MOVE side=%u i=%u slot=%u move=%u type=%u power=%u cat=%u u=%u flags=%u effects=%u\n",
+                               side, i, m, e->record.moves[m], e->mon.moves[m].type, e->mon.moves[m].power,
+                               e->mon.moves[m].category, e->mon.moves[m].unsupported, e->mon.moves[m].move_flags,
+                               e->mon.moves[m].effect_count);
+            }
+    }
     if (relabel >= 0) {
         r.version = (uint8_t)relabel;
         without = true;
@@ -380,7 +403,7 @@ static int replay(const LogBattle *lb, unsigned index) {
 int main(int argc, char **argv) {
     int which = 0;  // 0: the only battle; -1: all; K: the K-th
     if (argc < 2 || !parse(argv[1])) {
-        fprintf(stderr, "usage: battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-print | -without | "
+        fprintf(stderr, "usage: battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-entries] [-print | -without | "
                         "-without-items | -version N]\n");
         return 2;
     }
@@ -394,6 +417,7 @@ int main(int argc, char **argv) {
                 return 2;
             }
         } else if (strcmp(argv[i], "-print") == 0) print_all = true;
+        else if (strcmp(argv[i], "-entries") == 0) print_entries = true;
         else if (strcmp(argv[i], "-without") == 0) without = true;
         else if (strcmp(argv[i], "-without-items") == 0) without = without_items = true;
         else if (strcmp(argv[i], "-version") == 0 && i + 1 < argc) {

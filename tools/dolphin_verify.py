@@ -15,7 +15,16 @@ next battle), and then:
      EV_STAGE lines that item made, by turn, side, position and stat) equal
      the written ones, and no other event of those items appears;
   4. GC Native: battle-replay replays the battle on its own and must pass
-     (every line compared, none different; a refused start fails).
+     (every line compared, none different; a refused start fails unless the
+     Lab expects that refusal: "expect_refusal", a BI_* name);
+  5. E1 (M4-B1d-0d, optional keys of a Lab): the decoded request's entries
+     ("entries": ability block and converted moves, from battle-replay
+     -entries), the first hit or every hit of a move ("hits": damage within
+     the Expansion reference's 16 rolls, effectiveness), a hit with no effect
+     ("no_effect"), an ability's damage ("ability_damage"), the stage events
+     of the checked abilities ("ability_stages", exact and in order; no other
+     one may appear) and the entries announced as not simulated at the start
+     ("unsupported_at_start").
 
 With --expected absent only 1 and 4 run (and --battles N, if given, must
 equal the battles found): the self-tests' synthetic logs use that.
@@ -124,7 +133,10 @@ def split(path):
                 u, t = f['pos'].split(':')
                 cur.events.append({'turn': int(f['turn']), 'kind': int(f['kind']), 'user': int(f['user']),
                                    'target': int(f['target']), 'uslot': int(u), 'tslot': int(t),
-                                   'stat': int(f['stat']), 'stage': int(f['stage']), 'item': int(f['ability'])})
+                                   'stat': int(f['stat']), 'stage': int(f['stage']), 'item': int(f['ability']),
+                                   'move': int(f.get('move', 0)), 'amount': int(f.get('amount', 0)),
+                                   'hp_after': int(f.get('hp_after', 0)), 'eff': int(f.get('eff', 0)),
+                                   'battler': int(f.get('battler', 0))})
         if cur is not None:
             cur.raw.append(raw if raw.endswith('\n') else raw + '\n')
     return battles, stray
@@ -173,19 +185,139 @@ def item_uses(b, kinds, items):
     return uses, stray
 
 
-def replay(b, tool, expect_refusal=None):
+def replay(b, tool, expect_refusal=None, entries=False):
     """battle-replay on this battle alone (its own lines in a file of their own)."""
     with tempfile.NamedTemporaryFile('w', suffix='.log', delete=False) as f:
         f.writelines(b.raw)
         name = f.name
     try:
         cmd = [tool, name] + (['-expect-refusal', str(expect_refusal)] if expect_refusal is not None else [])
+        cmd += ['-entries'] if entries else []
         p = subprocess.run(cmd, capture_output=True, text=True)
     finally:
         os.unlink(name)
     m = re.search(r'compared (\d+) lines \((\d+) logged\): (\d+) mismatches', p.stdout)
     compared = int(m.group(1)) if m else 0
+    if expect_refusal is not None and p.returncode == 0 and 'expected refusal' in p.stdout:
+        compared = -1  # a held refusal: nothing to compare, and nothing may be
     return p.returncode, compared, p.stdout
+
+
+def decoded_entries(out):
+    """{(side, i): {'ability': [source, cls, hooks, kind, arg0, arg1], 'moves': {slot: [move, type, power, cat, u]},
+    'friendship': f, 'stats': [...]}} from battle-replay -entries."""
+    entries = {}
+    for line in out.splitlines():
+        if line.startswith('ENTRY '):
+            f = fields(line)
+            entries[(int(f['side']), int(f['i']))] = {
+                'ability': [int(f[k]) for k in ('ability', 'cls', 'hooks', 'kind', 'arg0', 'arg1')],
+                'moves': {}, 'friendship': int(f['friendship']), 'stats': [int(x) for x in f['stats'].split(',')]}
+        elif line.startswith('MOVE '):
+            f = fields(line)
+            e = entries.get((int(f['side']), int(f['i'])))
+            if e is not None:
+                e['moves'][int(f['slot'])] = [int(f[k]) for k in ('move', 'type', 'power', 'cat', 'u')]
+    return entries
+
+
+def ability_stages(b, kinds, abilities):
+    """[(turn, side, slot, ability, stat, stage)]: each EV_STAGE right after an EV_ABILITY of a checked ability."""
+    out, last = [], None
+    for e in b.events:
+        if e['kind'] == kinds['EV_ABILITY']:
+            last = e if e['item'] in abilities else None
+            continue
+        if e['kind'] == kinds['EV_STAGE'] and last is not None and (e['user'], e['uslot']) == (last['user'], last['uslot']):
+            out.append((e['turn'], e['user'], e['uslot'], last['item'], e['stat'], e['stage']))
+            continue
+        last = None
+    return out
+
+
+def observe_e1(b, kinds, entries, refusal):
+    """A Lab's E1 keys as this log holds them (--dump-observed-e1: self-tests only)."""
+    data, _ = b.data()
+    obs = {'format': b.request['format'], 'rules': b.request['rules'], 'bytes': len(data),
+           'version': b.mode[0] if b.mode else None, 'uses': []}
+    if refusal:
+        obs['expect_refusal'] = refusal
+    obs['entries'] = [{'side': k[0], 'i': k[1], 'ability': e['ability'],
+                       'moves': {str(m): v for m, v in sorted(e['moves'].items())}} for k, e in sorted(entries.items())]
+    first = {}
+    for e in b.events:
+        if e['kind'] == kinds['EV_DAMAGE']:
+            first.setdefault((e['user'], e['uslot'], e['target'], e['tslot'], e['move']), e)
+    obs['hits'] = [{'user': [k[0], k[1]], 'target': [k[2], k[3]], 'move': k[4], 'damage': [e['amount']], 'eff': e['eff'],
+                    'first': True} for k, e in sorted(first.items())]
+    seen = sorted({e['item'] for e in b.events if e['kind'] == kinds['EV_ABILITY']})
+    obs['checked_abilities'] = seen
+    obs['ability_stages'] = [{'turn': t, 'side': s, 'slot': p, 'ability': ab, 'stat': st, 'stage': sg}
+                             for t, s, p, ab, st, sg in ability_stages(b, kinds, set(seen))]
+    obs['unsupported_at_start'] = sorted([e['user'], e['battler']] for e in b.events
+                                         if e['kind'] == kinds['EV_ABILITY_UNSUPPORTED'])
+    return obs
+
+
+def check_e1(b, exp, kinds, entries, problems):
+    """The optional E1 keys of a Lab (module doc, 5)."""
+    for want in exp.get('entries', []):
+        got = entries.get((want['side'], want['i']))
+        if got is None:
+            problems.append('entry %d:%d not in the request' % (want['side'], want['i']))
+            continue
+        if 'ability' in want and got['ability'] != want['ability']:
+            problems.append('entry %d:%d ability %s, expected %s' % (want['side'], want['i'], got['ability'], want['ability']))
+        for slot, m in want.get('moves', {}).items():
+            if got['moves'].get(int(slot)) != m:
+                problems.append('entry %d:%d move slot %s %s, expected %s' % (want['side'], want['i'], slot,
+                                                                            got['moves'].get(int(slot)), m))
+        for slot, move in want.get('unsupported_moves', {}).items():
+            m = got['moves'].get(int(slot))
+            if m is None or m[0] != move or m[4] == 0:
+                problems.append('entry %d:%d move slot %s %s, expected move %d unsupported' % (want['side'], want['i'], slot,
+                                                                                            m, move))
+        if 'friendship' in want and got['friendship'] != want['friendship']:
+            problems.append('entry %d:%d friendship %d, expected %d' % (want['side'], want['i'], got['friendship'],
+                                                                      want['friendship']))
+        if 'stats' in want and got['stats'] != want['stats']:
+            problems.append('entry %d:%d stats %s, expected %s' % (want['side'], want['i'], got['stats'], want['stats']))
+    damage, no_effect = kinds['EV_DAMAGE'], kinds['EV_NO_EFFECT']
+    for h in exp.get('hits', []):
+        hits = [e for e in b.events if e['kind'] == damage and [e['user'], e['uslot']] == h['user']
+                and [e['target'], e['tslot']] == h['target'] and e['move'] == h['move']]
+        if not hits:
+            problems.append('no hit of move %d from %s on %s' % (h['move'], h['user'], h['target']))
+            continue
+        for k, e in enumerate(hits[:1] if h.get('first', True) else hits):
+            ok = e['amount'] in h['damage'] if e['hp_after'] else e['amount'] <= max(h['damage'])
+            if not ok:
+                problems.append('hit %d of move %d: %d damage (hp_after %d), Expansion %s' % (
+                    k + 1, h['move'], e['amount'], e['hp_after'], h['damage']))
+            if 'eff' in h and e['eff'] != h['eff']:
+                problems.append('hit %d of move %d: effectiveness %d, expected %d' % (k + 1, h['move'], e['eff'], h['eff']))
+    for n in exp.get('no_effect', []):
+        none = [e for e in b.events if e['kind'] == no_effect and [e['user'], e['uslot']] == n['user'] and e['move'] == n['move']]
+        hit = [e for e in b.events if e['kind'] == damage and [e['user'], e['uslot']] == n['user'] and e['move'] == n['move']]
+        if not none or hit:
+            problems.append('move %d from %s: %d no-effect, %d hits (expected no effect only)' % (
+                n['move'], n['user'], len(none), len(hit)))
+    for a in exp.get('ability_damage', []):
+        got = [e['amount'] for e in b.events if e['kind'] == kinds['EV_ABILITY_DAMAGE'] and e['item'] == a['ability']
+               and [e['user'], e['uslot']] == a['holder'] and [e['target'], e['tslot']] == a['target']]
+        if not got or got[0] != a['amount']:
+            problems.append('ability %d damage %s, expected %d' % (a['ability'], got[:3], a['amount']))
+    if 'ability_stages' in exp:
+        checked = set(exp.get('checked_abilities', [a['ability'] for a in exp['ability_stages']]))
+        got = ability_stages(b, kinds, checked)
+        want = [(a.get('turn'), a['side'], a['slot'], a['ability'], a['stat'], a['stage']) for a in exp['ability_stages']]
+        same = len(got) == len(want) and all((w[0] is None or w[0] == g[0]) and w[1:] == g[1:] for g, w in zip(got, want))
+        if not same:
+            problems.append('ability stages %s, expected %s' % (got, want))
+    if 'unsupported_at_start' in exp:
+        got = sorted([e['user'], e['battler']] for e in b.events if e['kind'] == kinds['EV_ABILITY_UNSUPPORTED'])
+        if got != sorted(exp['unsupported_at_start']):
+            problems.append('not simulated at the start %s, expected %s' % (got, sorted(exp['unsupported_at_start'])))
 
 
 def main():
@@ -198,6 +330,8 @@ def main():
     ap.add_argument('-v', '--verbose', action='store_true')
     ap.add_argument('--dump-observed', metavar='JSON',
                     help='self-tests only: write what the logs hold in the --expected layout (never a reference)')
+    ap.add_argument('--dump-observed-e1', metavar='JSON',
+                    help='self-tests only: the same with the E1 keys (entries, first hits, ability stages)')
     a = ap.parse_args()
     kinds = event_kinds(a.core_header)
     expected = json.load(open(a.expected, encoding='utf-8')) if a.expected else None
@@ -220,6 +354,8 @@ def main():
                                                for t, s, p, i, st in uses]}
         json.dump(obs, open(a.dump_observed, 'w'), indent=1, sort_keys=True)
     seen, replayed_ok, compared_total, executed, refused_core = {}, 0, 0, 0, 0
+    summary = []
+    observed_e1 = {}
     uses_total = {}
     for index, b in enumerate(battles, 1):
         problems = list(b.problems)
@@ -260,13 +396,23 @@ def main():
             else:
                 refused_core += 1
         if b.chunks:
-            rc, compared, out = replay(b, a.replay)
-            compared_total += compared
+            refusal = exp.get('expect_refusal') if exp else None
+            rc, compared, out = replay(b, a.replay, refusal, entries=True)
+            compared_total += max(compared, 0)
             if rc != 0 or compared == 0:
                 tail = [l for l in out.splitlines() if l.startswith(('  ', 'MISMATCH', 'battle'))][:6]
                 problems.append('GC Native replay failed (rc=%d, %d compared): %s' % (rc, compared, ' | '.join(tail)))
             else:
                 replayed_ok += 1
+            if exp is not None:
+                check_e1(b, exp, kinds, decoded_entries(out), problems)
+            if a.dump_observed_e1 and lab and b.request:
+                observed_e1[lab] = observe_e1(b, kinds, decoded_entries(out), refusal)
+            m = re.search(r'outcome=(\d+) turns=(\d+)', out)
+            summary.append('%s outcome=%s turns=%s%s' % (name, m.group(1) if m else '-', m.group(2) if m else '-',
+                                                         ' refused=%s' % refusal if refusal else ''))
+        elif exp is not None and exp.get('expect_refusal'):
+            problems.append('expected a refusal by the core, but no request')
         status = 'ok' if not problems else 'FAIL'
         if problems or a.verbose:
             print('%-28s %s %s' % (name, status, '; '.join(problems)))
@@ -294,7 +440,14 @@ def main():
               % (len(battles), executed, refused_core, replayed_ok))
         if a.battles is not None and len(battles) != a.battles:
             failures.append('the logs hold %d battles, %d expected' % (len(battles), a.battles))
+    if a.dump_observed_e1:
+        json.dump({'source': 'OBSERVED from %s by --dump-observed-e1: a self-test fixture, not a reference' % a.logs,
+                   'checked_items': [], 'battles': observed_e1, 'refused_on_gba': {}},
+                  open(a.dump_observed_e1, 'w'), indent=1, sort_keys=True)
     print('lines compared: %d' % compared_total)
+    if a.verbose:
+        for line in summary:
+            print('summary:', line)
     for n in notes:
         print('note:', n)
     if not battles:

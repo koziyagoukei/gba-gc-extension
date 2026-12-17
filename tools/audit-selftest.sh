@@ -14,7 +14,11 @@
 # one battle missing, a battle logged twice, a changed event line, a log whose
 # events were lost (0 compared), a refused start without -expect-refusal, the
 # wrong expected refusal, a multi-battle log without -all, an expected value
-# that differs. Frontier coverage logs (frontier_coverage_check.py): a missing
+# that differs; the E1 keys (M4-B1d-0d): an ability stage that differs, is
+# extra or comes in another turn, a converted move or ability block that
+# differs, a hit outside the rolls or of another effectiveness, an expected
+# no-effect or ability damage that the log lacks, an unannounced unsupported
+# entry, a core refusal of another kind or none. Frontier coverage logs (frontier_coverage_check.py): a missing
 # chunk, a duplicated chunk, a short chunk, a total that differs, a missing
 # set line.
 set -uo pipefail
@@ -131,6 +135,60 @@ d['refused_on_gba']['L5'] = d['battles'].pop('L5')          # refused on the GBA
 json.dump(d, open(sys.argv[2], 'w'))
 EOF
 ok "a GBA refusal that sent a request"         fail dv "$out/good.log" --expected "$out/gba.json"
+
+echo "== E1 checks of Dolphin logs (M4-B1d-0d: dolphin_verify.py, battle-replay -entries)"
+# Seeds 14 and 25 have an ability that raises a stage (two battles), seed 5
+# an entry announced as not simulated at the start.
+"$out/logsim" 23 - 1:14 1:25 1:5 > "$out/e1.log" 2> /dev/null
+dv "$out/e1.log" --dump-observed-e1 "$out/e1.json" > /dev/null
+ok "E1 expected values (as observed)"          pass dv "$out/e1.log" --expected "$out/e1.json"
+e1wrong() {  # $1 = name of the damaged copy, $2 = a Python statement on d (the observed expectations)
+    python3 - "$out/e1.json" "$out/$1" "$2" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+b = d['battles']
+exec(sys.argv[3])
+json.dump(d, open(sys.argv[2], 'w'))
+EOF
+}
+e1wrong e1-stage.json "b['L14']['ability_stages'][0]['stage'] += 1"
+ok "E1: an ability stage that differs"         fail dv "$out/e1.log" --expected "$out/e1-stage.json"
+e1wrong e1-nostage.json "b['L25']['ability_stages'] = []"
+ok "E1: an ability stage the log has extra"    fail dv "$out/e1.log" --expected "$out/e1-nostage.json"
+e1wrong e1-turn.json "b['L25']['ability_stages'][0]['turn'] += 1"
+ok "E1: an ability stage in another turn"      fail dv "$out/e1.log" --expected "$out/e1-turn.json"
+e1wrong e1-power.json "m = b['L14']['entries'][0]['moves']; k = sorted(m)[0]; m[k][2] += 1"
+ok "E1: a move power that differs"             fail dv "$out/e1.log" --expected "$out/e1-power.json"
+e1wrong e1-ability.json "b['L5']['entries'][0]['ability'][1] ^= 1"
+ok "E1: an ability class that differs"         fail dv "$out/e1.log" --expected "$out/e1-ability.json"
+e1wrong e1-dmg.json "b['L14']['hits'][0]['damage'] = [b['L14']['hits'][0]['damage'][0] + 1]"
+ok "E1: a first hit outside the rolls"         fail dv "$out/e1.log" --expected "$out/e1-dmg.json"
+e1wrong e1-eff.json "b['L14']['hits'][0]['eff'] += 1"
+ok "E1: an effectiveness that differs"         fail dv "$out/e1.log" --expected "$out/e1-eff.json"
+e1wrong e1-noeff.json "h = b['L14']['hits'][0]; b['L14']['no_effect'] = [{'user': h['user'], 'move': h['move']}]"
+ok "E1: no effect expected, the move hit"      fail dv "$out/e1.log" --expected "$out/e1-noeff.json"
+e1wrong e1-abdmg.json "b['L14']['ability_damage'] = [{'holder': [1, 0], 'target': [0, 0], 'ability': 24, 'amount': 25}]"
+ok "E1: ability damage that never came"        fail dv "$out/e1.log" --expected "$out/e1-abdmg.json"
+e1wrong e1-unsup.json "b['L5']['unsupported_at_start'] = []"
+ok "E1: an unannounced unsupported entry"      fail dv "$out/e1.log" --expected "$out/e1-unsup.json"
+dv "$out/refused.log" --dump-observed-e1 "$out/e1r.json" > /dev/null
+python3 - "$out/e1r.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for b in d['battles'].values():
+    b['expect_refusal'] = 'BI_UNSUPPORTED_ABILITY'
+json.dump(d, open(sys.argv[1], 'w'))
+EOF
+ok "E1: the expected refusal by the core"      pass dv "$out/refused.log" --expected "$out/e1r.json"
+sed 's/BI_UNSUPPORTED_ABILITY/BI_UNSUPPORTED_MOVE/' "$out/e1r.json" > "$out/e1r-move.json"
+ok "E1: another refusal than expected"         fail dv "$out/refused.log" --expected "$out/e1r-move.json"
+python3 - "$out/e1.json" "$out/e1-refuse.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d['battles']['L14']['expect_refusal'] = 'BI_UNSUPPORTED_ABILITY'
+json.dump(d, open(sys.argv[2], 'w'))
+EOF
+ok "E1: a refusal expected, the battle ran"    fail dv "$out/e1.log" --expected "$out/e1-refuse.json"
 
 echo "== Frontier coverage logs (frontier_coverage_check.py)"
 python3 - "$out" <<'EOF'
