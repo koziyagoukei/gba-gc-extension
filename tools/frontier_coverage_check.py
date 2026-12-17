@@ -11,6 +11,8 @@ other chunks' totals looking plausible; this check refuses such a log.
 Tags understood (each optional, each checked when present or required):
   COVER22 chunk=N sets=120 built=B items=I strictItems=SI strictAll=SA ...
   COVER23 chunk=N sets=120 v22=B/I/SI/SA v23=B/I/SI/SA ...
+  COVER23E1 chunk=N sets=120 v23e1=B/I/SI/SA ...  (M4-B1d-0c: V23 at exporter generation 2;
+            COVER23's v23 is then generation 1)
   SBDB_CHUNK chunk=N sets=120 built=B items=I strictItems=SI strictAll=SA ...
   SBDB set=K ...   (gc_strict_blockers_dump.c: one line per set)
 For each chunk tag: chunks 0..16 each exactly once, sets=120 each, and the
@@ -33,6 +35,8 @@ def counts(f, tag, field):
     """(built, items, strictItems, strictAll) of one chunk line."""
     if tag == 'COVER23':
         return tuple(int(x) for x in f[field or 'v23'].split('/'))
+    if tag == 'COVER23E1':
+        return tuple(int(x) for x in f['v23e1'].split('/'))
     return tuple(int(f[k]) for k in ('built', 'items', 'strictItems', 'strictAll'))
 
 
@@ -54,7 +58,7 @@ def main():
     for number, line in enumerate(lines, 1):
         at = line.find('OSREPORT]: ')  # also accept lines with a logger prefix
         body = line[at + 11:] if at >= 0 else line
-        m = re.match(r'(COVER22|COVER23|SBDB_CHUNK) (chunk=.*)$', body)
+        m = re.match(r'(COVER22|COVER23E1|COVER23|SBDB_CHUNK) (chunk=.*)$', body)
         if m:
             chunk_lines.setdefault(m.group(1), []).append((number, dict(re.findall(r'(\w+)=(\S+)', m.group(2)))))
             continue
