@@ -1,0 +1,1150 @@
+{
+ "battle_id_base": "0x4C414200",
+ "battles": {
+  "L126": {
+   "bytes": 1021,
+   "case": "x2: +2 / +2, used up; the second x2 hit does nothing more",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L127": {
+   "bytes": 1013,
+   "case": "x4",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L128": {
+   "bytes": 1045,
+   "case": "neutral, resisted and immune keep it; then x2",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 4
+    }
+   ],
+   "version": 23
+  },
+  "L129": {
+   "bytes": 1029,
+   "case": "Attack at +6 already: Sp. Atk +2 only",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 4
+    }
+   ],
+   "version": 23
+  },
+  "L130": {
+   "bytes": 1037,
+   "case": "Attack at +5 (Growl): trimmed to +6, Sp. Atk +2",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       6
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 4
+    }
+   ],
+   "version": 23
+  },
+  "L131": {
+   "bytes": 1037,
+   "case": "both at +6 (Work Up): no stage, still used up",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [],
+     "turn": 7
+    }
+   ],
+   "version": 23
+  },
+  "L132": {
+   "bytes": 1021,
+   "case": "Double Kick: after the first strike, once",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L133": {
+   "bytes": 1021,
+   "case": "the substitute takes a x2 hit: kept; Double Kick breaks it and hits: used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 3
+    }
+   ],
+   "version": 23
+  },
+  "L134": {
+   "bytes": 1021,
+   "case": "the hit knocks the holder out: nothing",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L135": {
+   "bytes": 1013,
+   "case": "Sturdy leaves 1 HP: used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L136": {
+   "bytes": 1013,
+   "case": "Rough Skin knocks the attacker out first: still used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L137": {
+   "bytes": 1013,
+   "case": "Iron Barbs, then the policy",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L138": {
+   "bytes": 1021,
+   "case": "the foe has 1 PP, then Struggles: kept",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L139": {
+   "bytes": 1021,
+   "case": "Struggle is physical: eaten",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 0,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 2
+    }
+   ],
+   "version": 23
+  },
+  "L140": {
+   "bytes": 1021,
+   "case": "Struggle is physical: kept",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L141": {
+   "bytes": 1021,
+   "case": "a special hit keeps it, a physical one: Def +1, once",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 2
+    }
+   ],
+   "version": 23
+  },
+  "L142": {
+   "bytes": 1021,
+   "case": "a physical hit keeps it, a special one: Sp. Def +1, once",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 2
+    }
+   ],
+   "version": 23
+  },
+  "L143": {
+   "bytes": 1013,
+   "case": "Double Kick into Iron Barbs: eaten after both strikes",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L144": {
+   "bytes": 1013,
+   "case": "Twin Beam (special): eaten after the last strike",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L145": {
+   "bytes": 1021,
+   "case": "Def at +6 (Iron Defense): kept",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L146": {
+   "bytes": 1021,
+   "case": "Sp. Def at +6 (Amnesia): kept",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L147": {
+   "bytes": 1037,
+   "case": "a hit on the substitute keeps it; Double Kick breaks it and hits: eaten",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 3
+    }
+   ],
+   "version": 23
+  },
+  "L148": {
+   "bytes": 1029,
+   "case": "the same with Water Gun and Twin Beam",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 4
+    }
+   ],
+   "version": 23
+  },
+  "L149": {
+   "bytes": 1013,
+   "case": "the hit knocks the holder out: nothing",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L150": {
+   "bytes": 1013,
+   "case": "the same",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L151": {
+   "bytes": 1397,
+   "case": "Dragon Tail: neither the holder that left nor the one that came eats; Tackle: that one does",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 2
+    }
+   ],
+   "version": 23
+  },
+  "L152": {
+   "bytes": 1005,
+   "case": "Disguise is not run: the hit costs HP, the berry is eaten (Expansion: no HP, eaten)",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L153": {
+   "bytes": 1005,
+   "case": "the boundary: the hit knocks the holder out here, Expansion's stands and eats",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L154": {
+   "bytes": 1389,
+   "case": "Surf into the partner (x2), a foe (x2) and a foe (neutral): per target",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L155": {
+   "bytes": 1389,
+   "case": "the partner and a foe eat Maranga, a foe keeps Kee",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L156": {
+   "bytes": 1397,
+   "case": "the partner and a foe eat Kee, a foe keeps Maranga",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 579,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L157": {
+   "bytes": 1389,
+   "case": "battler order: foe left Sitrus, partner Maranga, foe right Sitrus",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L158": {
+   "bytes": 1413,
+   "case": "Earthquake: each policy with its strike, then Kee, then the user's Life Orb",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 1,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 579,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L159": {
+   "bytes": 1765,
+   "case": "both allies and three foes, five items",
+   "format": 3,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 580,
+     "side": 0,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L160": {
+   "bytes": 1765,
+   "case": "out of reach (the far ally and foe): kept",
+   "format": 3,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 580,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 1,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L161": {
+   "bytes": 1757,
+   "case": "Karate Chop into whichever holder is in front; the back keeps its items",
+   "format": 4,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 1,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L162": {
+   "bytes": 1757,
+   "case": "every front is knocked out: it keeps its item, and so does the next one",
+   "format": 4,
+   "rules": "02b8",
+   "uses": [],
+   "version": 23
+  },
+  "L163": {
+   "bytes": 1013,
+   "case": "V22: unsupported: every item off",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 22
+  },
+  "L165": {
+   "bytes": 1005,
+   "case": "Stamina gates Kee only: accepted, Maranga eaten",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 580,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       3,
+       1
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L166": {
+   "bytes": 997,
+   "case": "Weak Armor (holder) and Sheer Force (striker) gate the berries only: accepted, used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L167": {
+   "bytes": 1061,
+   "case": "Orichalcum Pulse, and only the holder itself knows Weather Ball: accepted, used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 0,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L168": {
+   "bytes": 1053,
+   "case": "Weather Ball in a sun the GC runs (Fire x2 on Ice): accepted, used",
+   "format": 1,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 0,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 1
+    }
+   ],
+   "version": 23
+  },
+  "L169": {
+   "bytes": 1005,
+   "case": "gate: the holder's Contrary",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L171": {
+   "bytes": 1005,
+   "case": "gate: the holder's Trace",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L174": {
+   "bytes": 1013,
+   "case": "gate: the holder's Protean",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L175": {
+   "bytes": 1013,
+   "case": "gate: the foe's Pixilate (it would turn Tackle into a x2 hit)",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L178": {
+   "bytes": 1373,
+   "case": "gate: the partner's Delta Stream; the Flying holder is hit by Rock Slide",
+   "format": 2,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L180": {
+   "bytes": 1765,
+   "case": "gate: the partner's Primordial Sea, Weather Ball in the foe's reserve",
+   "format": 2,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L181": {
+   "bytes": 1005,
+   "case": "gate: the foe's Sheer Force",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L183": {
+   "bytes": 1005,
+   "case": "gate: the holder's Weak Armor",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L185": {
+   "bytes": 1005,
+   "case": "gate: the holder's Water Compaction",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L188": {
+   "bytes": 1005,
+   "case": "existing gate: the holder's Harvest",
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L190": {
+   "bytes": 1725,
+   "case": "gate: the foe's Receiver",
+   "format": 4,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L191": {
+   "bytes": 1749,
+   "case": "gate: the partner's Pixilate",
+   "format": 3,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L192": {
+   "bytes": 1773,
+   "case": "the player turns Kee, Maranga and Policy to the front, each hit x2 by a physical move: Maranga is kept",
+   "format": 4,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 579,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       1,
+       1
+      ]
+     ],
+     "turn": 1
+    },
+    {
+     "item": 502,
+     "side": 0,
+     "slot": 1,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 3
+    }
+   ],
+   "version": 23
+  },
+  "L193": {
+   "bytes": 1757,
+   "case": "the front holder is knocked out with its berry; the reserve in its place uses its own policy",
+   "format": 2,
+   "rules": "02b8",
+   "uses": [
+    {
+     "item": 502,
+     "side": 1,
+     "slot": 0,
+     "stages": [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ],
+     "turn": 2
+    }
+   ],
+   "version": 23
+  }
+ },
+ "checked_items": [
+  502,
+  579,
+  580
+ ],
+ "refused_on_gba": {
+  "L164": {
+   "format": "Single, V22",
+   "gate": "Kee Berry before V23"
+  },
+  "L170": {
+   "format": "Single",
+   "gate": "the holder's Simple"
+  },
+  "L172": {
+   "format": "Double",
+   "gate": "Imposter in the foe's reserve"
+  },
+  "L173": {
+   "format": "Single",
+   "gate": "the holder's Color Change"
+  },
+  "L176": {
+   "format": "Rotation",
+   "gate": "Refrigerate third on the foe's side"
+  },
+  "L177": {
+   "format": "Triple",
+   "gate": "Delta Stream third on the foe's side"
+  },
+  "L179": {
+   "format": "Single",
+   "gate": "Orichalcum Pulse with Weather Ball"
+  },
+  "L182": {
+   "format": "Double",
+   "gate": "the partner's Sheer Force"
+  },
+  "L184": {
+   "format": "Single",
+   "gate": "the holder's Stamina, Kee"
+  },
+  "L186": {
+   "format": "Single",
+   "gate": "the holder's Anger Shell"
+  },
+  "L187": {
+   "format": "Single",
+   "gate": "the foe's Unnerve (older gate)"
+  },
+  "L189": {
+   "format": "Single",
+   "gate": "the holder's Disguise, Policy"
+  }
+ },
+ "rules": {
+  "00ba": "items normalised (RULE_IGNORE_ITEMS)",
+  "02b8": "strict items, simulated"
+ },
+ "source": "docs/weakness-policy.md sections 16.3 and 16.4 (written from the Expansion references, not from GC output)"
+}

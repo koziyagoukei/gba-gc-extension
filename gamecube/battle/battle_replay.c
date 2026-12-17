@@ -15,7 +15,18 @@
 //      gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c
 //      gamecube/battle/battle_replay.c
 //      -o build/battle-replay
-//   build/battle-replay dolphin.log [-print | -without | -without-items | -version N]
+//   build/battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR]
+//                       [-print | -without | -without-items | -version N]
+// A log may hold several fixed-seed battles (each starts at "PH9 REQ 0000").
+// With one battle the tool replays it; with more it refuses unless -all
+// (replay each, every one must pass) or -battle K (1-based) is given, so a
+// log is never passed on its last battle alone. A battle fails when its
+// request bytes have a gap or a conflicting chunk, its length or CRC-32
+// differs from the logged MODE / REQUEST lines, the core refuses it, nothing
+// is compared, or any line differs. -expect-refusal ERROR (a BI_* name or
+// number) inverts the start: the battle passes only if the core refuses it
+// with exactly that error and the log holds no event or state line.
+// (M4-B1d-0a; before, a refused battle with no logged line returned 0.)
 // -without removes every V13 modifier record first (same bytes otherwise,
 // same seed and commands) and prints the damage events: the counterfactual.
 // -without-items (V20) removes every held item's modifier record (Life Orb's
@@ -24,6 +35,8 @@
 // run replays with the V13 arithmetic) and prints its damage events too.
 
 #include "battle_core.h"
+
+#include "wire.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +57,25 @@ static unsigned roster_count, roster_next;
 static uint8_t bytes[8192];
 static unsigned byte_count;
 static uint32_t seed;
+
+// One fixed-seed battle of the log, as parsed.
+typedef struct {
+    uint8_t bytes[8192], have[8192];
+    unsigned byte_count, conflicts;
+    uint32_t seed, battle_id, mode_length, mode_crc, request_bytes;
+    bool has_seed, has_mode, has_request;
+    char **lines;
+    unsigned line_count;
+    Command *commands;
+    unsigned command_count;
+    Roster rosters[64];
+    unsigned roster_count;
+} LogBattle;
+#define MAX_BATTLES 256
+static LogBattle *battles[MAX_BATTLES];
+static unsigned battle_count;
+static uint32_t pending_mode_length, pending_mode_crc;
+static bool pending_mode;
 
 static void check(const char *line) {
     if (without) {  // the counterfactual: only its damage lines (-without-items: every line)
@@ -92,11 +124,12 @@ static void strip(char *s) {
     while (n && (s[n - 1] == '\n' || s[n - 1] == '\r' || s[n - 1] == ' ')) s[--n] = 0;
 }
 
-// Keeps the lines of the last fixed-seed battle in the log.
+// Every fixed-seed battle in the log, in order.
 static bool parse(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return false;
     static char raw[4096];
+    LogBattle *cur = NULL;
     while (fgets(raw, sizeof raw, f)) {
         char *p = strstr(raw, "OSREPORT]: ");
         if (!p) continue;
@@ -104,51 +137,135 @@ static bool parse(const char *path) {
         strip(p);
         unsigned at, a[6];
         char hex[80];
-        if (sscanf(p, "PH9 REQ %x %70s", &at, hex) == 2) {
-            if (at == 0) {  // a new battle: forget the previous one
-                byte_count = expected_count = command_count = roster_count = 0;
-                seed = 0;
+        if (sscanf(p, "PH3 MODE id=%*u v%*u app=%*x v%*u request=%u crc=%x", &a[0], &a[1]) == 2) {
+            pending_mode = true;  // the MODE line comes before the battle's request bytes
+            pending_mode_length = a[0];
+            pending_mode_crc = a[1];
+        } else if (sscanf(p, "PH9 REQ %x %70s", &at, hex) == 2) {
+            // A new battle starts at offset 0, unless the PH3 REQUEST line just
+            // before opened it (battle id and length) and it has no bytes yet.
+            if (at == 0 && !(cur && cur->has_request && !cur->byte_count && !cur->has_seed)) {
+                if (battle_count == MAX_BATTLES) break;
+                cur = battles[battle_count++] = calloc(1, sizeof *cur);
+                cur->lines = calloc(MAX_LINES, sizeof *cur->lines);
+                cur->commands = calloc(512, sizeof *cur->commands);
+                cur->has_mode = pending_mode;
+                cur->mode_length = pending_mode_length;
+                cur->mode_crc = pending_mode_crc;
+                pending_mode = false;
             }
-            for (unsigned i = 0; hex[2 * i] && hex[2 * i + 1] && at + i < sizeof bytes; ++i) {
+            if (!cur) continue;
+            for (unsigned i = 0; hex[2 * i] && hex[2 * i + 1] && at + i < sizeof cur->bytes; ++i) {
                 unsigned v;
                 sscanf(hex + 2 * i, "%2x", &v);
-                bytes[at + i] = (uint8_t)v;
-                if (at + i + 1 > byte_count) byte_count = at + i + 1;
+                if (cur->have[at + i] && cur->bytes[at + i] != v) ++cur->conflicts;
+                cur->bytes[at + i] = (uint8_t)v;
+                cur->have[at + i] = 1;
+                if (at + i + 1 > cur->byte_count) cur->byte_count = at + i + 1;
             }
+        } else if (strncmp(p, "PH3 REQUEST ", 12) == 0) {
+            // Belongs to the battle whose bytes follow; kept until "PH9 REQ 0000".
+            const char *b = strstr(p, " battle="), *n = strstr(p, " bytes=");
+            uint32_t id = 0, length = 0;
+            if (b && n) {
+                sscanf(b + 8, "%x", &id);
+                sscanf(n + 7, "%u", &length);
+                // Stored on the next battle created; the previous one is closed.
+                cur = NULL;
+                if (battle_count < MAX_BATTLES) {
+                    LogBattle *next = calloc(1, sizeof *next);
+                    next->lines = calloc(MAX_LINES, sizeof *next->lines);
+                    next->commands = calloc(512, sizeof *next->commands);
+                    next->battle_id = id;
+                    next->request_bytes = length;
+                    next->has_request = true;
+                    next->has_mode = pending_mode;
+                    next->mode_length = pending_mode_length;
+                    next->mode_crc = pending_mode_crc;
+                    pending_mode = false;
+                    battles[battle_count++] = next;
+                    cur = next;
+                }
+            }
+        } else if (!cur) {
+            continue;
         } else if (strncmp(p, "PH3 CORE init=", 14) == 0 && strstr(p, "seed=")) {
-            sscanf(strstr(p, "seed=") + 5, "%x", &seed);
+            sscanf(strstr(p, "seed=") + 5, "%x", &cur->seed);
+            cur->has_seed = true;
         } else if (sscanf(p, "MULTI ACTION turn=%u actor=%u kind=%u move_slot=%u target=%u rotation=%u", &a[0], &a[1], &a[2],
                           &a[3], &a[4], &a[5]) == 6) {
-            if (command_count < 512) commands[command_count++] = (Command){a[0], a[1], a[2], a[3], a[4], a[5]};
+            if (cur->command_count < 512) cur->commands[cur->command_count++] = (Command){a[0], a[1], a[2], a[3], a[4], a[5]};
         } else if (sscanf(p, "ROSTER PLAYER SEND OUT pos=%u roster=%u", &a[0], &a[1]) == 2) {
-            if (roster_count < 64) rosters[roster_count++] = (Roster){0, a[0], a[1]};
+            if (cur->roster_count < 64) cur->rosters[cur->roster_count++] = (Roster){0, a[0], a[1]};
         } else if (sscanf(p, "ROSTER PLAYER PIVOT pos=%u roster=%u", &a[0], &a[1]) == 2) {
-            if (roster_count < 64) rosters[roster_count++] = (Roster){1, a[0], a[1]};
-        } else if ((strncmp(p, "PH3 EVENT ", 10) == 0 || strncmp(p, "PH8 STATE ", 10) == 0) && expected_count < MAX_LINES) {
-            expected[expected_count] = malloc(strlen(p) + 1);
-            strcpy(expected[expected_count++], p);
+            if (cur->roster_count < 64) cur->rosters[cur->roster_count++] = (Roster){1, a[0], a[1]};
+        } else if ((strncmp(p, "PH3 EVENT ", 10) == 0 || strncmp(p, "PH8 STATE ", 10) == 0) && cur->line_count < MAX_LINES) {
+            cur->lines[cur->line_count] = malloc(strlen(p) + 1);
+            strcpy(cur->lines[cur->line_count++], p);
         }
     }
     fclose(f);
-    return byte_count && seed;
+    // A REQUEST line whose battle logged no request bytes (not fixed-seed) is not a battle here.
+    unsigned kept = 0;
+    for (unsigned i = 0; i < battle_count; ++i)
+        if (battles[i]->byte_count || !battles[i]->has_request) battles[kept++] = battles[i];
+        else free(battles[i]);
+    battle_count = kept;
+    return true;
 }
 
-int main(int argc, char **argv) {
-    if (argc < 2 || !parse(argv[1])) {
-        fprintf(stderr, "usage: battle-replay dolphin.log [-print] (needs a PH9 REQ dump)\n");
-        return 2;
-    }
-    print_all = argc > 2 && strcmp(argv[2], "-print") == 0;
-    without = argc > 2 && strcmp(argv[2], "-without") == 0;
-    without_items = argc > 2 && strcmp(argv[2], "-without-items") == 0;
-    if (without_items) without = true;  // print every line, compare none
-    if (argc > 3 && strcmp(argv[2], "-version") == 0) {
-        relabel = atoi(argv[3]);
-        without = true;  // a counterfactual: print its damage lines, do not compare
-    }
+// The BI_* names, in enum order (battle_core.h).
+static const char *const init_names[] = {
+    "OK", "FORMAT", "PARTY_SIZE", "NO_PLAYER_MOVES", "NO_OPPONENT_MOVES", "BAD_TYPES", "FAINTED_LEAD",
+    "CONDITIONS", "UNSUPPORTED_ABILITY", "UNSUPPORTED_MOVE", "ITEMS", "UNSUPPORTED_ITEM", "ITEMS_NORMALIZED",
+};
+_Static_assert(BI_ITEMS_NORMALIZED == 12, "init_names follows the BI_* enum");
+
+static int parse_error(const char *s) {
+    char *end;
+    const long v = strtol(s, &end, 0);
+    if (*s && !*end) return v >= 1 && v < (long)(sizeof init_names / sizeof *init_names) ? (int)v : -1;
+    if (strncmp(s, "BI_", 3) == 0) s += 3;
+    for (int e = 1; e < (int)(sizeof init_names / sizeof *init_names); ++e)
+        if (strcmp(init_names[e], s) == 0) return e;
+    return -1;
+}
+
+static int expect_refusal = -1;
+
+// Replays one battle; returns 0 when it passes.
+static int replay(const LogBattle *lb, unsigned index) {
     static BattleRequest r;
     static Battle b;
     static EventLog log;
+    memcpy(bytes, lb->bytes, sizeof bytes);
+    byte_count = lb->byte_count;
+    seed = lb->seed;
+    for (unsigned i = 0; i < lb->line_count; ++i) expected[i] = lb->lines[i];
+    expected_count = lb->line_count;
+    memcpy(commands, lb->commands, lb->command_count * sizeof *commands);
+    command_count = lb->command_count;
+    memcpy(rosters, lb->rosters, sizeof rosters);
+    roster_count = lb->roster_count;
+    compared = mismatches = command_next = roster_next = 0;
+    printf("battle %u: id=%08x ", index, lb->battle_id);
+    unsigned gaps = 0;
+    for (unsigned i = 0; i < byte_count; ++i) gaps += !lb->have[i];
+    if (!byte_count || !lb->has_seed) {
+        printf("no request bytes or no seed\n");
+        return 1;
+    }
+    if (gaps || lb->conflicts) {
+        printf("request bytes incomplete (%u missing, %u conflicting)\n", gaps, lb->conflicts);
+        return 1;
+    }
+    const uint32_t crc = ~wire_crc(UINT32_MAX, bytes, byte_count);
+    if ((lb->has_request && lb->request_bytes != byte_count) ||
+        (lb->has_mode && (lb->mode_length != byte_count || lb->mode_crc != crc))) {
+        printf("request length/CRC %u/%08x, logged REQUEST %u, MODE %u/%08x\n", byte_count, crc, lb->request_bytes,
+               lb->mode_length, lb->mode_crc);
+        return 1;
+    }
     if (!battle_request_decode(bytes, byte_count, &r)) {
         printf("request (%u bytes) does not decode\n", byte_count);
         return 1;
@@ -187,9 +304,18 @@ int main(int argc, char **argv) {
         without = true;
     }
     const int init = battle_init(&b, &r, seed);
-    printf("request v%u format=%u bytes=%u seed=%08x init=%d, %u logged lines, %u commands\n", r.version, r.format,
-           byte_count, seed, init, expected_count, command_count);
-    if (init != BI_OK) return init == BI_UNSUPPORTED_ABILITY && !expected_count ? 0 : 1;
+    printf("request v%u format=%u bytes=%u crc=%08x seed=%08x init=%d, %u logged lines, %u commands\n", r.version,
+           r.format, byte_count, crc, seed, init, expected_count, command_count);
+    if (expect_refusal >= 0) {
+        const bool held = init == expect_refusal && !expected_count;
+        printf("  expected refusal BI_%s: got init=%d (%s), %u logged lines: %s\n", init_names[expect_refusal], init,
+               battle_init_error_name(init), expected_count, held ? "held" : "NOT held");
+        return held ? 0 : 1;
+    }
+    if (init != BI_OK) {
+        printf("  refused at the start (%s): fails without -expect-refusal\n", battle_init_error_name(init));
+        return 1;
+    }
     battle_begin(&b, &log);
     if (log.count) emit(&b, &log, 0);
     while (b.outcome == OUTCOME_NONE) {
@@ -241,7 +367,62 @@ int main(int argc, char **argv) {
         emit(&b, &log, turn);
         if (forfeit) break;
     }
-    printf("compared %u lines (%u logged): %u mismatches; outcome=%u turns=%u rng=%08x\n", compared, expected_count,
+    printf("  compared %u lines (%u logged): %u mismatches; outcome=%u turns=%u rng=%08x\n", compared, expected_count,
            mismatches, b.outcome, b.turn, b.rng);
-    return without ? 0 : mismatches || compared != expected_count;
+    if (without) return 0;
+    if (!compared || !expected_count) {
+        printf("  nothing compared\n");
+        return 1;
+    }
+    return mismatches || compared != expected_count;
+}
+
+int main(int argc, char **argv) {
+    int which = 0;  // 0: the only battle; -1: all; K: the K-th
+    if (argc < 2 || !parse(argv[1])) {
+        fprintf(stderr, "usage: battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-print | -without | "
+                        "-without-items | -version N]\n");
+        return 2;
+    }
+    for (int i = 2; i < argc; ++i) {
+        if (strcmp(argv[i], "-all") == 0) which = -1;
+        else if (strcmp(argv[i], "-battle") == 0 && i + 1 < argc) which = atoi(argv[++i]);
+        else if (strcmp(argv[i], "-expect-refusal") == 0 && i + 1 < argc) {
+            expect_refusal = parse_error(argv[++i]);
+            if (expect_refusal < 0) {
+                fprintf(stderr, "unknown error %s\n", argv[i]);
+                return 2;
+            }
+        } else if (strcmp(argv[i], "-print") == 0) print_all = true;
+        else if (strcmp(argv[i], "-without") == 0) without = true;
+        else if (strcmp(argv[i], "-without-items") == 0) without = without_items = true;
+        else if (strcmp(argv[i], "-version") == 0 && i + 1 < argc) {
+            relabel = atoi(argv[++i]);
+            without = true;  // a counterfactual: print its damage lines, do not compare
+        } else {
+            fprintf(stderr, "unknown option %s\n", argv[i]);
+            return 2;
+        }
+    }
+    printf("log: %u fixed-seed battles\n", battle_count);
+    if (!battle_count) {
+        printf("no battle to replay\n");
+        return 1;
+    }
+    if (which == 0 && battle_count > 1) {
+        printf("the log holds %u battles: give -all or -battle K\n", battle_count);
+        return 1;
+    }
+    if (which > 0 && (unsigned)which > battle_count) {
+        printf("no battle %d\n", which);
+        return 1;
+    }
+    unsigned failed = 0, run = 0;
+    for (unsigned i = 0; i < battle_count; ++i) {
+        if (which > 0 && (unsigned)which != i + 1) continue;
+        ++run;
+        failed += replay(battles[i], i + 1) != 0;
+    }
+    printf("replayed %u, passed %u, failed %u\n", run, run - failed, failed);
+    return failed || !run;
 }

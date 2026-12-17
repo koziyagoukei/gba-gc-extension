@@ -20,6 +20,18 @@
 // and moves drawn after the V12 data, so 12 to 14 are unchanged): the V15
 // fingerprint later milestones keep (docs/weather.md).
 //
+// Feature corpora (M4-B1d-0a): `battle-trace -feature NAME [version]` plays
+// the same corpus with one later feature added and made to act: terrain (V16),
+// items17 (V17 type-boost and weather-turn items), items18 (Leftovers, Black
+// Sludge), items19 (Sitrus, Oran, Lum, Focus Sash), lifeorb (V20), shellbell
+// (V21), helmet (V22), hitstat (V23: Weakness Policy, Kee and Maranga Berry).
+// A feature is never built into a version before it (exit 2), and each line
+// counts the feature's own events (feat=), so a corpus where the feature never
+// acts is visible. The default corpus is unchanged by this code.
+//
+// Every line carries v= (the request version) and the summary line the
+// planned, started and completed battles (tools/regression-audit.sh checks them).
+//
 // It uses only the public core API and the protocol records, so the same
 // source builds against older trees.
 
@@ -357,6 +369,240 @@ static void add_weather(BattleRequest *r, uint32_t seed) {
 #undef WB
 #endif
 
+// ------------------------------------------------------------- feature corpora
+enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_COUNT };
+static const struct { const char *name; uint8_t since; } features[F_COUNT] = {
+    {"none", 11}, {"terrain", 16}, {"items17", 17}, {"items18", 18}, {"items19", 19},
+    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23},
+};
+static unsigned feature;
+
+#if defined(BATTLE_REQUEST_VERSION_TERRAIN)
+static BattleModifier fmodr(uint8_t stage, uint8_t percent, uint8_t k0, uint8_t a0, uint8_t k1, uint8_t a1) {
+    return (BattleModifier){stage, percent, {{k0, a0}, {k1, a1}}};
+}
+
+static void add_terrain(BattleRequest *r, uint32_t seed) {
+    BattleTerrainRules *t = &r->terrain;
+    memset(t, 0, sizeof *t);
+    t->airborne_type = BABIL_NO_TYPE;
+    t->terrain[BTERRAIN_ELECTRIC - 1].flags = BTKF_NO_SLEEP;
+    t->terrain[BTERRAIN_GRASSY - 1].heal_divisor = 16;
+    t->terrain[BTERRAIN_MISTY - 1].flags = BTKF_NO_STATUS | BTKF_NO_CONFUSION;
+    t->terrain[BTERRAIN_PSYCHIC - 1].flags = BTKF_BLOCK_PRIORITY;
+    const BattleModifier records[] = {
+        fmodr(BMOD_POWER, 130, BPRED_ON_TERRAIN, BTERRAIN_BIT(BTERRAIN_GRASSY), BPRED_MOVE_TYPE, T_GRASS),
+        fmodr(BMOD_POWER, 130, BPRED_ON_TERRAIN, BTERRAIN_BIT(BTERRAIN_ELECTRIC), BPRED_MOVE_TYPE, T_ELECTRIC),
+        fmodr(BMOD_POWER, 50, BPRED_ON_TERRAIN | BPRED_DEFENDER, BTERRAIN_BIT(BTERRAIN_MISTY), BPRED_MOVE_TYPE, T_GHOST),
+    };
+    t->modifier_count = sizeof records / sizeof *records;
+    for (unsigned i = 0; i < t->modifier_count; ++i) t->modifiers[i] = records[i];
+    if (seed % 3 == 0) {
+        t->start_terrain = (uint8_t)(1 + rnd(BTERRAIN_KINDS));
+        t->start_turns = (uint8_t)rnd(6);
+    }
+    for (unsigned side = 0; side < 2; ++side) {
+        BattleEntry *e = side ? r->opponent : r->player;
+        const unsigned count = side ? r->opponent_count : r->player_count;
+        for (unsigned i = 0; i < count; ++i)
+            if (rnd(3) == 0) {
+                BattleAbility *a = &e[i].mon.ability;
+                memset(a, 0, sizeof *a);
+                a->cls = BACLASS_HOOKS;
+                a->source = (uint16_t)(500 + rnd(4));
+                a->hooks[a->count++] = hk(BABIL_ENTRY_TERRAIN, (uint8_t)(1 + a->source - 500), 0, 5, 0, 0, 0, 0);
+                e[i].record.ability = a->source;
+                assert(battle_ability_valid(a, NTYPES, r->version));
+            }
+    }
+}
+#endif
+
+#if defined(BATTLE_REQUEST_VERSION_ITEMS)
+static BattleItemRecord hp_rec(uint8_t timing, uint8_t op, uint8_t divisor, uint8_t pred, uint8_t arg, uint8_t flags) {
+    BattleItemRecord x = {.kind = BITEM_HP, .flags = flags};
+    x.hp.timing = timing;
+    x.hp.op = op;
+    x.hp.divisor = divisor;
+    x.hp.pred = (BattlePredicate){pred, arg};
+    return x;
+}
+
+// One item of the feature (ids are the Frontier build's, names only).
+static BattleItem feature_item(unsigned which) {
+    BattleItem it = {.cls = BICLASS_RECORDS, .count = 1};
+    BattleItemRecord *x = it.records;
+    switch (feature) {
+    case F_ITEMS17:
+        if (which % 3 == 2) {  // Damp Rock / Heat Rock shape: a weather the holder sets lasts 8 turns
+            it.source = 285;
+            *x = (BattleItemRecord){.kind = BITEM_WEATHER_TURNS, .arg0 = BWEATHER_ALL, .arg2 = 8};
+        } else {               // Charcoal / Mystic Water shape
+            static const uint8_t types[] = {T_FIRE, T_WATER, T_GRASS, T_ELECTRIC, T_NORMAL, T_GHOST};
+            it.source = (uint16_t)(205 + which % 6);
+            *x = (BattleItemRecord){.kind = BITEM_MODIFIER,
+                                    .mod = fmodr(BMOD_POWER, 120, BPRED_MOVE_TYPE, types[which % 6], 0, 0)};
+        }
+        break;
+#if defined(BATTLE_REQUEST_VERSION_END_TURN_ITEMS)
+    case F_ITEMS18:
+        it.source = which & 1 ? 487 : 472;  // Black Sludge (heals Ghost here) / Leftovers
+        *x = hp_rec(BITIME_END_TURN, BIHP_HEAL, 16, which & 1 ? BPRED_HAS_TYPE : BPRED_NONE, which & 1 ? T_GHOST : 0, 0);
+        if (which & 1) {
+            it.count = 2;
+            x[1] = hp_rec(BITIME_END_TURN, BIHP_DAMAGE, 8, BPRED_NONE, 0, 0);
+        }
+        break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_CONSUMABLE_ITEMS)
+    case F_ITEMS19:
+        switch (which % 4) {
+        case 0: it.source = 523; *x = hp_rec(BITIME_HP_THRESHOLD, BIHP_HEAL, 4, BPRED_HP_AT_MOST, 2, BIREC_CONSUMED); break;
+        case 1: it.source = 520; *x = hp_rec(BITIME_HP_THRESHOLD, BIHP_HEAL_FIXED, 10, BPRED_HP_AT_MOST, 2, BIREC_CONSUMED); break;
+        case 2:
+            it.source = 522;
+            *x = (BattleItemRecord){.kind = BITEM_CURE, .flags = BIREC_CONSUMED};
+            x->cure.timing = BITIME_STATUS;
+            x->cure.status = 0xfe;
+            x->cure.volatiles = BIVOL_CONFUSION;
+            break;
+        default:
+            it.source = 481;
+            *x = (BattleItemRecord){.kind = BITEM_ENDURE, .flags = BIREC_CONSUMED};
+            x->endure.timing = BITIME_LETHAL_HIT;
+            x->endure.condition = BIEND_FULL_HP;
+            break;
+        }
+        break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_MOVE_ITEMS)
+    case F_LIFE_ORB:
+        it.source = 270;
+        it.count = 2;
+        x[0] = (BattleItemRecord){.kind = BITEM_MODIFIER, .mod = fmodr(BMOD_FINAL | BMOD_FLOORED, 130, 0, 0, 0, 0)};
+        x[1] = hp_rec(BITIME_AFTER_MOVE, BIHP_DAMAGE, 10, BPRED_NONE, 0, 0);
+        break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_AFTER_MOVE_HEAL)
+    case F_SHELL_BELL:
+        it.source = 253;
+        *x = hp_rec(BITIME_AFTER_MOVE, BIHP_HEAL_DEALT, 8, BPRED_NONE, 0, 0);
+        break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_ON_HIT_ITEMS)
+    case F_HELMET:
+        it.source = 540;
+        *x = hp_rec(BITIME_CONTACT_HIT, BIHP_DAMAGE_ATTACKER, 6, BPRED_NONE, 0, 0);
+        break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS)
+    case F_HIT_STAT:
+        *x = (BattleItemRecord){.kind = BITEM_STAGE, .flags = BIREC_CONSUMED};
+        if (which % 3 == 0) {
+            it.source = 502;  // Weakness Policy
+            x->stage.timing = BITIME_TARGET_HIT;
+            x->stage.condition = BISTG_SUPER_EFFECTIVE;
+            x->stage.stats = (1u << BSTAT_ATK) | (1u << BSTAT_SPA);
+            x->stage.delta = 2;
+            x->stage.rule = BISTG_ALWAYS;
+        } else {
+            const bool kee = which % 3 == 1;
+            it.source = kee ? 579 : 580;
+            x->stage.timing = BITIME_MOVE_DAMAGED;
+            x->stage.condition = BISTG_MOVE_CATEGORY;
+            x->stage.arg = kee ? BCAT_PHYSICAL : BCAT_SPECIAL;
+            x->stage.stats = (uint8_t)(1u << (kee ? BSTAT_DEF : BSTAT_SPD));
+            x->stage.delta = 1;
+            x->stage.rule = BISTG_NEEDS_ROOM;
+        }
+        break;
+#endif
+    default:
+        it.cls = BICLASS_NONE;
+        it.count = 0;
+        break;
+    }
+    return it;
+}
+
+static void add_items(BattleRequest *r) {
+    r->rules &= (uint16_t)~RULE_IGNORE_ITEMS;
+    for (unsigned side = 0; side < 2; ++side) {
+        BattleEntry *e = side ? r->opponent : r->player;
+        const unsigned count = side ? r->opponent_count : r->player_count;
+        for (unsigned i = 0; i < count; ++i) {
+            if (rnd(4) == 0) continue;  // some hold nothing
+            e[i].mon.item = feature_item(rnd(12));
+            e[i].record.held_item = e[i].mon.item.source;
+            assert(battle_item_valid(&e[i].mon.item, e[i].record.held_item, NTYPES, r->version));
+        }
+    }
+}
+#endif
+
+static void add_feature(BattleRequest *r, uint32_t seed) {
+    (void)seed;
+#if defined(BATTLE_REQUEST_VERSION_TERRAIN)
+    if (feature == F_TERRAIN) add_terrain(r, seed);
+#endif
+#if defined(BATTLE_REQUEST_VERSION_ITEMS)
+    if (feature >= F_ITEMS17) add_items(r);
+#endif
+}
+
+// The feature's own events in `log`; `r` gives the holders' items and moves.
+static const BattleEntry *entry_at(const Battle *b, const BattleRequest *r, Position p) {
+    if (p.side > 1 || p.slot >= b->sides[p.side].active_count) return NULL;
+    const unsigned i = b->sides[p.side].active[p.slot];
+    if (i >= (p.side ? r->opponent_count : r->player_count)) return NULL;  // an empty position
+    return p.side ? &r->opponent[i] : &r->player[i];
+}
+
+static unsigned feature_events(const Battle *b, const BattleRequest *r, const EventLog *log) {
+    unsigned n = 0;
+    for (unsigned i = 0; i < log->count; ++i) {
+        const BattleEvent *e = &log->events[i];
+        switch (feature) {
+#if defined(BATTLE_REQUEST_VERSION_TERRAIN)
+        case F_TERRAIN:
+            n += e->kind == EV_TERRAIN_START || e->kind == EV_TERRAIN_HEAL || e->kind == EV_TERRAIN_BLOCK;
+            break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_ITEMS)
+        case F_ITEMS17: {
+            const BattleEntry *u = entry_at(b, r, e->user);
+            if (!u || u->mon.item.cls != BICLASS_RECORDS) break;
+            const BattleItemRecord *x = &u->mon.item.records[0];
+            if (e->kind == EV_WEATHER_START && x->kind == BITEM_WEATHER_TURNS && e->amount == x->arg2) ++n;
+            if (e->kind == EV_DAMAGE && x->kind == BITEM_MODIFIER)
+                for (unsigned m = 0; m < 4; ++m)
+                    if (u->record.moves[m] == e->move_id && u->mon.moves[m].type == x->mod.pred[0].arg) {
+                        ++n;
+                        break;
+                    }
+            break;
+        }
+#endif
+#if defined(BATTLE_REQUEST_VERSION_END_TURN_ITEMS)
+        case F_ITEMS18: case F_LIFE_ORB: case F_SHELL_BELL: case F_HELMET:
+            n += e->kind == EV_ITEM_HEAL || e->kind == EV_ITEM_DAMAGE;
+            break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_CONSUMABLE_ITEMS)
+        case F_ITEMS19:
+            n += e->kind == EV_ITEM_CURE || e->kind == EV_ITEM_ENDURE || e->kind == EV_ITEM_CONSUMED;
+            break;
+        case F_HIT_STAT:
+            n += e->kind == EV_ITEM_CONSUMED;
+            break;
+#endif
+        default:
+            break;
+        }
+    }
+    return n;
+}
+
 // Version 11 and older carry one hook without flags and no V12 kind: the first
 // hook of an ability that fits is kept, any other ability becomes none.
 static void old_ability(BattleAbility *a, uint8_t version) {
@@ -420,6 +666,7 @@ static void build(BattleRequest *r, uint8_t format, uint32_t seed, uint8_t versi
 #ifdef BATTLE_REQUEST_VERSION_WEATHER
     if (version >= BATTLE_REQUEST_VERSION_WEATHER) add_weather(r, seed);
 #endif
+    if (feature) add_feature(r, seed);
 }
 
 static uint32_t hash_events(uint32_t h, const EventLog *log) {
@@ -460,9 +707,25 @@ static uint32_t hash_state(const Battle *b) {
     return h;
 }
 
+#ifndef BATTLE_TRACE_NO_MAIN  // battle_logsim.c reuses the corpus builder
 int main(int argc, char **argv) {
-    const uint8_t version = (uint8_t)(argc > 1 ? atoi(argv[1]) : BATTLE_REQUEST_VERSION_ABILITY_HOOKS);
+    if (argc > 2 && strcmp(argv[1], "-feature") == 0) {
+        for (feature = 1; feature < F_COUNT && strcmp(features[feature].name, argv[2]) != 0; ++feature) {}
+        if (feature == F_COUNT) {
+            fprintf(stderr, "unknown feature %s\n", argv[2]);
+            return 2;
+        }
+        argv += 2;
+        argc -= 2;
+    }
+    const uint8_t version = (uint8_t)(argc > 1 ? atoi(argv[1]) : (feature ? features[feature].since
+                                                                          : BATTLE_REQUEST_VERSION_ABILITY_HOOKS));
     const unsigned seeds = argc > 2 ? (unsigned)atoi(argv[2]) : 300;
+    if (feature && version < features[feature].since) {  // never force a feature into an older version
+        fprintf(stderr, "feature %s needs version %u or later\n", features[feature].name, features[feature].since);
+        return 2;
+    }
+    unsigned started = 0, completed = 0, feature_total = 0;
     static BattleRequest built, decoded;
     static uint8_t bytes[8192];
     static Battle b;
@@ -481,10 +744,13 @@ int main(int argc, char **argv) {
             const uint32_t wire = fnv(2166136261u, bytes + 1, n - 1);
             const int init = battle_init(&b, &decoded, seed);
             uint32_t events = 2166136261u;
+            unsigned feat = 0;
             if (init == BI_OK) {
+                ++started;
                 log.count = 0;
                 battle_begin(&b, &log);
                 events = hash_events(events, &log);
+                if (feature) feat += feature_events(&b, &decoded, &log);
                 for (unsigned t = 0; t < 60 && b.outcome == OUTCOME_NONE; ++t) {
                     Position pending;
                     while (battle_pending_replacement(&b, &pending)) {
@@ -494,6 +760,7 @@ int main(int argc, char **argv) {
                         log.count = 0;
                         battle_replace(&b, pending, pick, &log);
                         events = hash_events(events, &log);
+                        if (feature) feat += feature_events(&b, &decoded, &log);
                     }
                     if (b.outcome != OUTCOME_NONE) break;
                     Action actions[BC_MAX_ACTIONS];
@@ -507,15 +774,28 @@ int main(int argc, char **argv) {
                     battle_run_turn(&b, actions, count, &log);
                     for (unsigned i = 0; i < log.count; ++i) damage_events += log.events[i].kind == EV_DAMAGE;
                     events = hash_events(events, &log);
+                    if (feature) feat += feature_events(&b, &decoded, &log);
                 }
+                completed += b.outcome != OUTCOME_NONE;
             }
+            feature_total += feat;
             const uint32_t state = hash_state(&b);
-            printf("f=%u s=%u bytes=%u wire=%08x init=%d events=%08x state=%08x turns=%u outcome=%u\n", format, seed, n,
-                   wire, init, events, state, b.turn, b.outcome);
+            if (feature)
+                printf("v=%u f=%u s=%u bytes=%u wire=%08x init=%d events=%08x state=%08x turns=%u outcome=%u feat=%u\n",
+                       version, format, seed, n, wire, init, events, state, b.turn, b.outcome, feat);
+            else
+                printf("f=%u s=%u bytes=%u wire=%08x init=%d events=%08x state=%08x turns=%u outcome=%u\n", format, seed,
+                       n, wire, init, events, state, b.turn, b.outcome);
             MIX(total, events);
             MIX(total, state);
             ++battles;
         }
-    printf("battles=%u damage_events=%u total=%08x\n", battles, damage_events, total);
+    if (feature)
+        printf("battles=%u damage_events=%u total=%08x version=%u planned=%u started=%u completed=%u feature=%s "
+               "feature_events=%u\n", battles, damage_events, total, version, 4 * seeds, started, completed,
+               features[feature].name, feature_total);
+    else
+        printf("battles=%u damage_events=%u total=%08x\n", battles, damage_events, total);
     return 0;
 }
+#endif

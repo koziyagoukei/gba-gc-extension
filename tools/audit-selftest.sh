@@ -1,0 +1,162 @@
+#!/bin/bash
+# Self-tests of the verification tools (M4-B1d-0a): each check must refuse a
+# run that compares nothing or the wrong thing. Every case below damages a
+# good run on purpose and expects the checker to FAIL; the good runs must
+# PASS. A checker that passes a damaged run fails this script.
+#
+#   tools/audit-selftest.sh
+#
+# Covered: battle_trace output (trace_check.py): 0 battles, a short count, an
+# early stop, a duplicated line, a line of another version, a result that
+# differs, a feature that never acts, a non-zero exit. Dolphin logs
+# (battle-replay, dolphin_verify.py; synthetic logs from battle-logsim): an
+# invalid request byte (CRC), a request of the wrong length, a missing chunk,
+# one battle missing, a battle logged twice, a changed event line, a log whose
+# events were lost (0 compared), a refused start without -expect-refusal, the
+# wrong expected refusal, a multi-battle log without -all, an expected value
+# that differs. Frontier coverage logs (frontier_coverage_check.py): a missing
+# chunk, a duplicated chunk, a short chunk, a total that differs, a missing
+# set line.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+out=${TMPDIR:-/tmp}/gcx-audit-selftest
+rm -rf "$out"
+mkdir -p "$out"
+P="protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c"
+B="gamecube/battle/battle_core.c gamecube/battle/battle_effects.c gamecube/battle/battle_abilities.c
+   gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c"
+for t in trace replay logsim; do
+    cc -std=c11 -O2 -Wall -Wextra -Werror -Iprotocol -Igamecube/battle $P $B "gamecube/battle/battle_$t.c" \
+        -o "$out/$t" || { echo "build of battle_$t failed"; exit 1; }
+done
+passed=0 failed=0
+ok() {  # $1 = name, $2 = expected (pass|fail), $3.. = command
+    local name=$1 want=$2; shift 2
+    "$@" > "$out/last.txt" 2>&1
+    local rc=$? got=pass
+    [ $rc -ne 0 ] && got=fail
+    if [ "$got" = "$want" ]; then
+        passed=$((passed + 1)); printf '  ok    %-52s (%s as expected)\n' "$name" "$want"
+    else
+        failed=$((failed + 1)); printf '  WRONG %-52s expected %s, got %s (rc=%d)\n' "$name" "$want" "$got" $rc
+        sed 's/^/        /' "$out/last.txt" | head -8
+    fi
+}
+tc() {  # trace_check on head file $1 against the good base, feature $2 ("" = default), version $3, exit $4
+    python3 -I tools/trace_check.py "$1" "$out/base-$2.txt" --exit "${4:-0}" --base-exit 0 --version "$3" \
+        ${2:+--feature "$2"} --seeds 30
+}
+
+echo "== battle_trace output (trace_check.py)"
+"$out/trace" 23 30 > "$out/base-.txt"
+"$out/trace" -feature hitstat 23 30 > "$out/base-hitstat.txt"
+ok "default corpus V23, unchanged"            pass tc "$out/base-.txt" "" 23
+ok "feature corpus hitstat V23, unchanged"     pass tc "$out/base-hitstat.txt" hitstat 23
+"$out/trace" 23 0 > "$out/zero.txt"
+ok "0 battles run"                             fail tc "$out/zero.txt" "" 23
+grep -v '^f=2 s=7 ' "$out/base-.txt" > "$out/short.txt"
+ok "one battle line missing (short count)"     fail tc "$out/short.txt" "" 23
+grep -v '^battles=' "$out/base-.txt" > "$out/early.txt"
+ok "no summary (stopped early)"                fail tc "$out/early.txt" "" 23
+head -60 "$out/base-.txt" > "$out/cut.txt"
+ok "cut after 60 lines"                        fail tc "$out/cut.txt" "" 23
+{ head -1 "$out/base-.txt"; cat "$out/base-.txt"; } > "$out/dup.txt"
+ok "a battle line twice"                       fail tc "$out/dup.txt" "" 23
+sed '5s/^v=23 /v=22 /' "$out/base-hitstat.txt" > "$out/ver.txt"
+ok "a line of another request version"         fail tc "$out/ver.txt" hitstat 23
+sed -E '9s/events=[0-9a-f]+/events=deadbeef/' "$out/base-.txt" > "$out/diff.txt"
+ok "one battle's events differ"                fail tc "$out/diff.txt" "" 23
+sed -E 's/feat=[0-9]+/feat=0/; s/feature_events=[0-9]+/feature_events=0/' "$out/base-hitstat.txt" > "$out/nofeat.txt"
+ok "feature never acts (and base never acts)"  fail tc "$out/nofeat.txt" hitstat 23
+sed -E '/^v=23 f=3 /s/feat=[0-9]+/feat=0/' "$out/base-hitstat.txt" > "$out/nofeat3.txt"
+ok "feature never acts in one format"          fail tc "$out/nofeat3.txt" hitstat 23
+ok "exit code 1"                               fail tc "$out/base-.txt" "" 23 1
+ok "feature forced into V22 is refused"        fail "$out/trace" -feature hitstat 22 30
+
+echo "== Dolphin logs (battle-replay, dolphin_verify.py)"
+"$out/logsim" 23 hitstat 1:3 2:4 3:5 4:6 > "$out/good.log" 2> /dev/null
+"$out/logsim" 23 - 1:9:refuse > "$out/refused.log" 2> /dev/null
+"$out/logsim" 23 hitstat 2:4 > "$out/one.log" 2> /dev/null
+dv() { python3 -I tools/dolphin_verify.py --replay "$out/replay" "$@"; }
+ok "4 synthetic battles, all formats"          pass dv "$out/good.log" --battles 4
+ok "battle-replay -all on them"                pass "$out/replay" "$out/good.log" -all
+ok "battle-replay on one battle"               pass "$out/replay" "$out/one.log"
+ok "a log of 4 battles without -all/-battle"   fail "$out/replay" "$out/good.log"
+ok "-battle 5 of 4"                            fail "$out/replay" "$out/good.log" -battle 5
+# a request byte changed (the CRC no longer holds); the first PH9 line of battle 2
+awk '/PH9 REQ 0040/ && !done { n++; if (n == 2) { sub(/REQ 0040 ../, "REQ 0040 ff"); done = 1 } } { print }' \
+    "$out/good.log" > "$out/badbyte.log"
+ok "a request byte changed: dolphin_verify"    fail dv "$out/badbyte.log" --battles 4
+ok "a request byte changed: battle-replay"     fail "$out/replay" "$out/badbyte.log" -all
+sed -E '0,/request=[0-9]+/s/request=([0-9]+)/request=1/' "$out/good.log" > "$out/badlen.log"
+ok "MODE announces another length"             fail dv "$out/badlen.log" --battles 4
+awk '/PH9 REQ 0020/ && !done { done = 1; next } { print }' "$out/good.log" > "$out/gap.log"
+ok "a request chunk missing"                   fail "$out/replay" "$out/gap.log" -battle 1
+awk '/PH3 MODE/ { n++ } n != 3 { print }' "$out/good.log" > "$out/missing.log"
+ok "one battle missing (3 of 4)"               fail dv "$out/missing.log" --battles 4
+cat "$out/good.log" "$out/one.log" > "$out/twice.log"
+ok "a battle logged twice"                     fail dv "$out/twice.log" --battles 5
+awk '/PH3 EVENT turn=1 kind=2 / && !done { sub(/amount=[0-9]+/, "amount=999"); done = 1 } { print }' \
+    "$out/good.log" > "$out/event.log"
+ok "one event line changed"                    fail dv "$out/event.log" --battles 4
+grep -v 'PH3 EVENT\|PH8 STATE' "$out/one.log" > "$out/noevents.log"
+ok "every event line lost (0 compared)"        fail "$out/replay" "$out/noevents.log"
+ok "  ... dolphin_verify"                      fail dv "$out/noevents.log" --battles 1
+ok "refused start, plain replay"               fail "$out/replay" "$out/refused.log"
+ok "refused start, expected reason"            pass "$out/replay" "$out/refused.log" -expect-refusal BI_UNSUPPORTED_ABILITY
+ok "refused start, another expected reason"    fail "$out/replay" "$out/refused.log" -expect-refusal BI_UNSUPPORTED_MOVE
+ok "a battle that starts, expected refusal"    fail "$out/replay" "$out/one.log" -expect-refusal BI_UNSUPPORTED_ABILITY
+ok "a refused battle among good ones"          fail dv "$out/good.log" "$out/refused.log" --battles 5
+ok "an empty log"                              fail "$out/replay" /dev/null
+dv "$out/good.log" --dump-observed "$out/observed.json" > /dev/null
+ok "expected values (as observed)"             pass dv "$out/good.log" --expected "$out/observed.json"
+python3 - "$out/observed.json" "$out/wrong.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d['battles']['L4']['uses'][0]['stages'][0][1] += 1      # one stage the log did not reach
+json.dump(d, open(sys.argv[2], 'w'))
+EOF
+ok "an expected stage that differs"            fail dv "$out/good.log" --expected "$out/wrong.json"
+python3 - "$out/observed.json" "$out/extra.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d['battles']['L7'] = dict(d['battles']['L3'])               # a Lab the log does not hold
+json.dump(d, open(sys.argv[2], 'w'))
+EOF
+ok "an expected Lab missing from the log"      fail dv "$out/good.log" --expected "$out/extra.json"
+python3 - "$out/observed.json" "$out/gba.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d['refused_on_gba']['L5'] = d['battles'].pop('L5')          # refused on the GBA, yet a request came
+json.dump(d, open(sys.argv[2], 'w'))
+EOF
+ok "a GBA refusal that sent a request"         fail dv "$out/good.log" --expected "$out/gba.json"
+
+echo "== Frontier coverage logs (frontier_coverage_check.py)"
+python3 - "$out" <<'EOF'
+import sys
+out = sys.argv[1]
+good = []
+for c in range(17):
+    good.append('COVER23 chunk=%d sets=120 v22=118/70/70/8 v23=118/70/70/8 holders=0' % c)
+for s in range(2040):
+    good.append('SBDB set=%d sp=1' % s)
+open(out + '/cov-good.log', 'w').write('\n'.join(good) + '\n')
+def write(name, lines): open(out + '/' + name, 'w').write('\n'.join(lines) + '\n')
+write('cov-missing.log', [l for l in good if not l.startswith('COVER23 chunk=16 ')])
+write('cov-dup.log', good + [good[3]])
+write('cov-short.log', [l.replace('sets=120', 'sets=119') if l.startswith('COVER23 chunk=5 ') else l for l in good])
+write('cov-set.log', [l for l in good if l != 'SBDB set=777 sp=1'])
+EOF
+fc() { python3 -I tools/frontier_coverage_check.py "$@"; }
+T="--require COVER23 --expect COVER23:v23=2006/1190/1190/136"
+ok "17 chunks, 2,040 sets"                     pass fc "$out/cov-good.log" $T
+ok "chunk 16 missing"                          fail fc "$out/cov-missing.log" --require COVER23
+ok "chunk 3 twice"                             fail fc "$out/cov-dup.log" --require COVER23
+ok "chunk 5 short of a set"                    fail fc "$out/cov-short.log" --require COVER23
+ok "set 777 missing"                           fail fc "$out/cov-set.log" --require COVER23
+ok "totals differ from the expected"           fail fc "$out/cov-good.log" --expect COVER23:v23=1996/1195/1195/133
+ok "required tag absent"                       fail fc "$out/cov-good.log" --require COVER22
+
+echo "self-test: $passed as expected, $failed wrong"
+[ "$failed" = 0 ]

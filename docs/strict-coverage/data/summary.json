@@ -1,0 +1,405 @@
+{
+ "totals": {
+  "built": 1996,
+  "items": 1195,
+  "strictItems": 1195,
+  "strictAll": 133
+ },
+ "expected": {
+  "built": 1996,
+  "items": 1195,
+  "strictItems": 1195,
+  "strictAll": 133
+ },
+ "matches_expected": true,
+ "chunks": 17,
+ "sets": 2040,
+ "tables": {
+  "moves": 536,
+  "abilities": 250
+ },
+ "sets_by_blocker_kind": {
+  "ability": 1206,
+  "item": 695,
+  "item+ability": 70,
+  "item+move": 62,
+  "move": 1593
+ },
+ "blocker_kind_combinations": {
+  "ability+move": 527,
+  "move": 417,
+  "ability+item+move": 323,
+  "item+move": 213,
+  "ability": 141,
+  "none": 133,
+  "ability+item": 114,
+  "ability+item+ability+move": 51,
+  "item": 45,
+  "ability+item+move+move": 31,
+  "item+move+move": 26,
+  "ability+item+ability": 14,
+  "ability+item+ability+item+move+move": 5
+ },
+ "blockers_per_set": {
+  "0": 133,
+  "1": 387,
+  "2": 646,
+  "3": 524,
+  "4": 267,
+  "5": 70,
+  "6": 13
+ },
+ "distinct_elements": 574,
+ "greedy_families": [
+  {
+   "family": "move-effect:EFFECT_ROOST",
+   "elements": [
+    "move:MOVE_ROOST"
+   ],
+   "marginal": 19,
+   "cumulative": 19
+  },
+  {
+   "family": "move-effect:EFFECT_STEALTH_ROCK",
+   "elements": [
+    "move:MOVE_STEALTH_ROCK"
+   ],
+   "marginal": 14,
+   "cumulative": 33
+  },
+  {
+   "family": "move-effect:EFFECT_SUCKER_PUNCH",
+   "elements": [
+    "move:MOVE_SUCKER_PUNCH",
+    "move:MOVE_THUNDERCLAP"
+   ],
+   "marginal": 15,
+   "cumulative": 48
+  },
+  {
+   "family": "move-effect:EFFECT_TAUNT",
+   "elements": [
+    "move:MOVE_TAUNT"
+   ],
+   "marginal": 14,
+   "cumulative": 62
+  },
+  {
+   "family": "move-hit-flags:SECONDARY",
+   "elements": [
+    "move:MOVE_ALLURING_VOICE",
+    "move:MOVE_ANCHOR_SHOT",
+    "move:MOVE_BRICK_BREAK",
+    "move:MOVE_BUG_BITE",
+    "move:MOVE_CLEAR_SMOG",
+    "move:MOVE_DIRE_CLAW",
+    "move:MOVE_FEINT",
+    "move:MOVE_GLAIVE_RUSH",
+    "move:MOVE_GLITZY_GLOW",
+    "move:MOVE_INCINERATE",
+    "move:MOVE_INFESTATION",
+    "move:MOVE_JAW_LOCK",
+    "move:MOVE_MAGMA_STORM",
+    "move:MOVE_MAKE_IT_RAIN",
+    "move:MOVE_OUTRAGE",
+    "move:MOVE_PETAL_DANCE",
+    "move:MOVE_PLASMA_FISTS",
+    "move:MOVE_PLUCK",
+    "move:MOVE_PSYCHIC_FANGS",
+    "move:MOVE_PSYCHIC_NOISE",
+    "move:MOVE_SALT_CURE",
+    "move:MOVE_SAPPY_SEED",
+    "move:MOVE_SNAP_TRAP",
+    "move:MOVE_SPARKLING_ARIA",
+    "move:MOVE_SPARKLY_SWIRL",
+    "move:MOVE_SPECTRAL_THIEF",
+    "move:MOVE_SPIRIT_SHACKLE",
+    "move:MOVE_SYRUP_BOMB",
+    "move:MOVE_THRASH",
+    "move:MOVE_THROAT_CHOP",
+    "move:MOVE_TRI_ATTACK",
+    "move:MOVE_WHIRLPOOL"
+   ],
+   "marginal": 16,
+   "cumulative": 78
+  },
+  {
+   "family": "item-hold:HOLD_EFFECT_ASSAULT_VEST",
+   "elements": [
+    "item:ITEM_ASSAULT_VEST"
+   ],
+   "marginal": 15,
+   "cumulative": 93
+  },
+  {
+   "family": "move-effect:EFFECT_KNOCK_OFF",
+   "elements": [
+    "move:MOVE_KNOCK_OFF"
+   ],
+   "marginal": 17,
+   "cumulative": 110
+  },
+  {
+   "family": "gate:gimmick-item+held-item-move",
+   "elements": [
+    "item+move:ITEM_ABSOLITE+held-item-move",
+    "item+move:ITEM_BANETTITE+held-item-move",
+    "item+move:ITEM_BEEDRILLITE+held-item-move",
+    "item+move:ITEM_BUGINIUM_Z+held-item-move",
+    "item+move:ITEM_DARKINIUM_Z+held-item-move",
+    "item+move:ITEM_DRAGONIUM_Z+held-item-move",
+    "item+move:ITEM_ELECTRIUM_Z+held-item-move",
+    "item+move:ITEM_FIGHTINIUM_Z+held-item-move",
+    "item+move:ITEM_FIRIUM_Z+held-item-move",
+    "item+move:ITEM_FLYINIUM_Z+held-item-move",
+    "item+move:ITEM_GALLADITE+held-item-move",
+    "item+move:ITEM_GHOSTIUM_Z+held-item-move",
+    "item+move:ITEM_GOLURKITE+held-item-move",
+    "item+move:ITEM_GRASSIUM_Z+held-item-move",
+    "item+move:ITEM_GROUNDIUM_Z+held-item-move",
+    "item+move:ITEM_ICIUM_Z+held-item-move",
+    "item+move:ITEM_MALAMARITE+held-item-move",
+    "item+move:ITEM_MAWILITE+held-item-move",
+    "item+move:ITEM_NORMALIUM_Z+held-item-move",
+    "item+move:ITEM_POISONIUM_Z+held-item-move",
+    "item+move:ITEM_SABLENITE+held-item-move",
+    "item+move:ITEM_SCIZORITE+held-item-move",
+    "item+move:ITEM_SCRAFTINITE+held-item-move",
+    "item+move:ITEM_STEELIUM_Z+held-item-move",
+    "item+move:ITEM_ZERAORITE+held-item-move"
+   ],
+   "marginal": 19,
+   "cumulative": 129
+  },
+  {
+   "family": "move-hit-flags:OTHER",
+   "elements": [
+    "move:MOVE_BLOOD_MOON",
+    "move:MOVE_CHIP_AWAY",
+    "move:MOVE_DARKEST_LARIAT",
+    "move:MOVE_EXPLOSION",
+    "move:MOVE_FLOWER_TRICK",
+    "move:MOVE_FROST_BREATH",
+    "move:MOVE_GIGATON_HAMMER",
+    "move:MOVE_MATCHA_GOTCHA",
+    "move:MOVE_MOONGEIST_BEAM",
+    "move:MOVE_PYRO_BALL",
+    "move:MOVE_SACRED_FIRE",
+    "move:MOVE_SACRED_SWORD",
+    "move:MOVE_SCALD",
+    "move:MOVE_SCORCHING_SANDS",
+    "move:MOVE_SELF_DESTRUCT",
+    "move:MOVE_SIZZLY_SLIDE",
+    "move:MOVE_STEAM_ERUPTION",
+    "move:MOVE_STORM_THROW",
+    "move:MOVE_SUNSTEEL_STRIKE",
+    "move:MOVE_SURGING_STRIKES",
+    "move:MOVE_WICKED_BLOW"
+   ],
+   "marginal": 18,
+   "cumulative": 147
+  },
+  {
+   "family": "ability:ABILITY_PRESSURE",
+   "elements": [
+    "ability:ABILITY_PRESSURE"
+   ],
+   "marginal": 16,
+   "cumulative": 163
+  },
+  {
+   "family": "item-hold:HOLD_EFFECT_CHOICE_SCARF",
+   "elements": [
+    "item:ITEM_CHOICE_SCARF"
+   ],
+   "marginal": 16,
+   "cumulative": 179
+  },
+  {
+   "family": "move-effect:EFFECT_HIDDEN_POWER",
+   "elements": [
+    "move:MOVE_HIDDEN_POWER"
+   ],
+   "marginal": 16,
+   "cumulative": 195
+  },
+  {
+   "family": "item-hold:HOLD_EFFECT_CHOICE_SPECS",
+   "elements": [
+    "item:ITEM_CHOICE_SPECS"
+   ],
+   "marginal": 16,
+   "cumulative": 211
+  },
+  {
+   "family": "ability:ABILITY_BEAST_BOOST",
+   "elements": [
+    "ability:ABILITY_BEAST_BOOST"
+   ],
+   "marginal": 16,
+   "cumulative": 227
+  },
+  {
+   "family": "move-effect:EFFECT_LOW_KICK",
+   "elements": [
+    "move:MOVE_GRASS_KNOT",
+    "move:MOVE_LOW_KICK"
+   ],
+   "marginal": 13,
+   "cumulative": 240
+  },
+  {
+   "family": "move-effect:EFFECT_TRICK",
+   "elements": [
+    "move:MOVE_SWITCHEROO",
+    "move:MOVE_TRICK"
+   ],
+   "marginal": 13,
+   "cumulative": 253
+  },
+  {
+   "family": "move-effect:EFFECT_PSYSHOCK",
+   "elements": [
+    "move:MOVE_PSYSHOCK",
+    "move:MOVE_SECRET_SWORD"
+   ],
+   "marginal": 14,
+   "cumulative": 267
+  },
+  {
+   "family": "ability:ABILITY_REGENERATOR",
+   "elements": [
+    "ability:ABILITY_REGENERATOR"
+   ],
+   "marginal": 14,
+   "cumulative": 281
+  },
+  {
+   "family": "move-effect:EFFECT_NON_VOLATILE_STATUS",
+   "elements": [
+    "move:MOVE_SLEEP_POWDER",
+    "move:MOVE_SPORE",
+    "move:MOVE_STUN_SPORE"
+   ],
+   "marginal": 16,
+   "cumulative": 297
+  },
+  {
+   "family": "ability:ABILITY_JUSTIFIED",
+   "elements": [
+    "ability:ABILITY_JUSTIFIED"
+   ],
+   "marginal": 14,
+   "cumulative": 311
+  },
+  {
+   "family": "move-effect:EFFECT_TRICK_ROOM",
+   "elements": [
+    "move:MOVE_TRICK_ROOM"
+   ],
+   "marginal": 13,
+   "cumulative": 324
+  },
+  {
+   "family": "move-effect:EFFECT_RECOIL",
+   "elements": [
+    "move:MOVE_FLARE_BLITZ"
+   ],
+   "marginal": 12,
+   "cumulative": 336
+  },
+  {
+   "family": "item-hold:HOLD_EFFECT_HEAVY_DUTY_BOOTS",
+   "elements": [
+    "item:ITEM_HEAVY_DUTY_BOOTS"
+   ],
+   "marginal": 13,
+   "cumulative": 349
+  },
+  {
+   "family": "ability:ABILITY_QUARK_DRIVE",
+   "elements": [
+    "ability:ABILITY_QUARK_DRIVE"
+   ],
+   "marginal": 13,
+   "cumulative": 362
+  },
+  {
+   "family": "move-effect:EFFECT_REST",
+   "elements": [
+    "move:MOVE_REST"
+   ],
+   "marginal": 12,
+   "cumulative": 374
+  }
+ ],
+ "bundle_order": [
+  {
+   "bundle": "E7_action_limits",
+   "marginal": 46,
+   "strict_total": 179,
+   "items_total": 1502
+  },
+  {
+   "bundle": "E8_self_heal",
+   "marginal": 46,
+   "strict_total": 225,
+   "items_total": 1502
+  },
+  {
+   "bundle": "E6_damage_formula",
+   "marginal": 54,
+   "strict_total": 279,
+   "items_total": 1502
+  },
+  {
+   "bundle": "E1_exporter_only",
+   "marginal": 57,
+   "strict_total": 336,
+   "items_total": 1502
+  },
+  {
+   "bundle": "E3_hit_triggers",
+   "marginal": 65,
+   "strict_total": 401,
+   "items_total": 1502
+  },
+  {
+   "bundle": "E9_hazards",
+   "marginal": 64,
+   "strict_total": 465,
+   "items_total": 1578
+  },
+  {
+   "bundle": "E4_move_flag_modifiers",
+   "marginal": 62,
+   "strict_total": 527,
+   "items_total": 1578
+  },
+  {
+   "bundle": "E5_thaw_user",
+   "marginal": 44,
+   "strict_total": 571,
+   "items_total": 1578
+  },
+  {
+   "bundle": "E11_switch_out_pp",
+   "marginal": 46,
+   "strict_total": 617,
+   "items_total": 1578
+  },
+  {
+   "bundle": "E10_priority_peek",
+   "marginal": 42,
+   "strict_total": 659,
+   "items_total": 1578
+  },
+  {
+   "bundle": "E2_field_modifiers",
+   "marginal": 41,
+   "strict_total": 700,
+   "items_total": 1598
+  }
+ ],
+ "masked_gate_sets": 46
+}
