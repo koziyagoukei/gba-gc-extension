@@ -595,3 +595,23 @@ only "absent from the logs" to the tool: confirm it on the GBA screen.
 `tools/e1_compat_diff.py` accepts Labs added after BASE (every BASE Lab must be
 equal); run the compat hash on its own (`TESTS="GC E1 compat hash"`): inside a
 full `make check` the Lab and fixture hashes pick up state of earlier tests.
+
+## M4-B1d-0e: move names on the battle screen
+
+```sh
+tools/scene-test.sh            # scene.c of the working tree
+tools/scene-test.sh 077bdca    # scene.c before the fix: fails (no move name shown)
+SANITIZE="-fsanitize=address,undefined" tools/scene-test.sh
+SCENE_DEBUG=3:46 tools/scene-test.sh   # print one battle's events and panels
+```
+
+`gamecube/presentation/scene_test.c` plays battle_trace's corpus (V12, V23,
+V23 hitstat, E1 move ids, low PP for Struggle, uncached labels) through the
+real core, animation and scene.c; `render.h` and the label lookups are
+recorders (`gamecube/presentation/test_stub/gccore.h` stands in for libogc).
+It checks the message panel: one "Move used" per presented EV_MOVE_USED with
+that move's label beside a Pokemon that knows it, no move label under another
+message or on the choice screen, and every turn finishes; it fails if a case
+(miss, no effect, multi-hit, spread, failure, status-only, Struggle,
+flinch/recharge/blocked, a repeated move, each format) never happens. See
+[presentation.md](presentation.md#move-name-display-m4-b1d-0e).

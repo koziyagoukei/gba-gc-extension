@@ -53,3 +53,34 @@ The battle still requests GBA front/back sprites (including the correct palette/
 The companion DOL grew from 218,048 B to 223,008 B (+4,960 B). ELF text/data/BSS grew by 3,096 / 1,876 / 35,424 B (+40,396 B total); the largest addition is the generated 160×96 RGB5A3 backdrop (30,720 B). The cache arena budget remains 2 MiB and the GX framebuffer count is unchanged. No GBA rebuild or new GBA RAM/ROM allocation is required for this presentation.
 
 Double needs a second anchor per side and shared message/HUD placement that leaves room for four battlers. Triple needs three anchors per side, distinct HUD and target positions, and a view that keeps center/edge reach readable. Add each table to the layout registry after its logical slot order is specified by the core and protocol. Rotation can use the same six position anchors plus a separate foreground/wing placement and a presentation event for the rotation. Adding a table alone does not enable a new battle format.
+
+## Move-name display (M4-B1d-0e)
+
+From M4-W (cc836af, release 9) to M4-B1d-0d the message panel said "Move used"
+and the user's name, never the move. cc836af added the weather-damage branch
+to `draw_message` (scene.c) and the `MSG_MOVE` block ended up inside it; a
+move message is taken by the branch above (the one that draws the user's
+name), so the move label was fetched (battle_view.c plans every known move's
+label) but never drawn. The block is back in the name branch: the second
+column shows the move's game-rendered label, "Struggle" for Struggle, or
+"Move #id" if the label is not in the cache. The 72-key asset plan is
+unchanged (move labels were always in it).
+
+With the name visible, a one-frame mismatch showed up: on EV_SHIFT the slot
+swap ran one tick before the shift's message, so for one frame the previous
+move's name stood beside the Pokemon that had just moved into that slot.
+`animation.c` now queues the shift message first (same tick, same 22-frame
+wait; the corpus plays the same 1,604,806 frames before and after).
+
+Checks: `tools/scene-test.sh` (before the fix, with `tools/scene-test.sh
+077bdca`: 0 of 13,146 uses shown; after: all 13,146, 349 of them as "Move #id"
+by design), `presentation_test` (shift order; fails on the old animation.c).
+Dolphin 2609b, 17 Labs on the new DOL (L194, 198, 202, 203, 204, 210, 218,
+220, 141, 154, 138, 99, 92, 103, 76, 78, 45) and L194 on the old DOL: the name
+matches every MOVE_USED; none on flinch, recharge, the choice screen or the
+next turn; spread and multi-hit moves show it once. Battle lines, requests and
+results are identical to the earlier logs. companion.dol 367,648 → 367,712 B
+(text +64), host.dol and ROM unchanged. Not seen on Dolphin: full paralysis
+(no Lab has one; the scene test covers it). Screen captures were taken every
+~0.2 s, so one-frame defects are left to the scene test. Dense kana labels
+are hard to read at this size (an existing property of every label).
