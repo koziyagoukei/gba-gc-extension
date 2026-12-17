@@ -35,6 +35,9 @@ def lab(n, fmt, case, strict=True, version=23, strict_items=False, **checks):
     LABS[n] = (fmt, version, strict, strict_items, case, checks)
 
 
+IGNORE_ITEMS = 0x02  # not strict, and an item the GC cannot run: every item off (L246: Normalium Z beside Knock Off)
+
+
 def hit(move, eff, ref=None, user=(0, 0), target=(1, 0)):
     return {'user': list(user), 'target': list(target), 'move': move, 'eff': eff, 'ref': ref, 'first': True}
 
@@ -151,7 +154,7 @@ lab(244, SINGLE, 'set 1132 Type: Null: Battle Armor NONE and Return', strict_ite
     plan='Return (slot 2)')
 lab(245, SINGLE, 'set 159 Pinsir, not strict: built since E1, Frustration usable', strict=False,
     entries=[dict(lead({0: plain(FRUSTRATION, NORMAL, 102, PHYSICAL)}), friendship=0)])
-lab(246, SINGLE, 'set 605 Ambipom, not strict: built since E1, Return usable', strict=False,
+lab(246, SINGLE, 'set 605 Ambipom, not strict: built since E1, Return usable; items normalised', strict=False, items_off=True,
     entries=[dict(lead({0: plain(RETURN, NORMAL, 102, PHYSICAL)}), friendship=255)])
 lab(247, SINGLE, 'set 159, strict: refused by the core (Storm Throw and others)',
     entries=[lead({0: plain(FRUSTRATION, NORMAL, 102, PHYSICAL)})], expect_refusal='BI_UNSUPPORTED_MOVE')
@@ -181,7 +184,7 @@ def main():
         if n not in built:
             problems.append('L%d: no E1LAB line in %s' % (n, log))
             continue
-        rules = BASE | (STRICT if strict else 0) | (STRICT_ITEMS if strict_items else 0)
+        rules = BASE | (STRICT if strict else 0) | (STRICT_ITEMS if strict_items else 0) | (IGNORE_ITEMS if c.get('items_off') else 0)
         if int(built[n]['rules']) != rules or int(built[n]['v']) != version:
             problems.append('L%d: exporter test rules %04x v%s, designed %04x v%d' % (
                 n, int(built[n]['rules']), built[n]['v'], rules, version))
@@ -261,7 +264,7 @@ def main():
                   '(test/battle/gc_e1_lab_reference.c), not GC output; bytes from gc_e1_lab_export.c',
         'battle_id_base': '0x4C414200',
         'checked_items': [502, 579, 580],
-        'rules': {'00b8': 'not strict', '01f8': 'strict abilities and moves', '03f8': 'strict abilities, moves and items'},
+        'rules': {'00b8': 'not strict', '00ba': 'not strict, items normalised', '01f8': 'strict abilities and moves', '03f8': 'strict abilities, moves and items'},
         'battles': battles,
         'refused_on_gba': REFUSED_ON_GBA,
     }

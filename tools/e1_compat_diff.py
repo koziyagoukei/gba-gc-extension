@@ -77,7 +77,9 @@ def main():
     need(len(bs) == a.sets, f"base: {len(bs)} sets, want {a.sets}")
     need(len(ns) == a.sets, f"new: {len(ns)} sets, want {a.sets}")
     need(len(ng1) == a.sets, f"new: {len(ng1)} generation-1 lines, want {a.sets}")
-    need(len(bl) >= a.labs and len(nl) == len(bl), f"labs: base {len(bl)}, new {len(nl)}, want >= {a.labs}")
+    # Labs added after BASE (M4-B1d-0d: L194-) are new, not compared; every BASE Lab must be equal.
+    need(len(bl) >= a.labs and len(nl) >= len(bl), f"labs: base {len(bl)}, new {len(nl)}, want >= {a.labs}")
+    need(all(lab in nl for lab in bl), "labs: a BASE Lab is missing in new")
     need(len(bf) == 104 and len(nf) == 104, f"debug fixtures: base {len(bf)}, new {len(nf)}, want 104")
 
     old_same = old_diff = 0
@@ -140,7 +142,7 @@ def main():
     print(f"V23 built/item state changes: {len(state_changes)}")
     for sid, before, after, kind in state_changes:
         print(f"  set {sid}: {before} -> {after} ({kind})")
-    print(f"labs={len(nl)} same={lab_same}; debug fixtures={len(nf)} same={fix_same}")
+    print(f"labs={len(nl)} (base {len(bl)}, new {len(nl) - len(bl)}) same={lab_same}; debug fixtures={len(nf)} same={fix_same}")
     print("changed V23 sets: " + ",".join(str(s) for s in v23_diff_sets))
     for msg in bad[:40]:
         print("FAIL " + msg)
