@@ -137,8 +137,8 @@ lab(237, SINGLE, 'V22, strict: refused by the core (Super Luck first)', version=
 lab(238, SINGLE, 'Veevee Volley and Pika Papow stay unsupported; Tackle is used', strict=False,
     unsupported_moves={0: VEEVEE, 1: PAPOW}, plan='Tackle (slot 3)')
 # Battle Frontier sets (CreateFacilityMon), strict abilities, moves and items
-lab(239, SINGLE, 'set 0 Venusaur: Hidden Power Ground (IVs 31/30/31/30/30/31)', strict_items=True,
-    entries=[lead({3: plain(HP, GROUND, 60, SPECIAL)})], plan='Hidden Power (slot 4)')
+lab(239, SINGLE, 'set 0 Venusaur: Hidden Power Fire (TRAINER_PARTY_IVS(31, 30, 31, 30, 30, 31): HP Atk Def Spe SpA SpD)',
+    strict_items=True, entries=[lead({3: plain(HP, FIRE, 60, SPECIAL)})], plan='Hidden Power (slot 4)')
 lab(240, SINGLE, 'set 880 Klinklang: Return, friendship 255', strict_items=True,
     entries=[dict(lead({3: plain(RETURN, NORMAL, 102, PHYSICAL)}), friendship=255)], plan='Return (slot 4)')
 lab(241, SINGLE, 'set 880 in the Battle Factory: Frustration, friendship 0', strict_items=True,
