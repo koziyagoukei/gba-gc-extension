@@ -559,3 +559,17 @@ hitstat V23) and refuses a version before it. `battle_logsim` writes the
 synthetic logs the self-tests damage. Frontier adds
 `test/battle/gc_e1_reference.c` (`GC E1 reference`) and
 `test/battle/gc_strict_blockers_dump.c`.
+
+## M4-B1d-0c (E1 in the exporter, [B1d-0 section 8](b1d0-e1-spec.md#8-b1d-0ce1のexporter実装2026-12-17))
+
+Frontier (`frontier-gc-m4b1d0c`): `make check TESTS="GC E1"` runs the exporter tests
+(`gc_e1_export.c`), the Expansion references, the native cases and the request
+hashes. Then, here:
+
+```sh
+tools/e1-native-check.sh native.txt 30           # exporter requests on the GC core vs Expansion
+tools/e1_compat_diff.py base-compat.txt new-compat.txt   # V11-V22, V23 generation 1, Labs unchanged
+tools/e1_retally.py base-sbdb.txt new-sbdb.txt   # strict coverage before / after
+tools/frontier_coverage_check.py cover23.txt --require COVER23E1 \
+  --expect COVER23:v23=1996/1195/1195/133        # generation 1 keeps the B1c-3 totals
+```

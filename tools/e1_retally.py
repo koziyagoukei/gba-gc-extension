@@ -72,12 +72,17 @@ def main():
             tot[k][1] += int(n[sid][k])
     for k, (x, y) in tot.items():
         print(f"{k}: {x} -> {y} ({y - x:+d})")
-    improved, worse, gain = [], [], {}
+    improved, worse, gain, newly_built = [], [], {}, []
     for sid in sorted(set(b) & set(n)):
         x, y = int(b[sid]["sa"]), int(n[sid]["sa"])
-        for k in ("built", "si", "ist", "iwhy", "icls"):
-            if b[sid][k] != n[sid][k]:
-                bad.append(f"set {sid}: {k} changed {b[sid][k]} -> {n[sid][k]}")
+        changed = [k for k in ("built", "si", "ist", "iwhy", "icls") if b[sid][k] != n[sid][k]]
+        if changed:
+            # Allowed only for a set the exporter could not build before because
+            # its only runnable moves are E1 moves (no move ran: NoMoves).
+            if b[sid]["built"] == "0" and n[sid]["built"] == "1" and e1_of(n[sid], moves_ids, ability_ids):
+                newly_built.append((sid, " ".join(f"{k} {b[sid][k]}->{n[sid][k]}" for k in changed)))
+            else:
+                bad.append(f"set {sid}: " + " ".join(f"{k} {b[sid][k]}->{n[sid][k]}" for k in changed))
         if y < x:
             worse.append(sid)
         if y > x:
@@ -87,6 +92,9 @@ def main():
                 bad.append(f"set {sid}: improved without an E1 element")
             for name in e1:
                 gain[name] = gain.get(name, 0) + 1
+    print(f"newly built sets (E1 moves were their only runnable moves): {len(newly_built)}")
+    for sid, what in newly_built:
+        print(f"  set {sid}: {what}")
     print(f"improved sets: {len(improved)} (predicted at most {a.predicted})")
     for sid, sp, e1 in improved:
         print(f"  set {sid} species {sp}: {'+'.join(e1)}")
@@ -106,7 +114,7 @@ def main():
             if int(n[sid]["acls"]) == 1 and ab not in ability_ids:
                 other.append(f"ability{ab}")
             if ab == 224 and int(n[sid]["acls"]) == 1:
-                other.append("BeastBoost(gate or unsupported)")
+                other.append("BeastBoost(acls is the per-ability probe, before the battle gate)")
             if n[sid]["si"] == "0":
                 other.append(f"item{n[sid]['it']}")
             if n[sid]["built"] == "0":
