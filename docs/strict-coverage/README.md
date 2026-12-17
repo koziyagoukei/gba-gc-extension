@@ -233,7 +233,7 @@ B1c-3の次の正式段階は **B1d**（とつげきチョッキ、こだわり3
 
 データ（[data/](data/)）：
 
-- `sbdb.txt`：Frontier計測ログの `SBDB` 行（2,844行＝セット2,040、分割17、技536、特性250、表1）
+- `sbdb.txt`（分析ブランチでは `*.log` が無視されて未収録だったため、M4-B1d-0で改名して収録）：Frontier計測ログの `SBDB` 行（2,844行＝セット2,040、分割17、技536、特性250、表1）
 - `sets.jsonl` / `sets.csv`：セットごとのDB（セットID・名、種族、技、特性、持ち物、生成・strict items・strict everything、未対応要素、拒否・正規化理由、機能群、根拠）
 - `elements.csv`：要素ごとの採用数・単独効果・持ち物シミュ改善・生成改善
 - `families.csv`、`combos.csv`、`bundles.csv`、`summary.json`
@@ -243,9 +243,10 @@ B1c-3の次の正式段階は **B1d**（とつげきチョッキ、こだわり3
 再現：
 
 ```sh
-# Frontier（公式ROMが必要）: branch claude/project-thread-lqmset
+# Frontier（公式ROMが必要）: branch frontier-gc-m4b1d0（12/17の計測は claude/project-thread-lqmset）
 make -j8 check TESTS="GC strict blockers dump" > strict_blockers.log
 grep -o "SBDB.*" strict_blockers.log > sbdb.txt
+python3 -I tools/frontier_coverage_check.py sbdb.txt --require SBDB_CHUNK --require SBDB --expect SBDB_CHUNK=1996/1195/1195/133
 # GC
 python3 -I docs/strict-coverage/strict_coverage.py sbdb.txt <Frontier checkout> docs/strict-coverage/data
 tools/regression-audit.sh origin/milestone4b1c3b

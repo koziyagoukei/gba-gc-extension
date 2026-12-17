@@ -41,3 +41,7 @@
 `INFERRED`。追加は新しい意味を持つレコードのversionとcapabilityで交渉する。V19の4 hook・各8バイトの枠を維持すれば、既存最大容量の式を直ちに増やす必要はない。1個体あたり1件の差は12個体で96 B。フォルム・場の全体定義や技ごとの追加タグは別途積算する。既存V19を自動修正する変更は今回の対象外。[Hookのサイズと上限](https://github.com/koziyagoukei/gba-gc-extension/blob/44c51538c7e5efbeb27bee91d5cc8a0a89cab14b/protocol/battle_protocol.h#L420) · [最大Request](https://github.com/koziyagoukei/gba-gc-extension/blob/44c51538c7e5efbeb27bee91d5cc8a0a89cab14b/protocol/battle_protocol.h#L659)
 
 [試験計画](open-questions.md) · [持ち物側の計画](../item-mechanics/implementation-roadmap.md)
+
+## ABL-PLAN-003 方針C（2026-12-17）
+
+`INFERRED`（設計、未実装）。ビーストブーストはB1d-0のE1で、既存の `BABIL_KO_STAT`（じしんかじょうと同じHook）に「戦闘開始時の実数値で最も高い能力」を静的に入れる案とした。所持者の実数値・特性を変え得る要素が対戦内にあれば従来どおり UNSUPPORTED。カブトアーマー・シェルアーマー・スナイパー・きょううんは `RULE_NO_CRITICAL_HITS` の下でのみ「安全（現在のルール下で効果なし）」として特性なしで送る（対応済みとは数えない）。プレッシャー・さいせいりょく・いたずらごころ等はB1d以降、実測率で再評価する。[仕様](../b1d0-e1-spec.md)

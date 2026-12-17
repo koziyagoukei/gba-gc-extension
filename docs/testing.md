@@ -531,3 +531,31 @@ checks `animation_shows_item` for every record kind. `battle_test` adds
 its 1,200 battles. Frontier adds `gc_v23_lab_export.c` (1) and
 `gc_hit_stat_block_reference.c` (2). `make check -j8`: 7,156 tests, PASS 4,240
 (+3), FAILED 2,455; no test changed status.
+
+## M4-B1d-0 (verification hardening, [B1d-0](b1d0-e1-spec.md))
+
+No battle, protocol or exporter change. Every check below fails, instead of
+passing, when it compares nothing:
+
+```sh
+tools/regression-audit.sh BASE   # traces V11-V23 + feature corpora vs BASE, battle_test counts, self-tests
+tools/audit-selftest.sh          # 44 damaged inputs; every one must be refused
+# Dolphin logs: split per battle, Lab id, length/CRC, expected values, GC Native replay
+cc -std=c11 -O2 -Iprotocol -Igamecube/battle protocol/wire.c protocol/message.c protocol/pkmn_protocol.c \
+   protocol/battle_protocol.c gamecube/battle/battle_{core,effects,abilities,modifiers,field,items}.c \
+   gamecube/battle/battle_replay.c -o build/battle-replay
+python3 tools/dolphin_verify.py --replay build/battle-replay \
+    --expected docs/verification/v23-lab-expected.json dolphin.log
+build/battle-replay dolphin.log -all                    # every fixed-seed battle; -battle K for one
+build/battle-replay one.log -expect-refusal BI_UNSUPPORTED_ABILITY
+# Frontier coverage logs: 17 chunks x 120 sets, totals
+python3 tools/frontier_coverage_check.py cover23.log --require COVER23 \
+    --expect COVER23:v23=1996/1195/1195/133
+```
+
+`battle_trace -feature NAME [V] [seeds]` runs a corpus where the feature acts
+(terrain V16, items17/18/19 V17-V19, lifeorb V20, shellbell V21, helmet V22,
+hitstat V23) and refuses a version before it. `battle_logsim` writes the
+synthetic logs the self-tests damage. Frontier adds
+`test/battle/gc_e1_reference.c` (`GC E1 reference`) and
+`test/battle/gc_strict_blockers_dump.c`.
