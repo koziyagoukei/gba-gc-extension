@@ -428,9 +428,11 @@ def main():
         planned = len(expected['battles'])
         refused = len(expected['refused_on_gba'])
         absent = sum(1 for l in expected['refused_on_gba'] if l not in seen)
+        # Absent from the logs is all this tool can see: a GBA refusal also needs the GBA's own
+        # evidence (its screen text), since a Lab that was never run is absent too (M4-B1d-0d).
         print('labs: planned %d, found %d, executed %d, refused by the core %d, GC Native passed %d; '
-              'GBA refusals %d of %d sent nothing' % (planned, len(battles), executed, refused_core, replayed_ok,
-                                                      absent, refused))
+              'GBA refusals: %d of %d have no request in the logs (confirm each on the GBA screen)'
+              % (planned, len(battles), executed, refused_core, replayed_ok, absent, refused))
         print('item uses: %s (expected %s)' % (
             ' '.join('%d:%d' % kv for kv in sorted(uses_total.items())),
             ' '.join('%d:%d' % (i, sum(1 for e in expected['battles'].values() for u in e['uses'] if u['item'] == i))

@@ -1,0 +1,2199 @@
+{
+ "battle_id_base": "0x4C414200",
+ "battles": {
+  "L194": {
+   "bytes": 1005,
+   "case": "Hidden Power Fire (IVs), neutral",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      28
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=194",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L195": {
+   "bytes": 1005,
+   "case": "Hidden Power Fighting, x2",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       2,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      46,
+      48,
+      50,
+      52,
+      54,
+      56
+     ],
+     "eff": 8,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=195",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L196": {
+   "bytes": 1005,
+   "case": "Hidden Power Fire from Charmander: STAB",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      34,
+      36,
+      37,
+      39,
+      40,
+      42
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=196",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L197": {
+   "bytes": 1005,
+   "case": "Hidden Power Fire on Squirtle: resisted",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      11,
+      12,
+      13,
+      14
+     ],
+     "eff": 2,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=197",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L198": {
+   "bytes": 1005,
+   "case": "Hidden Power Ghost on Snorlax: no effect",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       8,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "no_effect": [
+    {
+     "move": 237,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L199": {
+   "bytes": 1005,
+   "case": "every IV 3 (a Frontier fixed IV): Hidden Power Dark",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       18,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      28
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=199",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L200": {
+   "bytes": 997,
+   "case": "Normalize (unsupported) with Hidden Power, strict: refused by the core",
+   "entries": [
+    {
+     "ability": [
+      96,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_ABILITY",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L201": {
+   "bytes": 997,
+   "case": "the same, not strict: Normalize not run, Hidden Power stays Fire",
+   "entries": [
+    {
+     "ability": [
+      96,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "expansion_hit": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      28
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=194",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L202": {
+   "bytes": 1005,
+   "case": "Return, friendship 255: power 102",
+   "entries": [
+    {
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      58,
+      60,
+      61,
+      63,
+      64,
+      66,
+      67,
+      69
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 216,
+     "reference": "E1LREF_DMG lab=202",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L203": {
+   "bytes": 1005,
+   "case": "Return, friendship 0: power 1",
+   "entries": [
+    {
+     "friendship": 0,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       1,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      1,
+      3
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 216,
+     "reference": "E1LREF_DMG lab=203",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L204": {
+   "bytes": 1005,
+   "case": "Frustration, friendship 0: power 102",
+   "entries": [
+    {
+     "friendship": 0,
+     "i": 0,
+     "moves": {
+      "0": [
+       218,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      58,
+      60,
+      61,
+      63,
+      64,
+      66,
+      67,
+      69
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 218,
+     "reference": "E1LREF_DMG lab=204",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L205": {
+   "bytes": 1005,
+   "case": "Frustration, friendship 255: power 1",
+   "entries": [
+    {
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "0": [
+       218,
+       1,
+       1,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      1,
+      3
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 218,
+     "reference": "E1LREF_DMG lab=205",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L206": {
+   "bytes": 1005,
+   "case": "Return, friendship 127: power 50",
+   "entries": [
+    {
+     "friendship": 127,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       50,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      30,
+      31,
+      33,
+      34,
+      36
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 216,
+     "reference": "E1LREF_DMG lab=206",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L207": {
+   "bytes": 1005,
+   "case": "Frustration, friendship 55: power 80",
+   "entries": [
+    {
+     "friendship": 55,
+     "i": 0,
+     "moves": {
+      "0": [
+       218,
+       1,
+       80,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      46,
+      48,
+      49,
+      51,
+      52,
+      54,
+      55
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 218,
+     "reference": "E1LREF_DMG lab=207",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L208": {
+   "bytes": 1005,
+   "case": "Return, friendship 2: power 1",
+   "entries": [
+    {
+     "friendship": 2,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       1,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      1,
+      3
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 216,
+     "reference": "E1LREF_DMG lab=208",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L209": {
+   "ability_damage": [
+    {
+     "ability": 24,
+     "amount": 25,
+     "holder": [
+      1,
+      0
+     ],
+     "target": [
+      0,
+      0
+     ]
+    }
+   ],
+   "bytes": 1005,
+   "case": "Return makes contact: Rough Skin takes 1/8 of the user's HP",
+   "entries": [
+    {
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      58,
+      60,
+      61,
+      63,
+      64,
+      66,
+      67,
+      69
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 216,
+     "reference": "E1LREF_DMG lab=209",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L210": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 0,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, all equal: Attack; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L211": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 1,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, Defense = Sp. Atk: Defense; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      1,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L212": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 2,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, Sp. Atk = Sp. Def: Sp. Atk; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      2,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L213": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 0,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, Attack = Speed: Attack; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L214": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 4,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, Speed one higher: Speed; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      4,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L215": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 3,
+     "turn": 1
+    }
+   ],
+   "bytes": 1365,
+   "case": "Beast Boost, Sp. Def highest; the last knockout wins: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      3,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L216": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 2,
+     "turn": 2
+    }
+   ],
+   "bytes": 1373,
+   "case": "Swords Dance first: the raw Sp. Atk goes up, not the boosted Attack",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      2,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   "format": 1,
+   "plan": "T1 Swords Dance (slot 2), then Scratch (slot 1)",
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L217": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 6,
+     "stat": 0,
+     "turn": 4
+    }
+   ],
+   "bytes": 1741,
+   "case": "+5 (Swords Dance x2, Meditate), a knockout: +6; at +6 nothing; the last one: nothing",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "plan": "Swords Dance, Swords Dance, Meditate, then Scratch",
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L218": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 2,
+     "stat": 0,
+     "turn": 1
+    }
+   ],
+   "bytes": 1741,
+   "case": "Dazzling Gleam knocks out both foes: +2",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 2,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L219": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 6,
+     "stat": 0,
+     "turn": 4
+    }
+   ],
+   "bytes": 1741,
+   "case": "+5, then both foes: +6",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 2,
+   "plan": "Swords Dance, Swords Dance, Meditate, then Dazzling Gleam",
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L220": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 3,
+     "stat": 0,
+     "turn": 1
+    }
+   ],
+   "bytes": 1733,
+   "case": "Earthquake knocks out two foes and the partner: +3",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 2,
+   "plan": "Earthquake; send in the third Pokemon",
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L221": {
+   "bytes": 1357,
+   "case": "Skill Swap in the foe's reserve, strict: refused by the core",
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_ABILITY",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L222": {
+   "ability_stages": [],
+   "bytes": 1357,
+   "case": "the same, not strict: Beast Boost not run, no stage",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "known_difference": "Expansion raises the stage ([1, 0, 0, 0, 0]); the GC does not run Beast Boost here",
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L223": {
+   "ability_stages": [],
+   "bytes": 1357,
+   "case": "the holder knows Power Trick: not run",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L224": {
+   "ability_stages": [],
+   "bytes": 1349,
+   "case": "the foe's Trace: not run",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 1,
+   "known_difference": "Expansion raises the stage ([1, 0, 0, 0, 0]); the GC does not run Beast Boost here",
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L225": {
+   "ability_stages": [],
+   "bytes": 1349,
+   "case": "Neutralizing Gas in the foe's reserve: not run",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L226": {
+   "ability_stages": [],
+   "bytes": 1717,
+   "case": "the partner knows Skill Swap: not run",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expansion_stages": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "format": 2,
+   "known_difference": "Expansion raises the stage ([2, 0, 0, 0, 0]); the GC does not run Beast Boost here",
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L227": {
+   "bytes": 1349,
+   "case": "the foe's Trace, strict: refused by the core",
+   "entries": [
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_ABILITY",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L228": {
+   "bytes": 997,
+   "case": "Sniper: no effect, sent as NONE",
+   "entries": [
+    {
+     "ability": [
+      97,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 10,
+     "reference": "E1LREF_DMG lab=228",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L229": {
+   "bytes": 997,
+   "case": "Super Luck: NONE",
+   "entries": [
+    {
+     "ability": [
+      105,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 10,
+     "reference": "E1LREF_DMG lab=229",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L230": {
+   "bytes": 997,
+   "case": "the foe's Battle Armor: NONE",
+   "entries": [
+    {
+     "ability": [
+      4,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 1
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      12,
+      13,
+      14
+     ],
+     "eff": 2,
+     "first": true,
+     "move": 10,
+     "reference": "E1LREF_DMG lab=230",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L231": {
+   "bytes": 997,
+   "case": "the foe's Shell Armor: NONE",
+   "entries": [
+    {
+     "ability": [
+      75,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 1
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      24,
+      25,
+      27,
+      28
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 10,
+     "reference": "E1LREF_DMG lab=231",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L232": {
+   "bytes": 1005,
+   "case": "Frost Breath (always critical) stays unsupported, strict: refused by the core",
+   "entries": [
+    {
+     "ability": [
+      97,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_MOVE",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  },
+  "L233": {
+   "bytes": 1005,
+   "case": "the same, not strict: Frost Breath cannot be chosen, Scratch hits",
+   "entries": [
+    {
+     "ability": [
+      97,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "eff": 4,
+     "first": true,
+     "move": 10,
+     "reference": "E1LREF_DMG lab=228",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "rules": "00b8",
+   "unsupported_at_start": [],
+   "uses": [],
+   "version": 23
+  },
+  "L234": {
+   "ability_stages": [],
+   "bytes": 1357,
+   "case": "V22: E1 off (Hidden Power unsupported, Super Luck and Beast Boost not run)",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      105,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    },
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 1
+    }
+   ],
+   "format": 1,
+   "plan": "Scratch (slot 2)",
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 22
+  },
+  "L235": {
+   "ability_stages": [],
+   "bytes": 1357,
+   "case": "V23 at exporter generation 1: E1 off, the B1c-3 output",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      105,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    },
+    {
+     "ability": [
+      224,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 1
+    }
+   ],
+   "format": 1,
+   "plan": "Scratch (slot 2)",
+   "rules": "00b8",
+   "unsupported_at_start": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "uses": [],
+   "version": 23
+  },
+  "L236": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 1,
+     "slot": 0,
+     "stage": 1,
+     "stat": 0,
+     "turn": null
+    }
+   ],
+   "bytes": 1365,
+   "case": "V23 at generation 2: E1 on",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      105,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "moves": {
+      "0": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    },
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 1
+    }
+   ],
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      11,
+      12,
+      13,
+      14
+     ],
+     "eff": 2,
+     "first": true,
+     "move": 237,
+     "reference": "E1LREF_DMG lab=236",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": "Hidden Power (slot 1)",
+   "rules": "00b8",
+   "unsupported_at_start": [],
+   "uses": [],
+   "version": 23
+  },
+  "L237": {
+   "bytes": 1357,
+   "case": "V22, strict: refused by the core (Super Luck first)",
+   "entries": [
+    {
+     "ability": [
+      105,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_ABILITY",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 22
+  },
+  "L238": {
+   "bytes": 1021,
+   "case": "Veevee Volley and Pika Papow stay unsupported; Tackle is used",
+   "entries": [
+    {
+     "i": 0,
+     "side": 0,
+     "unsupported_moves": {
+      "0": 688,
+      "1": 679
+     }
+    }
+   ],
+   "format": 1,
+   "plan": "Tackle (slot 3)",
+   "rules": "00b8",
+   "uses": [],
+   "version": 23
+  },
+  "L239": {
+   "bytes": 1045,
+   "case": "set 0 Venusaur: Hidden Power Fire (TRAINER_PARTY_IVS(31, 30, 31, 30, 30, 31): HP Atk Def Spe SpA SpD)",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "3": [
+       237,
+       11,
+       60,
+       2,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "plan": "Hidden Power (slot 4)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L240": {
+   "bytes": 1045,
+   "case": "set 880 Klinklang: Return, friendship 255",
+   "entries": [
+    {
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "3": [
+       216,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "plan": "Return (slot 4)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L241": {
+   "bytes": 1045,
+   "case": "set 880 in the Battle Factory: Frustration, friendship 0",
+   "entries": [
+    {
+     "friendship": 0,
+     "i": 0,
+     "moves": {
+      "3": [
+       218,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "plan": "Frustration (slot 4)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L242": {
+   "ability_stages": [
+    {
+     "ability": 224,
+     "side": 0,
+     "slot": 0,
+     "stage": 1,
+     "stat": 0,
+     "turn": null
+    }
+   ],
+   "bytes": 1429,
+   "case": "set 1174 Buzzwole: Beast Boost on its highest raw stat",
+   "checked_abilities": [
+    224
+   ],
+   "entries": [
+    {
+     "ability": [
+      224,
+      2,
+      1,
+      25,
+      0,
+      1
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "plan": "Close Combat (slot 1)",
+   "raw_stats": [
+    214,
+    210,
+    159,
+    65,
+    74,
+    99
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L243": {
+   "bytes": 1037,
+   "case": "set 1208 Inteleon: Sniper NONE",
+   "entries": [
+    {
+     "ability": [
+      97,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "i": 0,
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L244": {
+   "bytes": 1037,
+   "case": "set 1132 Type: Null: Battle Armor NONE and Return",
+   "entries": [
+    {
+     "ability": [
+      4,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "1": [
+       216,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "plan": "Return (slot 2)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 23
+  },
+  "L245": {
+   "bytes": 1029,
+   "case": "set 159 Pinsir, not strict: built since E1, Frustration usable",
+   "entries": [
+    {
+     "friendship": 0,
+     "i": 0,
+     "moves": {
+      "0": [
+       218,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "rules": "00b8",
+   "uses": [],
+   "version": 23
+  },
+  "L246": {
+   "bytes": 1021,
+   "case": "set 605 Ambipom, not strict: built since E1, Return usable; items normalised",
+   "entries": [
+    {
+     "friendship": 255,
+     "i": 0,
+     "moves": {
+      "0": [
+       216,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "format": 1,
+   "rules": "00ba",
+   "uses": [],
+   "version": 23
+  },
+  "L247": {
+   "bytes": 1029,
+   "case": "set 159, strict: refused by the core (Storm Throw and others)",
+   "entries": [
+    {
+     "i": 0,
+     "moves": {
+      "0": [
+       218,
+       1,
+       102,
+       1,
+       0
+      ]
+     },
+     "side": 0
+    }
+   ],
+   "expect_refusal": "BI_UNSUPPORTED_MOVE",
+   "format": 1,
+   "rules": "01f8",
+   "uses": [],
+   "version": 23
+  }
+ },
+ "checked_items": [
+  502,
+  579,
+  580
+ ],
+ "refused_on_gba": {
+  "L248": {
+   "format": "Single, V22",
+   "gate": "set 159: no move the GC runs before V23",
+   "text": "Lead has no supported move."
+  },
+  "L249": {
+   "format": "Single, V22",
+   "gate": "set 605: the same",
+   "text": "Lead has no supported move."
+  }
+ },
+ "rules": {
+  "00b8": "not strict",
+  "00ba": "not strict, items normalised",
+  "01f8": "strict abilities and moves",
+  "03f8": "strict abilities, moves and items"
+ },
+ "source": "M4-B1d-0d: the fixtures' design (tools/e1_lab_expected.py) and the Expansion references (test/battle/gc_e1_lab_reference.c), not GC output; bytes from gc_e1_lab_export.c"
+}

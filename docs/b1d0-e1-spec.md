@@ -232,3 +232,122 @@ GC側ツール：`battle_e1native.c`／`tools/e1-native-check.sh`、`tools/e1_co
   クラウドで `regression-audit.sh 91f3aba` PASS（49コーパス×1,200戦、60ターン上限は既存9本で基準と同一）、セルフテスト44件、
   battle_test・presentation-test・wire_test を ASan/UBSan でPASS、`connector-test.sh` PASS。
 - 未計測：Exporterの処理時間（追加は対戦全体を1回走査する程度で、既存の持ち物ゲートと同じ規模）。Dolphin・JoyBusはB1d-0dで行う。
+
+## 10. B1d-0d：E1のGBA→GC統合検証（Dolphin・JoyBus、2026-12-17）
+
+ブランチ：GC `milestone4b1d0d`（ツールと文書のみ）、Frontier `frontier-gc-m4b1d0d`（Lab・デバッグメニュー・試験）。
+基準：GC `af3d2dc`、Frontier `22e2f8f9d0`。新しい戦闘機能、GC戦闘エンジン・Request形式・APP版の変更はない。
+
+### 10.1 環境
+
+| 項目 | 値 |
+|---|---|
+| エミュレータ | Dolphin 2609b（JIT64 SC、Direct3D 11、HLE）、内蔵GBA（mGBA）ポート2（SIDevice1=13）、パッドはポート1。GBA BIOSファイルなし（起動は正常） |
+| セーブ | B1c-3cと同じFrontierセーブのコピー（SHA-256 `aff1eb7b…0b0566`、実行前後で同一）。プロファイルは実行後に復元 |
+| Frontier ROM | `9d8f48a412` から通常ビルド。SHA-256 `634779f646c941ce57fd6f728819627ea6e25ef0c7d47f04329bd5aacf3276d3`、SHA-1 `616c0865573d83e41914f65771008381cd5efc1a`、33,554,432 B |
+| DOL | companion.dol 367,648 B、SHA-256 `bd64763e5364de8d71a39868e9fad61c7ccaf03bb7b4d175a8d2708ce8675c43`（B1c-3c・B1d-0cと同一）。host.dol `19c094fc…`（198,496 B、同一） |
+| 版 | release 13、Request/APP V23（L234・L237のみV22）、Exporter世代2（L235のみLab指定で世代1） |
+
+### 10.2 Labの追加方法
+
+- L194〜L249（56件）を `sLabFixtures` の末尾に追加。L01〜L193の番号・内容は不変（compat hashで193件同一を確認）。
+- LabMonで表せない値（個体値、なつき度、能力値、Frontierセット、Exporter世代）は別表 `sLabE1` に置き、`BuildLabEntries` が
+  E1 Labの時だけ読む。Frontierセットは施設と同じ `CreateFacilityMon`（Lv50、固定個体値31、Factoryは `FLAG_FRONTIER_MON_FACTORY`）を、
+  Lab番号から決まるシードで呼び、ゲームの乱数状態は戻す。Request生成は通常と同じ `FillEntry`／`BuildRequest`。
+- 現在、施設戦（バトルタワー等）からGCへ手持ちを渡す経路はない（GC戦闘はデバッグ・Cube Testerから開始）。このため
+  「通常Frontier個体」の確認は、施設の生成関数で作った個体を通常のExporter経路に通すLabで行った。
+- 世代1を実機で示すため、`ExportGeneration()` はE1 Labが世代を指定した時だけそれを使う（L235のみ）。通常戦闘は常に `FGC_EXPORT_GENERATION`（2）。
+- デバッグメニュー：Utilities → **GC E1 Lab...**。
+
+### 10.3 判定方法（B1c-3cと同じ3系統＋E1項目）
+
+1. 期待値：`tools/e1_lab_expected.py` がLabの設計（Frontierソースから書き起こし）と Expansion参照
+   `test/battle/gc_e1_lab_reference.c`（各Labの初撃を16乱数すべてで、ビーストブーストは同じ手順で）から
+   `docs/verification/e1-lab-expected.json` を作る。GCの出力は使わない。Requestの長さとルールだけはExporter試験
+   `gc_e1_lab_export.c` から取り、ルールは設計値と一致しなければ停止する。
+2. Request：長さ・CRC-32がMODEと一致。Dolphinで受けたRequestはExporter試験の生成物と54/54で同じ長さ、差はトレーナー分類
+   （オフセット10）、環境（20）、各個体のOT ID（8〜11）だけ（実行中のゲームから来る値）。
+3. GC Native：各戦闘を記録したRequest・シード・入力で再実行し、全イベント・状態行が一致。
+4. E1項目（`dolphin_verify.py` の追加キー）：`battle-replay -entries` で復号した各個体の特性ブロックと変換後の技
+   （ID・タイプ・威力・分類・未対応）、初撃のダメージが Expansion の16乱数の値に含まれること・相性、効果なし、
+   さめはだのダメージ、特性による段階変化（順序と内容が完全一致、他に無いこと）、開始時の「未対応特性」告知、GCコアの拒否理由。
+   自己テストに14件追加（計58件）。
+
+### 10.4 Labと結果
+
+すべて1回ずつ実行（やり直しなし）。決着48件（最長13ターン、60ターン上限なし、降参なし）、GCコアの開始時拒否6件、GBA拒否2件。
+`dolphin_verify.py`：planned 54、found 54、executed 48、refused by the core 6、GC Native passed 54、比較2,071行、**PASS**。
+
+| Lab | 内容 | 結果（Dolphin＝Native＝期待値） |
+|---|---|---|
+| L194–L199 | めざパ：ほのお等倍、かくとう抜群、ほのおSTAB（ヒトカゲ）、ほのお→ゼニガメ半減、ゴースト→カビゴン無効、全個体値3（Frontier固定個体値）→あく | 型・威力60・特殊、初撃はExpansionの乱数値内、相性4/8/4/2/無効/4 |
+| L200, L201 | めざパ＋ノーマルスキン（未対応）：厳密はGCが拒否（init=8）、非厳密は特性を動かさずほのおのまま | Expansionの同条件もほのお［23〜28］で、ダメージ差なし（このビルドではノーマルスキンがめざパのタイプを変えない）。特性は未対応扱いのまま |
+| L202–L208 | おんがえし255→102、0→1、やつあたり0→102、255→1、おんがえし127→50、やつあたり55→80、おんがえし2→1（20/25=0の下限） | ノーマル・物理・接触、初撃はExpansion値内 |
+| L209 | おんがえし→さめはだ | 反動25（最大HP200の1/8）＝Expansion |
+| L210–L215 | ビーストブースト：全同値→攻撃、防御=特攻→防御、特攻=特防→特攻、攻撃=素早さ→攻撃、素早さ+1→素早さ、特防最大→特防 | 1体目KOで+1、最後のKO（決着）では発動なし |
+| L216 | つるぎのまいの後でも素の最大（特攻）が上がる | T2に特攻+1（Expansion：攻撃+2・特攻+1） |
+| L217 | +5の後KOで+6、+6でKO→変化なし、決着KO→なし | T4に攻撃+6のみ |
+| L218–L220 | ダブル：マジカルシャイン2体KO→+2、+5から2体KO→+6、じしんで敵2体＋味方→+3 | Expansionと一致 |
+| L221–L227 | ゲート：控えのスキルスワップ、自分のパワートリック、相手トレース、控えのかがくへんかガス、ダブル味方のスキルスワップ | 厳密（L221, L227）はGCが拒否（init=8）、非厳密はビーストブースト未対応のまま段階変化なし。Expansionでは上昇（既知差） |
+| L228–L231 | スナイパー、きょううん、相手カブトアーマー、シェルアーマー | 特性NONEで受理、ダメージはExpansion（急所なし）値内 |
+| L232, L233 | こおりのいぶき（必ず急所）：厳密は拒否（init=9）、非厳密は選択不可でひっかく | 必中急所技は従来どおり未対応 |
+| L234–L237 | 同一個体でV22／V23世代1／V23世代2／V22厳密 | V22・世代1はE1無効（めざパ未対応、きょううん・ビーストブースト未対応）、世代2でE1有効（相手のビーストブーストが攻撃+1）、V22厳密は拒否 |
+| L238 | ブイブイブレイク・ピカピカサンダー | 未対応のまま、たいあたりを使用 |
+| L239–L244 | Frontierセット：0（めざパほのお）、880（おんがえし102）、880 Factory（やつあたり102、なつき0）、1174（ビーストブースト）、1208（スナイパー）、1132（カブトアーマー＋おんがえし） | 厳密（持ち物も）で受理、変換は設計どおり。1174は素の能力値から求めた能力が上昇 |
+| L245, L246 | set 159、605（非厳密）：E1で初めて生成可、唯一動く技がやつあたり／おんがえし | 決着。605は持ち物が対象外（`00ba`） |
+| L247 | set 159 厳密 | GCが拒否（init=9、他の技が未対応） |
+| L248, L249 | set 159、605のV22 | GBAが拒否（「Lead has no supported move.」） |
+
+- 厳密拒否6件のGC画面：特性は「Battle cannot run: strict rules: an ability is not simulated」、技は「… a move is not simulated」。GBAは「Battle not supported.」。
+- GBA拒否2件：GBA画面「This mode cannot start: Lead has no supported move.」、GCは待機画面のまま、GCログに要求なし。加えて、
+  拒否は接続を開く前に起こる（`gc_companion.c` の初期化失敗で `GcLink_Open` 前に戻る）こと、GCのセッション番号が前後の戦闘で
+  連続（54→55）していることを確認した。GBA側に拒否の文字ログはない。`dolphin_verify.py` は「ログに要求がない」ことしか
+  判定できないため、表示を「GBA画面で確認すること」に改めた（未実行のLabも同じに見えるため）。
+- 実Frontierセットの代表：めざパ0、おんがえし880、やつあたり880（Factory）、ビーストブースト1174、急所特性1208、複数要素1132、
+  生成条件159・605。残りの改善セットはExporter試験（`gc_e1_export.c`、compat hash、COVER23E1）が担保する。
+- 世代：V11〜V22はE1無効（compat 24,480件同一）、V23世代1は旧出力（2,040件同一、L235はL236とE1ブロック以外同一）、
+  未対応版は従来どおり拒否。ブイブイブレイク等は拒否のまま。
+- ギミック許可ルールでのゲート、`RULE_NO_CRITICAL_HITS` なしでの急所特性：GCへ送るRequestは常に `RULE_NO_GIMMICKS` と
+  `RULE_NO_CRITICAL_HITS` を持つため、実機の経路では作れない。Exporter試験でのみ確認（B1d-0c）。
+- フォルム変化条件：該当種がいないため実例なし。構造試験（`gc_e1_export.c`）のみで、未検証範囲として残す。
+
+### 10.5 回帰
+
+- 既存Lab代表7件（L126、L141、L154、L163（V22）、V20 L79、V21 L92、V22 L99）：同じ入力でRequest・イベント・状態・結果が
+  B1c-3c／B1c-1c・2cのログと完全一致。GC Native 7/7。
+- Frontier `make check -j8`（`9d8f48a412`）：7,202件、PASS 4,286、FAILED 2,455。基準7,196/4,280/2,455との差は新試験6件（すべてPASS）。
+  試験単位で既存の結果変化なし。
+- compat（E1導入前 `8784e8e080` 基準、compat hash単独実行）：V11〜V22 24,480同一、V23世代1 2,040同一、Lab 193同一（新規56）、
+  デバッグ構成104同一。世代2で変わるのは202セット（すべてE1要素あり）。
+- 網羅：V22 1,996/1,188/1,188/133、V23世代1 1,996/1,195/1,195/133、COVER23E1 **1,998/1,196/1,196/162（維持）**。
+  162は固定相手（カビゴン）・シングル条件の数で、任意の相手や形式での保証ではない。
+- クラウド：`regression-audit.sh af3d2dc` PASS（49コーパス、60ターン上限は既存9本で基準と同一＝正常終了と区別済み）、
+  セルフテスト58件、battle_test・presentation-test・wire_test（ASan/UBSan）、`connector-test.sh` PASS。
+- GC：戦闘エンジン・プロトコル・Presentation・companionのソース差分なし（`af3d2dc` 比、差分は `battle_replay.c` とツールのみ）、DOLはバイト同一。
+
+### 10.6 通信・性能・容量（Dolphinの値。実機ではない）
+
+| 54セッション（48戦闘＋開始時拒否6） | |
+|---|---|
+| CRCエラー（GC／GBA）、切断、キュー溢れ | 0／0、0、0 |
+| タイムアウト | 5（ASSET_INFO：L217、L224、L242、各503 ms。HELLO：L221、L234、各502 ms）。すべて2回目で回復 |
+| NACK／再送 | 61／66（既知の古いフレーム破棄 stale_drops 60） |
+| SI転送の最長 | 413 µs |
+| Request | 997〜1,741 B（最大L217〜L219）、回線上 684〜1,215 B、受信時間 403〜610 ms。上限は不変 |
+| ターン当たりの最大 | イベント9、コア78 µs、表示205 µs（回帰Lab込みで16、113 µs、326 µs） |
+
+- ROM：text 25,783,198（B1d-0c比 +22,715。Lab 56件の表・`sLabE1`・メニュー文字列）、data 644,724、bss 260,584（変化なし）。
+  EWRAM 232,056、IWRAM 28,532（変化なし）。`labGeneration` はヒープ上の戦闘構造体に1バイト。
+- GBAのExporter処理時間、ヒープ・スタックの最大：**未計測**（測るログ項目がない）。E7の前に測るなら計測点の追加が必要。
+
+### 10.7 見つかった既存の不具合（E1とは無関係、未修正）
+
+GC画面で技の使用時に技名が出ず「Move used」とポケモン名だけになる。`gamecube/presentation/scene.c` 付近で、
+`MSG_MOVE` の分岐が天候ダメージ・フィールド回復等の分岐の中に入っており到達しない（`cc836af`、M4-W、release 9 から）。
+表示だけで、戦闘結果とGBA側の技名は正しい。今回の条件（GCを変えない）により修正していない。修正するとDOLが変わるため、
+画面と代表Labの再確認が必要。
+
+### 10.8 完了条件
+
+1〜9（E1代表変換のDolphin確認、Request整合、Native一致、Expansion期待値一致、ゲートと急所条件の安全性、旧版・旧世代互換、
+新規回帰なし、162維持、既知差と未検証範囲の文書化）をすべて満たした。B1d-0（0、0c、0d）完了。B1d（E7）には着手していない。

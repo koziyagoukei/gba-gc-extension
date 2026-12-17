@@ -74,7 +74,7 @@ lab(199, SINGLE, 'every IV 3 (a Frontier fixed IV): Hidden Power Dark', entries=
 lab(200, SINGLE, 'Normalize (unsupported) with Hidden Power, strict: refused by the core',
     entries=[lead({0: plain(HP, FIRE, 60, SPECIAL)}, [96, UNSUPPORTED, 0, 0, 0, 0])], expect_refusal='BI_UNSUPPORTED_ABILITY')
 # Not strict: Normalize is not run (as before E1). The GC's hit is L194's (same stats, no STAB);
-# Expansion's (Normal, x1.2, STAB) is the known difference, E1LREF lab=201.
+# E1LREF lab=201 is Expansion's own hit with Normalize (a difference only if it is another).
 lab(201, SINGLE, 'the same, not strict: Normalize not run, Hidden Power stays Fire', strict=False,
     entries=[lead({0: plain(HP, FIRE, 60, SPECIAL)}, [96, UNSUPPORTED, 0, 0, 0, 0])], hits=[hit(HP, 4, ref=194)],
     unsupported_at_start=[[0, 0]])
@@ -254,7 +254,11 @@ def main():
                     if r != want:
                         problems.append('L%d: Expansion stages %s, designed %s' % (n, r, want))
         if n == 201 and 201 in dmg:
-            b['known_difference'] = 'Expansion (Normalize: Normal, x1.2, STAB): %s' % sorted(set(dmg[201].values()))
+            # This build's Normalize leaves Hidden Power's type alone: then the GC's hit is Expansion's too.
+            exp201, gc201 = sorted(set(dmg[201].values())), sorted(set(dmg.get(194, {}).values()))
+            b['expansion_hit'] = exp201
+            if exp201 != gc201:
+                b['known_difference'] = 'Expansion with Normalize: %s' % exp201
         battles['L%d' % n] = b
     for name in REFUSED_ON_GBA:
         if int(name[1:]) not in refused:

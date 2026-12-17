@@ -573,3 +573,25 @@ tools/e1_retally.py base-sbdb.txt new-sbdb.txt   # strict coverage before / afte
 tools/frontier_coverage_check.py cover23.txt --require COVER23E1 \
   --expect COVER23:v23=1996/1195/1195/133        # generation 1 keeps the B1c-3 totals
 ```
+
+## M4-B1d-0d (E1 on the GBA → GC path, [B1d-0 section 10](b1d0-e1-spec.md))
+
+Frontier (`frontier-gc-m4b1d0d`): the E1 Labs L194-L249 (debug menu → Utilities →
+**GC E1 Lab...**), `gc_e1_lab_export.c` (each Lab's request as `Init` builds it:
+E1LAB, E1LABHEX, E1LABENT, E1LABMOVE lines) and `gc_e1_lab_reference.c`
+(Expansion values: E1LREF lines). From a `make check` log of those tests:
+
+```sh
+tools/e1_lab_expected.py check.log docs/verification/e1-lab-expected.json
+python3 tools/dolphin_verify.py --replay build/battle-replay \
+  --expected docs/verification/e1-lab-expected.json -v e1d-l*.log
+```
+
+`battle-replay -entries` prints the decoded request (REQUEST, ENTRY, MOVE lines);
+`dolphin_verify.py` uses it for the E1 keys (entries, hits within the 16
+Expansion rolls, no effect, ability damage, ability stages, entries not
+simulated at the start, an expected core refusal). A Lab refused on the GBA is
+only "absent from the logs" to the tool: confirm it on the GBA screen.
+`tools/e1_compat_diff.py` accepts Labs added after BASE (every BASE Lab must be
+equal); run the compat hash on its own (`TESTS="GC E1 compat hash"`): inside a
+full `make check` the Lab and fixture hashes pick up state of earlier tests.
