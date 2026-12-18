@@ -123,6 +123,7 @@ typedef struct {
     const PokemonRecord *name;  // label in the name column
     int move;                   // move label in the second column (-1: none)
     char detail[96];            // text in the second column
+    int turn;                   // "TURN n" in the command bar (0: not shown)
 } Panel;
 
 static Panel read_panel(const BattleLayout *layout) {
@@ -130,6 +131,10 @@ static Panel read_panel(const BattleLayout *layout) {
     const float x = layout->message.x + 14, y = layout->message.y + 8;
     for (unsigned i = 0; i < draw_count; ++i) {
         const Draw *d = &draws[i];
+        unsigned turn;
+        if (d->x == layout->command.x + 12 && d->y == layout->command.y + 5 && !d->texture &&
+            sscanf(d->text, "TURN %u", &turn) == 1)
+            p.turn = (int)turn;
         if (d->x == x && d->y == y && !d->texture) snprintf(p.header, sizeof p.header, "%s", d->text);
         if (d->x == x && d->y == y + 27 && d->texture) p.name = name_of(d->texture);
         if (d->x == x + 210 && d->y == y + 27 && d->texture && move_of(d->texture) >= 0) p.move = move_of(d->texture);
@@ -165,8 +170,10 @@ static bool debug(unsigned format, unsigned seed) {
 }
 
 // Plays one log through the scene, frame by frame, and checks the panel.
+static unsigned turn_frames_wrong, unprompted[5], unprompted_recharge, unprompted_release;
+
 static void check_log(const BattleLayout *layout, const EventLog *log, unsigned format, unsigned seed,
-                      Position *last_user, uint16_t *last_move) {
+                      Position *last_user, uint16_t *last_move, int want_turn) {
     // What the panel must show: animation.c's own filter for EV_MOVE_USED.
     uint16_t expect[BC_MAX_EVENTS];
     unsigned n = 0;
@@ -221,6 +228,9 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
         draw_count = 0;
         battle_scene_draw();
         const Panel p = read_panel(layout);
+        // M4-B1d-1: the bar shows the turn being played, prompted or not.
+        if (p.turn != want_turn && turn_frames_wrong++ < 5)
+            FAIL("TURN %d shown while turn %d plays", p.turn, want_turn);
         if (first || !same_panel(&p, &prev)) {
             first = false;
             prev = p;
@@ -255,7 +265,7 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     if (seen != n) FAIL("%u move messages for %u uses", seen, n);
 }
 
-enum { PLAIN, NAMED_MOVES, LOW_PP };
+enum { PLAIN, NAMED_MOVES, LOW_PP, RECHARGE };
 static void play(uint8_t version, unsigned seeds, int mode) {
     static BattleRequest built, decoded;
     static uint8_t bytes[8192];
@@ -268,6 +278,16 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                 for (unsigned i = 0; i < built.player_count; ++i)
                     for (unsigned m = 0; m < 4; ++m)
                         if (built.player[i].record.pp[m] > 1) built.player[i].record.pp[m] = 1;
+            if (mode == RECHARGE)  // the player's hits must recharge (Hyper Beam): turns without a prompt
+                for (unsigned i = 0; i < built.player_count; ++i)
+                    for (unsigned m = 0; m < 4; ++m) {
+                        BattleMove *mv = &built.player[i].mon.moves[m];
+                        if (mv->effect_count && mv->effect_count < BATTLE_MAX_EFFECTS &&
+                            mv->effects[0].kind == BEFF_DAMAGE) {
+                            mv->effects[mv->effect_count++] = fx(BEFF_RECHARGE, BWHO_USER, 0, 0, 0, 0);
+                            if (!battle_move_effects_valid(mv)) --mv->effect_count;
+                        }
+                    }
             if (mode == NAMED_MOVES)  // E1's move ids (the exporter fixes their data; the GC shows the id's name)
                 for (unsigned i = 0; i < built.player_count; ++i) {
                     built.player[i].record.moves[0] = 237;
@@ -286,7 +306,7 @@ static void play(uint8_t version, unsigned seeds, int mode) {
             uint16_t last_move[2 * BC_MAX_ACTIVE] = {0};
             log.count = 0;
             battle_begin(&b, &log);
-            check_log(layout, &log, format, seed, last_user, last_move);
+            check_log(layout, &log, format, seed, last_user, last_move, 0);
             for (unsigned t = 0; t < 60 && b.outcome == OUTCOME_NONE; ++t) {
                 Position pending;
                 while (battle_pending_replacement(&b, &pending)) {
@@ -295,7 +315,7 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                     while (!(mask & (1u << pick))) ++pick;
                     log.count = 0;
                     battle_replace(&b, pending, pick, &log);
-                    check_log(layout, &log, format, seed, last_user, last_move);
+                    check_log(layout, &log, format, seed, last_user, last_move, b.turn);
                 }
                 if (b.outcome != OUTCOME_NONE) break;
                 Action actions[BC_MAX_ACTIONS];
@@ -305,14 +325,32 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                     const unsigned k = battle_collect_actors(&b, side, actors);
                     for (unsigned i = 0; i < k; ++i) battle_choose_at(&b, actors[i], &actions[count++]);
                 }
-                battle_scene_choose(t + 1, actions[0].user);
-                draw_count = 0;
-                battle_scene_draw();
-                const Panel choose = read_panel(layout);
-                if (choose.move >= 0) FAIL("move label left on the choice screen");
+                // As battle_view.c (step_multi_choose): the player is prompted only for a
+                // position that is not locked (recharging, or releasing a charged move).
+                Position mine[BC_MAX_ACTIVE];
+                const unsigned k = battle_collect_actors(&b, 0, mine);
+                int prompt = -1;
+                bool recharge = false;
+                for (unsigned i = 0; i < k; ++i) {
+                    Action forced;
+                    if (!battle_forced_action(&b, mine[i], &forced)) { if (prompt < 0) prompt = (int)i; }
+                    else recharge |= forced.kind == ACT_RECHARGE;
+                }
+                if (prompt >= 0) {
+                    battle_scene_choose(t + 1, mine[prompt]);
+                    draw_count = 0;
+                    battle_scene_draw();
+                    const Panel choose = read_panel(layout);
+                    if (choose.move >= 0) FAIL("move label left on the choice screen");
+                    if (choose.turn != (int)t + 1) FAIL("TURN %d on the choice screen of turn %u", choose.turn, t + 1);
+                } else if (k) {
+                    ++unprompted[format];
+                    if (recharge) ++unprompted_recharge;
+                    else ++unprompted_release;
+                }
                 log.count = 0;
                 battle_run_turn(&b, actions, count, &log);
-                check_log(layout, &log, format, seed, last_user, last_move);
+                check_log(layout, &log, format, seed, last_user, last_move, b.turn);
             }
         }
 }
@@ -325,6 +363,7 @@ int main(void) {
     feature = F_NONE;
     play(23, 20, NAMED_MOVES);                               // Hidden Power / Return / Frustration ids
     play(23, 10, LOW_PP);                                    // Struggle
+    play(23, 15, RECHARGE);                                  // recharge turns
     drop_odd_move_labels = true;
     play(23, 10, PLAIN);                                     // a label the cache does not hold
     drop_odd_move_labels = false;
@@ -335,7 +374,10 @@ int main(void) {
            "Struggle %u; flinch/recharge/blocked %u; same move again %u; unlabelled %u; HP %u, Return %u, "
            "Frustration %u\n", c_miss, c_immune, c_multi, c_spread, c_fail, c_status, c_struggle, c_no_move, c_repeat,
            c_unlabelled, c_named[0], c_named[1], c_named[2]);
-    const bool covered = c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
+    printf("  turns without a prompt: single %u, double %u, triple %u, rotation %u (recharge %u, charged move %u); "
+           "frames with a wrong TURN %u\n", unprompted[1], unprompted[2], unprompted[3], unprompted[4],
+           unprompted_recharge, unprompted_release, turn_frames_wrong);
+    const bool covered = unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
                          c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
                          per_format[2] && per_format[3] && per_format[4] && expected_total;
     if (!covered) { puts("FAIL: a case the test must cover never happened"); ++failures; }

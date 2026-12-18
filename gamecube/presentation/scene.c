@@ -58,6 +58,12 @@ void battle_scene_choose_reserve(unsigned turn, Position user) {
 
 void battle_scene_play(const EventLog *log) {
     scene.show_target = scene.choosing = false;
+    // The bar shows the turn being played. A turn the player is not asked about
+    // (every position recharging or releasing a charged move) had kept the last
+    // prompted number (M4-B1d-1). The core counts a turn when it completes, so a
+    // partial turn (waiting for a pivot) or a cancelled one keeps the prompt's
+    // number, which is already the higher one: the number never goes back.
+    if (scene.battle->turn > scene.turn) scene.turn = scene.battle->turn;
     animation_play(&scene.animation, scene.layout, log);
 }
 
