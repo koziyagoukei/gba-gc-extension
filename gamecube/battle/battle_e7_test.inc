@@ -44,7 +44,7 @@ typedef struct { uint8_t b[BATTLE_ITEM_RECORD_BYTES]; } E7Rec;
 // limit, arg2 the timer it starts with, arg1 the change when the target has
 // not acted yet this turn.
 static E7Eff e7_limit_bytes(uint8_t kind) {
-    static const uint8_t turns[] = {0, 4, 4, 4, 3};
+    static const uint8_t turns[] = {0, 4, 4, 4, 0};  // Torment 0: until a switch (measured)
     static const int8_t unacted[] = {0, -1, -1, 0, 0};
     return (E7Eff){{E7_BEFF_LIMIT, BWHO_TARGET, 0, kind, (uint8_t)unacted[kind], turns[kind], 0, 0}};
 }
@@ -542,7 +542,8 @@ static int test_v24_e7(void) {
     }
 
     // ================================================================ Torment
-    // 21. 3 turns; the last move that ran cannot be selected (torment-timer).
+    // 21. No end until a switch (the move sets no timer in the target build);
+    //     the last move that ran cannot be selected (torment-timer, n = 1..6).
     e7_single(&r, 100, none, 30, none, e7_limit_move(E7_LIMIT_TORMENT));
     if (e7_start(&run, &r)) {
         e7_turn(&run, e7_use(0, 0), e7_use(1, 0));
@@ -550,7 +551,11 @@ static int test_v24_e7(void) {
         e7_turn(&run, e7_use(0, 1), e7_use(1, 1));
         E7_CHECK("torment: after slot 1", e7_sel(&run.b, E7_P) == 0x5);
         e7_turn(&run, e7_use(0, 0), e7_use(1, 1));
-        E7_CHECK("torment: ended after 3 turns", e7_sel(&run.b, E7_P) == 0x7);
+        E7_CHECK("torment: still on after 3 turns", e7_sel(&run.b, E7_P) == 0x6);
+        e7_turn(&run, e7_use(0, 1), e7_use(1, 1));
+        e7_turn(&run, e7_use(0, 0), e7_use(1, 1));
+        e7_turn(&run, e7_use(0, 1), e7_use(1, 1));
+        E7_CHECK("torment: still on after 6 turns", e7_sel(&run.b, E7_P) == 0x5);
         e7_invariants(&run.b, "torment: invariants");
     }
     // 22. Set mid-turn, the chosen repeat still runs (torment-midturn).
@@ -583,8 +588,11 @@ static int test_v24_e7(void) {
             e7_turn(&run, e7_struggle(0), e7_use(1, 1));
             if (k == 2) E7_CHECK("choice + torment: the locked move again", e7_sel(&run.b, E7_P) == 0x1);
             else E7_CHECK("choice + taunt/disable: Struggle", E7_STRUGGLE_ONLY(&run.b, E7_P));
-            e7_turn(&run, e7_struggle(0), e7_use(1, 1));
-            if (k != 2) {
+            if (k == 2) {
+                e7_turn(&run, e7_use(0, 0), e7_use(1, 1));
+                E7_CHECK("choice + torment: Struggle again (no end)", E7_STRUGGLE_ONLY(&run.b, E7_P));
+            } else {
+                e7_turn(&run, e7_struggle(0), e7_use(1, 1));
                 e7_turn(&run, e7_struggle(0), e7_use(1, 1));
                 E7_CHECK("choice + taunt/disable: the locked move after", e7_sel(&run.b, E7_P) == (1u << locked));
             }
@@ -766,8 +774,8 @@ static int test_v24_e7(void) {
         {{E7_BEFF_LIMIT, BWHO_TARGET, 0, 0, 0, 4, 0, 0}},           // kind 0
         {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TAUNT, 0xff, 5, 0, 0}},   // Taunt 5 turns
         {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TAUNT, 0, 4, 0, 0}},      // Taunt without the unacted -1
-        {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TORMENT, 0xff, 3, 0, 0}}, // Torment with -1
-        {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TORMENT, 0, 0, 0, 0}},    // Torment with no end
+        {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TORMENT, 0xff, 0, 0, 0}}, // Torment with -1
+        {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TORMENT, 0, 3, 0, 0}},    // Torment with 3 turns (not this build)
         {{E7_BEFF_LIMIT, BWHO_USER, 0, E7_LIMIT_TAUNT, 0xff, 4, 0, 0}},     // on the user
         {{E7_BEFF_LIMIT, BWHO_TARGET, 50, E7_LIMIT_TAUNT, 0xff, 4, 0, 0}},  // a chance
         {{E7_BEFF_LIMIT, BWHO_TARGET, 0, E7_LIMIT_TAUNT, 0xff, 4, BEFL_TYPE_CHART, 0}},
