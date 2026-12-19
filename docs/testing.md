@@ -615,3 +615,20 @@ message or on the choice screen, and every turn finishes; it fails if a case
 (miss, no effect, multi-hit, spread, failure, status-only, Struggle,
 flinch/recharge/blocked, a repeated move, each format) never happens. See
 [presentation.md](presentation.md#move-name-display-m4-b1d-0e).
+
+## M4-B1d-b: E7 action limits (V24, [design section 17](b1d-e7-design.md))
+
+```sh
+tools/e7-tests.sh                      # 121 failing-first cases + 28 refusals (must say 121 started, 28 held)
+SANITIZE=1 tools/e7-tests.sh
+tools/e7-mutations.sh                  # 7 mutations of the limits; every one must be caught
+tools/regression-audit.sh caa6d9b      # 49 corpora identical, V24-relabelled = V23, e7 corpus (Rotation refused)
+tools/scene-test.sh                    # also plays a V24 e7 corpus: limit messages with the move named
+tools/e7-native-check.sh native.txt 25 # Frontier `make check TESTS="GC E7 native"` output on this core
+```
+
+Frontier side: `GC E7 reference` (40, Expansion behaviour), `GC E7 export`
+(records, gate, old output), `GC E7 coverage` (2,040 sets, COVER24 lines:
+V23 vs V24 generation 3, no set worse), `GC E7 native` (battles and the
+exported requests). A check that compares nothing, fewer cases than planned,
+or never sees a limit start, a blocked move, Struggle and a Choice lock fails.
