@@ -69,9 +69,9 @@ mutate no-pp-limit-set battle_effects.c \
   '    const bool last = slot < 4;'
 # 5. Struggle only when every move is out of PP (not when the limits leave none).
 mutate no-struggle battle_core.c \
-  '    c.struggle = b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !c.legal;' \
-  '    c.struggle = b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !c.legal &&
-                 (c.limits[0] & ~(BLIM_EMPTY | BLIM_PP)) == 0 && (c.limits[1] & ~(BLIM_EMPTY | BLIM_PP)) == 0 &&
-                 (c.limits[2] & ~(BLIM_EMPTY | BLIM_PP)) == 0 && (c.limits[3] & ~(BLIM_EMPTY | BLIM_PP)) == 0;'
+  '    return b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !legal;' \
+  '    return b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !legal &&
+           (limits[0] & ~(BLIM_EMPTY | BLIM_PP)) == 0 && (limits[1] & ~(BLIM_EMPTY | BLIM_PP)) == 0 &&
+           (limits[2] & ~(BLIM_EMPTY | BLIM_PP)) == 0 && (limits[3] & ~(BLIM_EMPTY | BLIM_PP)) == 0;'
 echo "e7 mutations: $caught caught, $missed missed"
 [ "$missed" = 0 ]

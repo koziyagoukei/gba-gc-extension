@@ -254,21 +254,44 @@ static uint8_t slot_limits(const Battle *b, const Battler *x, unsigned slot, uin
     return limits;
 }
 
+// The slots the Pokemon may select (`limits`: each slot's BLIM_* reasons).
+static uint8_t legal_slots(const Battle *b, const Battler *x, uint8_t limits[4]) {
+    const uint8_t item_limit = battle_limits_enabled(b) ? bc_item_move_limit(b, x) : BIML_NONE;
+    uint8_t legal = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        limits[i] = slot_limits(b, x, i, item_limit);
+        if (!limits[i]) legal |= (uint8_t)(1u << i);
+    }
+    return legal;
+}
+
+// Struggle: nothing may be selected (V4 and later). The one definition, for
+// battle_move_choice and battle_can_struggle alike.
+static bool struggle_rule(const Battle *b, uint8_t legal, const uint8_t limits[4]) {
+    (void)limits;
+    return b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !legal;
+}
+
 BattleMoveChoice battle_move_choice(const Battle *b, const Battler *x) {
     BattleMoveChoice c = {0};
     if (!x) return c;
-    const uint8_t item_limit = battle_limits_enabled(b) ? bc_item_move_limit(b, x) : BIML_NONE;
-    for (unsigned i = 0; i < 4; ++i) {
-        c.limits[i] = slot_limits(b, x, i, item_limit);
-        if (c.limits[i]) continue;
-        c.legal |= (uint8_t)(1u << i);
-        if (battle_move_supported(b->request, &x->moves[i])) c.runnable |= (uint8_t)(1u << i);
-    }
-    c.struggle = b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !c.legal;
+    c.legal = legal_slots(b, x, c.limits);
+    for (unsigned i = 0; i < 4; ++i)
+        if ((c.legal & (1u << i)) && battle_move_supported(b->request, &x->moves[i])) c.runnable |= (uint8_t)(1u << i);
+    c.struggle = struggle_rule(b, c.legal, c.limits);
     return c;
 }
 
 uint8_t battle_usable_moves(const Battle *b, const Battler *x) {
+    // Before V24 the only limits are an empty slot and no PP (slot_limits),
+    // so this is battle_move_choice's `runnable`, without its per-slot table:
+    // the old versions keep their old cost (docs/b1d-e7-design.md 17.6).
+    if (x && !battle_limits_enabled(b)) {
+        uint8_t mask = 0;
+        for (unsigned i = 0; i < 4; ++i)
+            if (x->move_ids[i] && x->pp[i] > 0 && battle_move_supported(b->request, &x->moves[i])) mask |= 1u << i;
+        return mask;
+    }
     return battle_move_choice(b, x).runnable;
 }
 
@@ -377,7 +400,10 @@ bool battle_can_struggle(const Battle *b, Position user) {
     if (!mon || mon->fainted) return false;
     // A legal move which this engine cannot model is still a move (before V24:
     // any move with PP; V24: any move no limit stops).
-    if (!battle_move_choice(b, mon).struggle) return false;
+    // Only `legal` decides, so the support check of battle_move_choice is
+    // skipped here: the same rule at the old cost.
+    uint8_t limits[4];
+    if (!struggle_rule(b, legal_slots(b, mon, limits), limits)) return false;
     return rotation_battle(b) || battle_target_mask(b, user, &struggle_target, 1 - user.side) != 0;
 }
 
