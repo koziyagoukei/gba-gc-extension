@@ -290,6 +290,18 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
             break;
         case EV_ITEM_CONSUMED:  // V19: shown by the message of what it did
             break;
+        case EV_LIMIT_START:  // V24: Taunt, Encore, Disable, Torment took hold
+        case EV_LIMIT_END:
+            if (!battle_layout_anchor(layout, e->target)) break;
+            message(a, (SceneMessage){.kind = e->kind == EV_LIMIT_START ? MSG_LIMIT_START : MSG_LIMIT_END,
+                                      .subject = e->target, .condition = e->condition, .move = e->limit_move,
+                                      .stage = (int8_t)(e->amount > 99 ? 99 : e->amount)}, 40);
+            break;
+        case EV_MOVE_BLOCKED:  // V24: the chosen move did not run (no PP, disabled, taunted)
+            if (!battle_layout_anchor(layout, e->user)) break;
+            message(a, (SceneMessage){.kind = MSG_MOVE_BLOCKED, .subject = e->user, .condition = e->condition,
+                                      .move = e->move_id}, 40);
+            break;
         case EV_WEATHER_DAMAGE:
             if (!battle_layout_anchor(layout, e->target)) break;
             message(a, (SceneMessage){.kind = MSG_WEATHER_DAMAGE, .subject = e->target, .condition = e->condition}, 0);

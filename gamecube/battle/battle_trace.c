@@ -370,10 +370,10 @@ static void add_weather(BattleRequest *r, uint32_t seed) {
 #endif
 
 // ------------------------------------------------------------- feature corpora
-enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_COUNT };
+enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_E7, F_COUNT };
 static const struct { const char *name; uint8_t since; } features[F_COUNT] = {
     {"none", 11}, {"terrain", 16}, {"items17", 17}, {"items18", 18}, {"items19", 19},
-    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23},
+    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23}, {"e7", 24},
 };
 static unsigned feature;
 
@@ -517,6 +517,21 @@ static BattleItem feature_item(unsigned which) {
         }
         break;
 #endif
+#if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
+    case F_E7: {  // V24: Choice Band / Specs / Scarf, Assault Vest (the four measured pairs)
+        static const uint16_t ids[] = {442, 443, 444, 503};
+        const unsigned k = which % 4;
+        static const uint8_t stages[] = {BATTLE_MODIFIER_STAGE(BMOD_ATTACK, BCAT_PHYSICAL),
+                                         BATTLE_MODIFIER_STAGE(BMOD_ATTACK, BCAT_SPECIAL),
+                                         BATTLE_MODIFIER_STAGE(BMOD_SPEED, 0),
+                                         BATTLE_MODIFIER_STAGE(BMOD_DEFENSE, BCAT_SPECIAL) | BMODF_DEFENDER};
+        it.source = ids[k];
+        it.count = 2;
+        x[0] = (BattleItemRecord){.kind = BITEM_MODIFIER, .mod = fmodr(stages[k], 150, 0, 0, 0, 0)};
+        x[1] = (BattleItemRecord){.kind = BITEM_MOVE_LIMIT, .arg0 = k == 3 ? BIML_NO_STATUS_MOVES : BIML_CHOICE_LOCK};
+        break;
+    }
+#endif
     default:
         it.cls = BICLASS_NONE;
         it.count = 0;
@@ -540,6 +555,36 @@ static void add_items(BattleRequest *r) {
 }
 #endif
 
+#if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
+// V24: Taunt, Encore, Disable, Torment as the exporter writes them (docs/b1d-e7-design.md 14.2).
+static BattleMove limit_move(uint8_t kind) {
+    static const uint8_t turns[] = {0, 4, 4, 4, 0};
+    static const int8_t unacted[] = {0, -1, -1, 0, 0};
+    BattleMove m;
+    memset(&m, 0, sizeof m);
+    m.category = BCAT_STATUS;
+    m.target = BTARGET_SINGLE;
+    m.type = T_NORMAL;
+    m.accuracy = 100;
+    m.effects[m.effect_count++] = fx(BEFF_LIMIT, BWHO_TARGET, 0, kind, unacted[kind], turns[kind]);
+    assert(battle_move_effects_valid(&m));
+    return m;
+}
+
+static void add_limits(BattleRequest *r) {
+    for (unsigned side = 0; side < 2; ++side) {
+        BattleEntry *e = side ? r->opponent : r->player;
+        const unsigned count = side ? r->opponent_count : r->player_count;
+        for (unsigned i = 0; i < count; ++i) {
+            if (rnd(3) == 0) continue;
+            const unsigned slot = 2 + rnd(2);
+            e[i].mon.moves[slot] = limit_move((uint8_t)(BLIMIT_TAUNT + rnd(4)));
+            if (rnd(5) == 0) e[i].mon.moves[rnd(2)].move_flags |= BMF_NO_ENCORE;
+        }
+    }
+}
+#endif
+
 static void add_feature(BattleRequest *r, uint32_t seed) {
     (void)seed;
 #if defined(BATTLE_REQUEST_VERSION_TERRAIN)
@@ -547,6 +592,9 @@ static void add_feature(BattleRequest *r, uint32_t seed) {
 #endif
 #if defined(BATTLE_REQUEST_VERSION_ITEMS)
     if (feature >= F_ITEMS17) add_items(r);
+#endif
+#if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
+    if (feature == F_E7) add_limits(r);
 #endif
 }
 
@@ -594,6 +642,11 @@ static unsigned feature_events(const Battle *b, const BattleRequest *r, const Ev
             break;
         case F_HIT_STAT:
             n += e->kind == EV_ITEM_CONSUMED;
+            break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
+        case F_E7:
+            n += e->kind == EV_LIMIT_START || e->kind == EV_LIMIT_END || e->kind == EV_MOVE_BLOCKED;
             break;
 #endif
         default:

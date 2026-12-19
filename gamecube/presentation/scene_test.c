@@ -152,6 +152,19 @@ static unsigned failures, shown, expected_total, turns, frames_max;
 static unsigned long frames_total;
 static unsigned c_miss, c_immune, c_multi, c_spread, c_struggle, c_fail, c_status, c_no_move, c_repeat, c_unlabelled;
 static unsigned c_named[3];  // Hidden Power, Return, Frustration ids shown
+static unsigned c_limit_start, c_limit_end, c_blocked, c_limit_moves;  // V24 limit messages shown
+
+// V24 (M4-B1d-b): the limit messages scene.c may show (the same strings).
+static bool limit_header(const char *h) {
+    static const char *const texts[] = {"There's no PP left for this move!", "Its move is disabled!",
+                                        "Can't use it after the taunt!", "The move could not be used!",
+                                        "Fell for the taunt!", "Received an encore!", "Its move was disabled!",
+                                        "Was subjected to torment!", "Its taunt wore off!", "Its encore ended!",
+                                        "Is no longer disabled!", "Its torment ended!"};
+    for (unsigned i = 0; i < sizeof texts / sizeof *texts; ++i)
+        if (!strcmp(h, texts[i])) return true;
+    return false;
+}
 static unsigned per_format[5];
 
 #define FAIL(...) do { if (failures++ < 20) { printf("FAIL f=%u s=%u: ", format, seed); printf(__VA_ARGS__); puts(""); } } while (0)
@@ -177,8 +190,19 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     // What the panel must show: animation.c's own filter for EV_MOVE_USED.
     uint16_t expect[BC_MAX_EVENTS];
     unsigned n = 0;
+    // V24: each limit message the animation presents, with the move it names (0: none).
+    struct { uint8_t kind; uint16_t move; } lim[BC_MAX_EVENTS];
+    unsigned nl = 0;
     for (unsigned i = 0; i < log->count && i < BC_MAX_EVENTS; ++i) {
         const BattleEvent *e = &log->events[i];
+        if (e->kind == EV_LIMIT_START || e->kind == EV_LIMIT_END) {
+            if (battle_layout_anchor(layout, e->target)) { lim[nl].kind = (uint8_t)e->kind; lim[nl++].move = e->limit_move; }
+            continue;
+        }
+        if (e->kind == EV_MOVE_BLOCKED) {
+            if (battle_layout_anchor(layout, e->user)) { lim[nl].kind = (uint8_t)e->kind; lim[nl++].move = e->move_id; }
+            continue;
+        }
         if (e->kind != EV_MOVE_USED) {
             if (e->kind == EV_FLINCH || e->kind == EV_RECHARGE || e->kind == EV_STATUS_BLOCK) ++c_no_move;
             continue;
@@ -221,7 +245,7 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     battle_scene_play(log);
     Panel prev = {.move = -1};
     bool first = true;
-    unsigned seen = 0, frame = 0;
+    unsigned seen = 0, frame = 0, lseen = 0;
     for (;; ++frame) {
         if (frame > 20000) { FAIL("the animation does not finish"); return; }
         const bool done = battle_scene_tick();
@@ -237,7 +261,20 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
             if (debug(format, seed))
                 printf("  frame %u: '%s' name=%p move=%d detail='%s'\n", frame, p.header, (const void *)p.name, p.move, p.detail);
             const bool move_message = !strcmp(p.header, "Move used");
-            if (!move_message) {
+            if (limit_header(p.header)) {  // V24: the limit, who, and the move it holds or blocks
+                if (lseen >= nl) FAIL("a limit message beyond the %u in the log", nl);
+                else {
+                    const uint16_t want = lim[lseen].move;
+                    const uint8_t kind = lim[lseen++].kind;
+                    if (!p.name) FAIL("limit message \"%s\" without a name", p.header);
+                    if (!want) { if (p.move >= 0) FAIL("move label %d under \"%s\"", p.move, p.header); }
+                    else if (want == BATTLE_MOVE_STRUGGLE) { if (strcmp(p.detail, "Struggle")) FAIL("Struggle limit shown as '%s'", p.detail); }
+                    else if (p.move != want) FAIL("limit move %u shown as label %d under \"%s\"", want, p.move, p.header);
+                    else if (!knows(p.name, want)) FAIL("limit move %u next to a Pokemon that does not know it", want);
+                    else ++c_limit_moves;
+                    c_limit_start += kind == EV_LIMIT_START, c_limit_end += kind == EV_LIMIT_END, c_blocked += kind == EV_MOVE_BLOCKED;
+                }
+            } else if (!move_message) {
                 if (p.move >= 0) FAIL("move label %d under \"%s\"", p.move, p.header);
             } else if (seen >= n) {
                 FAIL("a move message beyond the %u uses in the log", n);
@@ -263,6 +300,7 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     if (frame > frames_max) frames_max = frame;
     frames_total += frame;
     if (seen != n) FAIL("%u move messages for %u uses", seen, n);
+    if (lseen != nl) FAIL("%u limit messages for %u limit events", lseen, nl);
 }
 
 enum { PLAIN, NAMED_MOVES, LOW_PP, RECHARGE };
@@ -367,6 +405,9 @@ int main(void) {
     drop_odd_move_labels = true;
     play(23, 10, PLAIN);                                     // a label the cache does not hold
     drop_odd_move_labels = false;
+    feature = F_E7;
+    play(24, 60, PLAIN);                                     // V24 action limits (Rotation refuses them)
+    feature = F_NONE;
     printf("scene move names: %u turns (single %u, double %u, triple %u, rotation %u), %u uses shown of %u, "
            "longest turn %u frames, %lu frames in all\n", turns, per_format[1], per_format[2], per_format[3],
            per_format[4], shown, expected_total, frames_max, frames_total);
@@ -377,7 +418,9 @@ int main(void) {
     printf("  turns without a prompt: single %u, double %u, triple %u, rotation %u (recharge %u, charged move %u); "
            "frames with a wrong TURN %u\n", unprompted[1], unprompted[2], unprompted[3], unprompted[4],
            unprompted_recharge, unprompted_release, turn_frames_wrong);
-    const bool covered = unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
+    printf("  V24 limits: started %u, ended %u, moves blocked %u, with the move named %u\n", c_limit_start, c_limit_end,
+           c_blocked, c_limit_moves);
+    const bool covered = c_limit_start && c_limit_end && c_blocked && c_limit_moves && unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
                          c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
                          per_format[2] && per_format[3] && per_format[4] && expected_total;
     if (!covered) { puts("FAIL: a case the test must cover never happened"); ++failures; }

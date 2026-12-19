@@ -2,6 +2,7 @@
 """Checks one battle_trace run against its base run (M4-B1d-0a).
 
   trace_check.py HEAD_OUT BASE_OUT --exit RC --base-exit RC --version V [--feature NAME] [--seeds N]
+                 [--refused-format F]
 
 Prints one table row and exits 1 when the run must not count as a pass:
 an exit code other than 0, a planned count not met (no lines, fewer lines, a
@@ -10,6 +11,11 @@ line, a line of another request version, a battle that did not start, a
 battle that neither ended nor reached the 60-turn cap, a feature corpus whose
 feature never acted (in total or in one of the four formats), or any line
 that differs from the base run (the base must itself pass the same checks).
+
+--refused-format F (M4-B1d-b, the e7 corpus: Rotation refuses the V24 action
+limits) turns format F around: every battle of F must be refused at the start
+(init != 0); a battle of F that starts fails the run. The other formats are
+checked as usual, and format F is left out of the per-format feature check.
 """
 import argparse, re, sys
 
@@ -18,7 +24,7 @@ LINE = re.compile(r"^(?:v=(\d+) )?f=(\d+) s=(\d+) bytes=(\d+) wire=\w+ init=(-?\
                   r"turns=(\d+) outcome=(\d+)(?: feat=(\d+))?$")
 
 
-def check(path, rc, version, feature, seeds):
+def check(path, rc, version, feature, seeds, refused=0):
     problems, rows = [], {}
     try:
         text = open(path, encoding="utf-8", errors="replace").read().splitlines()
@@ -49,14 +55,20 @@ def check(path, rc, version, feature, seeds):
         problems.append("battles outside the plan: %d" % len(set(rows) - expected))
     if len(summary) != 1:
         problems.append("summary line %s (stopped early?)" % ("missing" if not summary else "repeated"))
-    stats = {"planned": planned, "lines": len(rows), "started": sum(r["init"] == 0 for r in rows.values()),
-             "completed": sum(r["outcome"] != 0 for r in rows.values()),
-             "capped": sum(r["outcome"] == 0 and r["turns"] >= 60 for r in rows.values()),
-             "feature": sum(r["feat"] for r in rows.values())}
-    if stats["started"] != len(rows):
-        problems.append("%d battles refused at the start" % (len(rows) - stats["started"]))
-    if stats["completed"] + stats["capped"] != len(rows):
-        problems.append("%d battles neither ended nor reached the cap" % (len(rows) - stats["completed"] - stats["capped"]))
+    run = {k: r for k, r in rows.items() if k[0] != refused}
+    stats = {"planned": planned, "lines": len(rows), "started": sum(r["init"] == 0 for r in run.values()),
+             "completed": sum(r["outcome"] != 0 for r in run.values()),
+             "capped": sum(r["outcome"] == 0 and r["turns"] >= 60 for r in run.values()),
+             "feature": sum(r["feat"] for r in rows.values()),
+             "refused": sum(r["init"] != 0 for k, r in rows.items() if k[0] == refused)}
+    if stats["started"] != len(run):
+        problems.append("%d battles refused at the start" % (len(run) - stats["started"]))
+    if stats["completed"] + stats["capped"] != len(run):
+        problems.append("%d battles neither ended nor reached the cap" % (len(run) - stats["completed"] - stats["capped"]))
+    if refused:
+        expected_refused = sum(1 for k in expected if k[0] == refused)
+        if stats["refused"] != expected_refused:
+            problems.append("format %d: %d of %d battles refused" % (refused, stats["refused"], expected_refused))
     if summary:
         m = re.search(r"battles=(\d+)", summary[0])
         if not m or int(m.group(1)) != len(rows):
@@ -68,6 +80,8 @@ def check(path, rc, version, feature, seeds):
         if stats["feature"] == 0:
             problems.append("the feature never acted")
         for f in range(1, FORMATS + 1):
+            if f == refused:
+                continue
             if not any(r["feat"] for (ff, _), r in rows.items() if ff == f):
                 problems.append("the feature never acted in format %d" % f)
     return problems, rows, stats
@@ -82,9 +96,10 @@ def main():
     ap.add_argument("--version", type=int, required=True)
     ap.add_argument("--feature", default="")
     ap.add_argument("--seeds", type=int, default=300)
+    ap.add_argument("--refused-format", type=int, default=0)
     a = ap.parse_args()
-    problems, rows, stats = check(a.head, a.exit, a.version, a.feature, a.seeds)
-    base_problems, base_rows, _ = check(a.base, a.base_exit, a.version, a.feature, a.seeds)
+    problems, rows, stats = check(a.head, a.exit, a.version, a.feature, a.seeds, a.refused_format)
+    base_problems, base_rows, _ = check(a.base, a.base_exit, a.version, a.feature, a.seeds, a.refused_format)
     compared = 0
     differ = 0
     for k, r in rows.items():

@@ -45,6 +45,11 @@ const BattleItemRecord *bc_item_next(const Battle *b, const Battler *mon, uint8_
     return NULL;
 }
 
+uint8_t bc_item_move_limit(const Battle *b, const Battler *mon) {
+    const BattleItemRecord *x = bc_item_next(b, mon, BITEM_MOVE_LIMIT, NULL);
+    return x ? x->arg0 : BIML_NONE;
+}
+
 int bc_items_check(const Battle *b) {
     const BattleRequest *r = b->request;
     if (r->version < BATTLE_REQUEST_VERSION_ITEMS) return BI_OK;

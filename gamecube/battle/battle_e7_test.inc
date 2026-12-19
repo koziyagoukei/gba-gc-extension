@@ -245,8 +245,16 @@ static uint16_t e7_ran(const EventLog *log, Position p) {
     return 0;
 }
 static uint8_t e7_pp(Battle *b, Position p, unsigned slot) { return battle_at(b, p)->pp[slot]; }
+// B1d-b: the events of the V24 limits exist now; how many of `kind` the last turn logged.
+static unsigned e7_events(const EventLog *log, EventKind kind) {
+    unsigned n = 0;
+    for (unsigned i = 0; i < log->count; ++i) n += log->events[i].kind == kind;
+    return n;
+}
 // Selection is consistent: the AI's choice is a valid command, and a position
-// always has something to do (a move, Struggle, or a forced action).
+// always has something to do (a move, Struggle, or a forced action). B1d-b: in
+// a Triple a Pokemon with no foe in its range also has Shift (the core's rule
+// before V24 too: a far side position shifts to the center).
 static void e7_invariants(Battle *b, const char *name) {
     for (uint8_t side = 0; side < 2; ++side) {
         Position act[BATTLE_MAX_PER_SIDE];
@@ -254,7 +262,7 @@ static void e7_invariants(Battle *b, const char *name) {
         for (unsigned i = 0; i < n; ++i) {
             Action forced, ai;
             if (battle_forced_action(b, act[i], &forced)) continue;
-            E7_CHECK(name, e7_sel(b, act[i]) || battle_can_struggle(b, act[i]));
+            E7_CHECK(name, e7_sel(b, act[i]) || battle_can_struggle(b, act[i]) || battle_can_shift(b, act[i]));
             battle_choose_at(b, act[i], &ai);
             E7_CHECK(name, battle_validate_action(b, &ai));
         }
@@ -323,6 +331,9 @@ static int test_v24_e7(void) {
     // 6. The modifiers, apart from the lock (choice-mod, vest-mod): Band x1.5 physical only,
     //    Specs x1.5 special only, the Vest x1.5 Sp. Def only. Each is compared with the same
     //    battle where an ability record gives the same factor (V23, starts today).
+    //    B1d-b: the foe uses a damaging move (slot 0) after the player in the Vest case, as in
+    //    the reference (vest-mod): the Vest holder cannot select the wait move, and a refused
+    //    command would leave one draw of the turn order out and change the damage roll.
     static const struct { uint16_t item; uint8_t stage_kind, category; bool defender; } mods[] = {
         {E7_BAND, BABIL_ATTACK_MULT, BCAT_PHYSICAL, false},
         {E7_SPECS, BABIL_ATTACK_MULT, BCAT_SPECIAL, false},
@@ -332,7 +343,7 @@ static int test_v24_e7(void) {
         for (unsigned slot = 0; slot < 3; slot += 2) {
             uint16_t with_item = 0, with_ability = 0, plain = 0;
             for (unsigned v = 0; v < 3; ++v) {
-                e7_single(&r, 100, none, 30, none, wait_move());
+                e7_single(&r, 100, none, 30, none, mods[k].defender ? ref_move(40, R_NORMAL, BCAT_PHYSICAL) : wait_move());
                 r.rules |= RULE_NO_CRITICAL_HITS | RULE_FIXED_SEED;
                 BattleEntry *holder = mods[k].defender ? &r.opponent[0] : &r.player[0];
                 const BattleAbilityHook h = hk(mods[k].stage_kind, mods[k].category, 0, 0, 0, 0, 150, 0);
@@ -340,7 +351,7 @@ static int test_v24_e7(void) {
                 if (v == 2) hold(holder, e7_item(mods[k].item));
                 static V20Run m;
                 if (v == 2 ? !e7_start(&m, &r) : !v20_start(&m, &r, 7)) continue;
-                e7_turn(&m, e7_use(0, (uint8_t)slot), e7_use(1, 1));
+                e7_turn(&m, e7_use(0, (uint8_t)slot), e7_use(1, mods[k].defender ? 0 : 1));
                 const BattleEvent *d = v20_nth(&m.log, EV_DAMAGE, 1, 0);
                 const uint16_t dmg = d ? d->amount : 0;
                 if (v == 0) plain = dmg;
@@ -477,6 +488,9 @@ static int test_v24_e7(void) {
     if (e7_start(&run, &r)) {
         e7_turn(&run, e7_use(0, 0), e7_use(1, 0));
         E7_CHECK("encore pp: fails on 0 PP", e7_sel(&run.b, E7_P) == 0x6);
+        // B1d-b: it fails (no limit starts and none ends), not a limit that ends at once.
+        E7_CHECK("encore pp: no start on 0 PP", !e7_events(&run.log, EV_LIMIT_START) && !e7_events(&run.log, EV_LIMIT_END) &&
+                 e7_events(&run.log, EV_FAIL) == 1);
     }
     e7_single(&r, 30, none, 100, none, e7_limit_move(E7_LIMIT_ENCORE));
     if (e7_start(&run, &r)) {
@@ -538,6 +552,8 @@ static int test_v24_e7(void) {
             if (k == 2) e7_turn(&run, e7_use(0, 1), e7_use(1, 0));
             static const uint8_t want[] = {0x7, 0x6, 0x6};
             E7_CHECK("disable fails", e7_sel(&run.b, E7_P) == want[k]);
+            // B1d-b: the failing Disable starts nothing (k = 1: its last move has no PP).
+            E7_CHECK("disable fails: no start", !e7_events(&run.log, EV_LIMIT_START) && e7_events(&run.log, EV_FAIL) == 1);
         }
     }
 

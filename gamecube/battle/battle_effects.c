@@ -384,6 +384,92 @@ static bool apply_substitute(MoveContext *c, Position target) {
     return true;
 }
 
+// V24 (Cmd_settaunt, Cmd_trysetencore, Cmd_disablelastusedattack,
+// Cmd_settorment): the limit on the target, or a failure. The timer is the
+// measured one, one less for Taunt and Encore if the target has not acted yet
+// this turn. Encore and Disable take the target's last move that ran; it must
+// still be in a slot with PP (Struggle never is), Encore not on a move it
+// cannot hold (BMF_NO_ENCORE). None of the four refreshes itself.
+static bool apply_limit(MoveContext *c, const BattleEffect *e, Position target) {
+    Battler *mon = bc_mutable_at(c->b, target);
+    BattlerVolatiles *v = &mon->vol;
+    const uint8_t turns = (uint8_t)(e->arg2 + (v->acted ? 0 : e->arg1));
+    unsigned slot = 0;
+    while (slot < 4 && !(v->last_move && mon->move_ids[slot] == v->last_move)) ++slot;
+    const bool last = slot < 4 && mon->pp[slot];
+    uint16_t held = 0;
+    bool set = false;
+    switch (e->arg0) {
+    case BLIMIT_TAUNT:
+        if ((set = !v->taunt_turns)) v->taunt_turns = turns;
+        break;
+    case BLIMIT_ENCORE:
+        if ((set = last && !v->encore_move && !(mon->moves[slot].move_flags & BMF_NO_ENCORE))) {
+            held = v->encore_move = v->last_move;
+            v->encore_slot = (uint8_t)slot;
+            v->encore_turns = turns;
+        }
+        break;
+    case BLIMIT_DISABLE:
+        if ((set = last && !v->disable_move)) {
+            held = v->disable_move = v->last_move;
+            v->disable_turns = turns;
+        }
+        break;
+    case BLIMIT_TORMENT:
+        if ((set = !v->torment)) v->torment = true;
+        break;
+    default:
+        break;
+    }
+    if (!set) {
+        fail(c, target);
+        return true;  // a failure message is the result
+    }
+    bc_emit(c->log, (BattleEvent){.kind = EV_LIMIT_START, .user = c->user, .target = target, .move_id = c->id,
+                                  .condition = e->arg0, .amount = turns, .limit_move = held});
+    return true;
+}
+
+// V24: the end-of-turn phases, each for every Pokemon in order
+// (HandleEndTurnTaunt, _Torment, _Encore, _Disable). Torment from the move has
+// no timer in the target build, so its phase changes nothing. Encore and
+// Disable end silently if the move is no longer known; Encore also ends when
+// its move has no PP left.
+void bc_limits_end_turn(Battle *b, const Position *order, unsigned count, EventLog *log) {
+    static const uint8_t phases[] = {BLIMIT_TAUNT, BLIMIT_TORMENT, BLIMIT_ENCORE, BLIMIT_DISABLE};
+    for (unsigned p = 0; p < sizeof phases; ++p) {
+        const uint8_t kind = phases[p];
+        for (unsigned i = 0; i < count; ++i) {
+            Battler *mon = bc_mutable_at(b, order[i]);
+            if (!mon || mon->fainted) continue;
+            BattlerVolatiles *v = &mon->vol;
+            uint16_t held = 0;
+            bool ended = false;
+            if (kind == BLIMIT_TAUNT) {
+                ended = v->taunt_turns && --v->taunt_turns == 0;
+            } else if (kind == BLIMIT_ENCORE && v->encore_turns) {
+                held = v->encore_move;
+                if (v->encore_slot >= 4 || mon->move_ids[v->encore_slot] != v->encore_move) {
+                    v->encore_move = 0, v->encore_turns = 0;
+                } else if (--v->encore_turns == 0 || !mon->pp[v->encore_slot]) {
+                    v->encore_move = 0, v->encore_turns = 0;
+                    ended = true;
+                }
+            } else if (kind == BLIMIT_DISABLE && v->disable_turns) {
+                held = v->disable_move;
+                unsigned slot = 0;
+                while (slot < 4 && mon->move_ids[slot] != v->disable_move) ++slot;
+                if (slot == 4) v->disable_move = 0, v->disable_turns = 0;
+                else if (--v->disable_turns == 0) v->disable_move = 0, ended = true;
+            }
+            if (ended)
+                bc_emit(log, (BattleEvent){.kind = EV_LIMIT_END, .user = order[i], .target = order[i],
+                                           .condition = kind, .limit_move = held});
+        }
+    }
+}
+
 // One effect of a status move or a secondary effect of a landed hit.
 static bool apply(MoveContext *c, const BattleEffect *e, Position target) {
     const Position who = subject(c, e, target);
@@ -401,6 +487,7 @@ static bool apply(MoveContext *c, const BattleEffect *e, Position target) {
     case BEFF_SUBSTITUTE: return apply_substitute(c, who);
     case BEFF_WEATHER: return apply_weather(c, e);
     case BEFF_TERRAIN: return apply_terrain(c, e);
+    case BEFF_LIMIT: return apply_limit(c, e, who);
     default: return false;  // passive kinds (modifiers, weather rules) act elsewhere
     }
 }
@@ -830,6 +917,7 @@ static bool execute_move(Battle *b, Position user, uint8_t slot, Position select
                 if (count++ == 0) first = (Position){side, s};
     if (!releasing) --a->pp[slot];
     bc_emit(log, (BattleEvent){.kind = EV_MOVE_USED, .user = user, .target = first, .move_id = id});
+    if (battle_limits_enabled(b)) a->vol.last_move = id;  // V24: recorded with the PP (gLastMoves)
     // First turn: charge (and maybe leave the field), unless the weather lets the
     // move act at once (V15: Solar Beam in sun).
     if (charge && !releasing && !bc_weather_skips_charge(b, charge)) {

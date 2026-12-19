@@ -255,5 +255,27 @@ int main(void) {
     animation_play(&anim, triple, &bare);
     while (without < 2000 && !animation_tick(&anim, triple)) ++without;
     assert(bare.count == 5 && with > 0 && with < 2000 && with == without);
+    // V24 (M4-B1d-b): a limit's start (the held move and its turns), its end, and a blocked
+    // move each have a message on the Pokemon concerned; a position off the layout shows none.
+    const EventLog limits = {{
+        {.kind = EV_LIMIT_START, .user = {0, BPOS_LEFT}, .target = {1, BPOS_CENTER}, .move_id = 227,
+         .condition = BLIMIT_ENCORE, .amount = 3, .limit_move = 33},
+        {.kind = EV_MOVE_BLOCKED, .user = {1, BPOS_RIGHT}, .target = {1, BPOS_RIGHT}, .move_id = 14,
+         .condition = BLIM_DISABLED},
+        {.kind = EV_LIMIT_END, .user = {0, BPOS_LEFT}, .target = {0, BPOS_LEFT}, .condition = BLIMIT_TAUNT},
+        {.kind = EV_LIMIT_START, .user = {0, 3}, .target = {1, 3}, .condition = BLIMIT_TORMENT},
+    }, 4};
+    animation_play(&anim, triple, &limits);
+    bool encore = false, blocked = false, taunt_end = false;
+    for (unsigned i = 0; i < 400 && !animation_tick(&anim, triple); ++i) {
+        const SceneMessage *m = &anim.message;
+        encore |= m->kind == MSG_LIMIT_START && m->condition == BLIMIT_ENCORE && m->move == 33 && m->stage == 3 &&
+                  m->subject.side == 1 && m->subject.slot == BPOS_CENTER;
+        blocked |= m->kind == MSG_MOVE_BLOCKED && m->condition == BLIM_DISABLED && m->move == 14 &&
+                   m->subject.side == 1 && m->subject.slot == BPOS_RIGHT;
+        taunt_end |= m->kind == MSG_LIMIT_END && m->condition == BLIMIT_TAUNT && !m->move && m->subject.side == 0;
+        assert(m->kind != MSG_LIMIT_START || m->condition != BLIMIT_TORMENT);  // slot 3 is off the layout
+    }
+    assert(encore && blocked && taunt_end);
     puts("presentation-test OK");
 }

@@ -29,6 +29,12 @@ typedef enum {
     // V23: the held item of `subject` changed its stage (Weakness Policy, Kee
     // Berry, Maranga Berry): stat, stage = the stage reached, item = its item id.
     MSG_ITEM_STAGE,
+    // V24 action limits (docs/b1d-e7-design.md 14.6): subject = the Pokemon under
+    // the limit (or whose move was blocked); condition = BLIMIT_* kind for
+    // START/END, BLIM_* reason for BLOCKED; move = the encored or disabled move
+    // (START/END) or the blocked move; stage = turns at the start (0 = until it
+    // leaves the field).
+    MSG_LIMIT_START, MSG_LIMIT_END, MSG_MOVE_BLOCKED,
 } MessageKind;
 
 typedef struct {

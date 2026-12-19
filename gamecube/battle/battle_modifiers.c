@@ -169,7 +169,7 @@ static void step(Acc *a, const Mod *m) {
 // abilities go in speed order (the faster Pokemon's first, the attacker's
 // on a tie).
 // V15 adds the field records (SRC_FIELD) where the formula has them.
-enum { SRC_MOVE, SRC_ATTACKER, SRC_DEFENDER, SRC_FIELD, SRC_ITEM };
+enum { SRC_MOVE, SRC_ATTACKER, SRC_DEFENDER, SRC_FIELD, SRC_ITEM, SRC_DEFENDER_ITEM };
 typedef struct { uint8_t source, kind; bool first_only; } Pass;
 typedef struct { const Pass *passes; unsigned count; } PassList;
 #define MOVE_PASS {SRC_MOVE, BEFF_MODIFIER, false}
@@ -177,6 +177,7 @@ typedef struct { const Pass *passes; unsigned count; } PassList;
 #define DEFENDER_PASS {SRC_DEFENDER, BABIL_MODIFIER, false}
 #define FIELD_PASS {SRC_FIELD, 0, false}
 #define ITEM_PASS {SRC_ITEM, BITEM_MODIFIER, false}  // V17: the attacker's item
+#define DEFENDER_ITEM_PASS {SRC_DEFENDER_ITEM, BITEM_MODIFIER, false}  // V24: the defender's item
 #define V13_PASSES MOVE_PASS, ATTACKER_PASS, DEFENDER_PASS
 #define LIST(list) {list, sizeof(list) / sizeof(*list)}
 
@@ -230,6 +231,21 @@ static const Pass v20_final_passes[] = {MOVE_PASS, ATTACKER_PASS, DEFENDER_PASS,
 static const Pass v20_final_slower_passes[] = {MOVE_PASS, DEFENDER_PASS, ATTACKER_PASS, ITEM_PASS};
 static const PassList v20_final = LIST(v20_final_passes);
 static const PassList v20_final_slower = LIST(v20_final_slower_passes);
+// V24 (docs/b1d-e7-design.md 14.3): Choice Band / Specs close the attacking
+// stat's chain (CalcAttackStat: the attacker's hold effect after the
+// abilities); Assault Vest comes after the abilities and before the field's
+// sandstorm / snow records (CalcDefenseStat); Choice Scarf after the
+// abilities' speed records, before paralysis (GetBattlerTotalSpeedStat:
+// speed * 150 / 100, floored).
+static const Pass v24_attack_passes[] = {MOVE_PASS, {SRC_ATTACKER, BABIL_ATTACK_MULT, false},
+                                         {SRC_ATTACKER, BABIL_PINCH, true}, ATTACKER_PASS,
+                                         {SRC_DEFENDER, BABIL_RESIST, true}, DEFENDER_PASS, ITEM_PASS};
+static const Pass v24_defense_passes[] = {MOVE_PASS, {SRC_DEFENDER, BABIL_DEFENSE_MULT, false}, DEFENDER_PASS,
+                                          ATTACKER_PASS, DEFENDER_ITEM_PASS, FIELD_PASS};
+static const Pass v24_speed_passes[] = {ATTACKER_PASS, ITEM_PASS};
+static const PassList v24_attack = LIST(v24_attack_passes);
+static const PassList v24_defense = LIST(v24_defense_passes);
+static const PassList v24_speed = LIST(v24_speed_passes);
 static const PassList v15_stages[BMOD_COUNT] = {
     [BMOD_POWER] = LIST(v15_power_passes), [BMOD_ATTACK] = LIST(fx_attack_passes),
     [BMOD_DEFENSE] = LIST(v15_defense_passes), [BMOD_FINAL] = LIST(fx_final_passes),
@@ -269,12 +285,13 @@ static void run_field(const ModContext *c, const Pass *p, Acc *a) {
     }
 }
 
-// V17: the records of the attacker's item, in their order (bc_item decides whether it has an effect).
-static void run_items(const ModContext *c, Acc *a) {
+// V17: the records of the attacker's item, in their order (bc_item decides whether it has an effect);
+// V24: the defender's item too, its records marked BMODF_DEFENDER (Assault Vest).
+static void run_items(const ModContext *c, bool defender, Acc *a) {
     const BattleItemRecord *x = NULL;
-    while ((x = bc_item_next(c->b, c->attacker, BITEM_MODIFIER, x))) {
+    while ((x = bc_item_next(c->b, defender ? c->defender : c->attacker, BITEM_MODIFIER, x))) {
         const Mod m = from_record(&x->mod);
-        if (m.stage == a->stage && holds(c, &m)) step(a, &m);
+        if (m.stage == a->stage && m.defender == defender && holds(c, &m)) step(a, &m);
     }
 }
 
@@ -290,6 +307,11 @@ static void run_hooks(const ModContext *c, const Pass *p, Acc *a) {
 
 static const PassList *passes(const ModContext *c, uint8_t stage, bool fixed) {
     const bool v15 = bc_weather_rules(c->b);
+    if (c->b->request->version >= BATTLE_REQUEST_VERSION_ACTION_LIMITS) {
+        if (stage == BMOD_SPEED) return &v24_speed;
+        if (fixed && stage == BMOD_ATTACK) return &v24_attack;
+        if (fixed && stage == BMOD_DEFENSE) return &v24_defense;
+    }
     if (v15 && (stage == BMOD_SPEED || stage == BMOD_ACCURACY)) return &v15_stages[stage];
     if (!fixed) return &v13_stages[stage];
     if (stage == BMOD_FINAL && c->b->request->version >= BATTLE_REQUEST_VERSION_MOVE_ITEMS)
@@ -310,7 +332,7 @@ uint64_t bc_modify(const ModContext *c, uint8_t stage, uint64_t value) {
         const Pass *p = &list->passes[i];
         if (p->source == SRC_MOVE) run_move(c, &a);
         else if (p->source == SRC_FIELD) run_field(c, p, &a);
-        else if (p->source == SRC_ITEM) run_items(c, &a);
+        else if (p->source == SRC_ITEM || p->source == SRC_DEFENDER_ITEM) run_items(c, p->source == SRC_DEFENDER_ITEM, &a);
         else run_hooks(c, p, &a);
     }
     if (!fixed) return a.value;

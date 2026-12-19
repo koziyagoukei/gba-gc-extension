@@ -25,6 +25,7 @@ const char *battle_init_error_name(int error) {
     case BI_UNSUPPORTED_ITEM: return "V17: a held item is not simulated and items are not normalised";
     case BI_ITEMS_NORMALIZED: return "strict rules: held items would be normalised";
     case BI_FAINTED_LEAD: return "a lead Pokemon has no HP";
+    case BI_ROTATION_LIMITS: return "V24: an action limit in a Rotation battle";
     }
     return "unknown";
 }
@@ -230,11 +231,45 @@ unsigned battle_collect_actors(const Battle *b, uint8_t side, Position *out) {
     return count;
 }
 
+bool battle_limits_enabled(const Battle *b) {
+    return b->request->version >= BATTLE_REQUEST_VERSION_ACTION_LIMITS;
+}
+
+// One slot's limits in the reference's order (CheckMoveLimitations). Before
+// V24 only an empty slot and no PP exist, so the rule is the one it always was.
+static uint8_t slot_limits(const Battle *b, const Battler *x, unsigned slot, uint8_t item_limit) {
+    const uint16_t id = x->move_ids[slot];
+    const BattlerVolatiles *v = &x->vol;
+    uint8_t limits = 0;
+    if (!id) limits |= BLIM_EMPTY;
+    if (!x->pp[slot]) limits |= BLIM_PP;
+    if (!battle_limits_enabled(b) || !id) return limits;
+    const bool status = x->moves[slot].category == BCAT_STATUS;
+    if (v->disable_move && id == v->disable_move) limits |= BLIM_DISABLED;
+    if (v->torment && id == v->last_move) limits |= BLIM_TORMENT;  // Struggle is in no slot
+    if (v->taunt_turns && status) limits |= BLIM_TAUNT;
+    if (v->encore_turns && id != v->encore_move) limits |= BLIM_ENCORE;
+    if (item_limit == BIML_CHOICE_LOCK && v->choice_move && id != v->choice_move) limits |= BLIM_CHOICE;
+    if (item_limit == BIML_NO_STATUS_MOVES && status) limits |= BLIM_ASSAULT_VEST;
+    return limits;
+}
+
+BattleMoveChoice battle_move_choice(const Battle *b, const Battler *x) {
+    BattleMoveChoice c = {0};
+    if (!x) return c;
+    const uint8_t item_limit = battle_limits_enabled(b) ? bc_item_move_limit(b, x) : BIML_NONE;
+    for (unsigned i = 0; i < 4; ++i) {
+        c.limits[i] = slot_limits(b, x, i, item_limit);
+        if (c.limits[i]) continue;
+        c.legal |= (uint8_t)(1u << i);
+        if (battle_move_supported(b->request, &x->moves[i])) c.runnable |= (uint8_t)(1u << i);
+    }
+    c.struggle = b->request->version >= BATTLE_REQUEST_VERSION_STRUGGLE && !c.legal;
+    return c;
+}
+
 uint8_t battle_usable_moves(const Battle *b, const Battler *x) {
-    uint8_t mask = 0;
-    for (unsigned i = 0; i < 4; ++i)
-        if (x->move_ids[i] && x->pp[i] > 0 && battle_move_supported(b->request, &x->moves[i])) mask |= 1u << i;
-    return mask;
+    return battle_move_choice(b, x).runnable;
 }
 
 int battle_init(Battle *b, const BattleRequest *r, uint32_t seed) {
@@ -320,6 +355,17 @@ int battle_init(Battle *b, const BattleRequest *r, uint32_t seed) {
                         !battle_move_supported(r, &x->moves[m]))
                         return BI_UNSUPPORTED_MOVE;
             }
+    // V24: Rotation has no reference for the action limits (design 5.3 option A).
+    if (battle_limits_enabled(b) && rotation_battle(b))
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t i = 0; i < b->sides[side].count; ++i) {
+                const Battler *x = &b->sides[side].battlers[i];
+                if (bc_item_move_limit(b, x)) return BI_ROTATION_LIMITS;
+                for (unsigned m = 0; m < 4; ++m)
+                    if (x->move_ids[m] && battle_move_supported(r, &x->moves[m]) &&
+                        bc_move_has_effect(&x->moves[m], BEFF_LIMIT))
+                        return BI_ROTATION_LIMITS;
+            }
     return BI_OK;
 }
 
@@ -329,9 +375,9 @@ bool battle_can_struggle(const Battle *b, Position user) {
     if (b->request->version < BATTLE_REQUEST_VERSION_STRUGGLE) return false;
     const Battler *mon = battle_at(b, user);
     if (!mon || mon->fainted) return false;
-    // A move with PP which this engine cannot model is still a move.
-    for (unsigned slot = 0; slot < 4; ++slot)
-        if (mon->move_ids[slot] && mon->pp[slot]) return false;
+    // A legal move which this engine cannot model is still a move (before V24:
+    // any move with PP; V24: any move no limit stops).
+    if (!battle_move_choice(b, mon).struggle) return false;
     return rotation_battle(b) || battle_target_mask(b, user, &struggle_target, 1 - user.side) != 0;
 }
 
@@ -654,6 +700,7 @@ static bool acts_first(const Battle *b, const TurnAction *a, const TurnAction *d
 void bc_execute_switch(Battle *b, Position user, uint8_t index, EventKind reason, EventLog *log) {
     if (!(battle_switch_mask(b, user) & (1u << index))) return;
     Battler *outgoing = bc_mutable_at(b, user);
+    const bool acted = outgoing->vol.acted;
     memset(outgoing->stat_stages, 0, sizeof(outgoing->stat_stages));
     bc_effects_reset_volatiles(outgoing);
     const uint8_t condition = bc_status_kind(b, outgoing);
@@ -663,6 +710,10 @@ void bc_execute_switch(Battle *b, Position user, uint8_t index, EventKind reason
     bc_emit(log, (BattleEvent){.kind = reason, .target = user,
                             .battler = b->sides[user.side].active[user.slot]});
     send_out(b, user, index, log);
+    // V24: the reference counts actions by position (HasBattlerActedThisTurn):
+    // a Pokemon switched in by its own action (a switch, a pivot) has acted;
+    // one dragged in takes over whether its position had acted.
+    if (battle_limits_enabled(b)) b->sides[user.side].battlers[index].vol.acted = reason == EV_DRAG_OUT ? acted : true;
 }
 
 static uint8_t random_reserve(Battle *b, uint8_t mask) {
@@ -793,6 +844,7 @@ static void execute_struggle(Battle *b, Position user, EventLog *log) {
         if (mask & (1u << slot)) targets[count++] = slot;
     const Position target = {foe, count > 1 ? targets[bc_next_random(b) % count] : count ? targets[0] : 0};
     bc_emit(log, (BattleEvent){.kind = EV_MOVE_USED, .user = user, .target = target, .move_id = BATTLE_MOVE_STRUGGLE});
+    if (battle_limits_enabled(b)) bc_mutable_at(b, user)->vol.last_move = BATTLE_MOVE_STRUGGLE;  // V24
     if (!count) {
         bc_emit(log, (BattleEvent){.kind = EV_NO_EFFECT, .user = user, .target = target, .move_id = BATTLE_MOVE_STRUGGLE});
         return;
@@ -953,10 +1005,58 @@ static void resolve_end_of_turn(Battle *b, EventLog *log) {
                                          .condition = kind}, residual_damage(b, mon, kind), log);
             bc_item_hp_check(b, order[i], log);  // V19: at once (BattleScript_DoTurnDmg)
         }
+    // V24: Taunt, Torment, Encore, Disable (ENDTURN_TAUNT .. ENDTURN_DISABLE), before the terrain.
+    if (battle_limits_enabled(b)) bc_limits_end_turn(b, order, count, log);
     // V16: the terrain counts down after the status damage, before Speed Boost.
     bc_terrain_end_turn(b, log);
     // Then end-of-turn abilities (Speed Boost), in the same speed order.
     for (unsigned i = 0; i < count; ++i) bc_ability_end_turn(b, order[i], log);
+}
+
+// V24 (HandleAction_UseMove, Cmd_trysetencore): an encored Pokemon whose
+// chosen move is not the encored one uses the encored move instead, at a
+// random foe in its range (the reference picks a random target when Encore
+// replaces a move). The second turn of a charging move is locked and stays.
+static void encore_redirect(Battle *b, Position user, uint8_t *slot, Position *target) {
+    const Battler *mon = battle_at(b, user);
+    const BattlerVolatiles *v = &mon->vol;
+    if (!v->encore_turns || v->charge_slot != BATTLE_SLOT_NONE || v->encore_slot >= 4 ||
+        mon->move_ids[v->encore_slot] != v->encore_move || mon->move_ids[*slot] == v->encore_move)
+        return;
+    *slot = v->encore_slot;
+    const BattleMove *m = &mon->moves[*slot];
+    if ((m->target & BTARGET_CLASS_MASK) != BTARGET_SINGLE) return;
+    const uint8_t foe = 1 - user.side, mask = battle_target_mask(b, user, m, foe);
+    uint8_t slots[BC_MAX_ACTIVE];
+    unsigned count = 0;
+    for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s)
+        if (mask & (1u << s)) slots[count++] = s;
+    if (count) *target = (Position){foe, slots[count > 1 ? bc_next_random(b) % count : 0]};
+}
+
+// V24 cancelers: PP (not on the locked turn of a charging move), Disable (on
+// any turn, a charging move's too) and Taunt (status moves). The move does
+// not run, no PP is paid and the last move stays (the caller ends a charge).
+static bool move_blocked(Battle *b, Position user, uint8_t slot, uint8_t reason, EventLog *log) {
+    const Battler *mon = battle_at(b, user);
+    const BattlerVolatiles *v = &mon->vol;
+    const uint16_t id = mon->move_ids[slot];
+    bool blocked = false;
+    if (reason == BLIM_PP) blocked = !mon->pp[slot] && v->charge_slot == BATTLE_SLOT_NONE;
+    else if (reason == BLIM_DISABLED) blocked = v->disable_move && id == v->disable_move;
+    else if (reason == BLIM_TAUNT) blocked = v->taunt_turns && mon->moves[slot].category == BCAT_STATUS;
+    if (blocked)
+        bc_emit(log, (BattleEvent){.kind = EV_MOVE_BLOCKED, .user = user, .target = user, .move_id = id,
+                                   .condition = reason});
+    return blocked;
+}
+
+// V24 (CancelerChoiceLock): after the cancelers, a Choice item locks its
+// holder to the move it is about to use, unless it is locked already.
+static void choice_lock(Battle *b, Position user, uint8_t slot) {
+    Battler *mon = bc_mutable_at(b, user);
+    if (!mon->vol.choice_move && bc_item_move_limit(b, mon) == BIML_CHOICE_LOCK)
+        mon->vol.choice_move = mon->move_ids[slot];
 }
 
 static void continue_turn(Battle *b, EventLog *log) {
@@ -980,12 +1080,22 @@ static void continue_turn(Battle *b, EventLog *log) {
         }
         bool pivot = false;
         current->status = TA_INTERRUPTED;
+        // V24: the chosen move after Encore (HandleAction_UseMove), then the
+        // reference's cancelers that stop it: PP after sleep, Disable and Taunt
+        // after the flinch (CANCELER_POWER_POINTS, _DISABLED, _TAUNTED).
+        uint8_t slot = action->action.move_slot;
+        Position target = action->action.target.pos;
+        const bool limits = battle_limits_enabled(b) && action->action.kind == ACT_MOVE;
+        if (limits) encore_redirect(b, user, &slot, &target);
         if (mon->vol.recharge) {
             bc_emit(log, (BattleEvent){.kind = EV_RECHARGE, .user = user, .target = user});
             // ACT-002: BattleScript_MoveUsedMustRecharge ends with moveendall (V19).
             bc_items_after_action(b, user, false, NULL, log);
         } else if (blocked_by_status(b, user, false, log) ||
+                   (limits && move_blocked(b, user, slot, BLIM_PP, log)) ||
                    (mon->vol.flinched && (bc_emit(log, (BattleEvent){.kind = EV_FLINCH, .user = user, .target = user}), true)) ||
+                   (limits && (move_blocked(b, user, slot, BLIM_DISABLED, log) ||
+                               move_blocked(b, user, slot, BLIM_TAUNT, log))) ||
                    bc_confusion_check(b, user, log) || blocked_by_status(b, user, true, log)) {
             // A lost action breaks a Protect chain and cancels a charging move.
             mon->vol.protect_uses = 0;
@@ -996,7 +1106,8 @@ static void continue_turn(Battle *b, EventLog *log) {
             execute_struggle(b, user, log);
             current->status = TA_DONE;
         } else {
-            pivot = bc_execute_move(b, user, action->action.move_slot, action->action.target.pos, log);
+            if (limits) choice_lock(b, user, slot);
+            pivot = bc_execute_move(b, user, slot, target, log);
             current->status = TA_DONE;
         }
         const bool player_lost = side_defeated(b, 0), foe_lost = side_defeated(b, 1);

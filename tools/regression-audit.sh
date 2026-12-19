@@ -36,7 +36,12 @@ build_trace() {  # $1 = tree root, $2 = output
     local srcs=""
     for f in $P; do srcs="$srcs $1/$f"; done
     for f in $B; do [ -f "$1/gamecube/battle/$f" ] && srcs="$srcs $1/gamecube/battle/$f"; done
-    cc -std=c11 -O2 -I"$1/protocol" -I"$1/gamecube/battle" $srcs gamecube/battle/battle_trace.c -o "$2"
+    # The current battle_trace.c is compiled from inside the tree, so that its
+    # #include "battle_core.h" finds that tree's header (a quoted include looks
+    # in the source file's own folder first; built from the working tree, the
+    # base core would be driven through the new struct layout).
+    [ "$1" = . ] || cp gamecube/battle/battle_trace.c "$1/gamecube/battle/battle_trace.c"
+    cc -std=c11 -O2 -I"$1/protocol" -I"$1/gamecube/battle" $srcs "$1/gamecube/battle/battle_trace.c" -o "$2"
 }
 build_trace "$out/base" "$out/trace-base"
 build_trace . "$out/trace-head"
@@ -65,6 +70,27 @@ for spec in terrain:16 items17:17 items18:18 items19:19 lifeorb:20 shellbell:21 
     fi
 done
 
+# 1b. V24 (M4-B1d-b): every corpus above relabelled V24 must play exactly as
+# V23 on the working tree (only the version field may differ); the e7 corpus
+# runs on V24 only (V23 must refuse it), Rotation refuses every battle of it.
+echo "== V24 relabelled corpora (= V23 of the working tree) and the e7 corpus"
+for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitstat; do
+    label=v24-${feature:-default}
+    set +e
+    "$out/trace-head" ${feature:+-feature $feature} 24 > "$out/head-$label.raw" 2>&1; echo $? > "$out/head-$label.rc"
+    set -e
+    sed 's/^v=24 /v=23 /; s/ version=24 / version=23 /' "$out/head-$label.raw" > "$out/head-$label.txt"
+    if [ -n "$feature" ]; then cp "$out/head-$feature-23.txt" "$out/base-$label.txt"; cp "$out/head-$feature-23.rc" "$out/base-$label.rc"
+    else cp "$out/head-d23.txt" "$out/base-$label.txt"; cp "$out/head-d23.rc" "$out/base-$label.rc"; fi
+    printf 'V24 as V23: '; check "$label" 23 "$feature"
+done
+set +e
+"$out/trace-head" -feature e7 24 > "$out/head-e7.txt" 2>&1; echo $? > "$out/head-e7.rc"
+set -e
+python3 -I tools/trace_check.py "$out/head-e7.txt" "$out/head-e7.txt" --exit "$(cat "$out/head-e7.rc")" \
+    --base-exit "$(cat "$out/head-e7.rc")" --version 24 --feature e7 --refused-format 4 || fail=1
+if "$out/trace-head" -feature e7 23 > /dev/null 2>&1; then echo "e7: V23 was not refused"; fail=1; fi
+
 gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Iprotocol -Igamecube/battle -Igamecube/presentation $P \
     $(for f in $B; do echo gamecube/battle/$f; done) gamecube/battle/battle_test.c -o "$out/battle_test"
 if ! "$out/battle_test" > "$out/battle_test.txt"; then echo "battle_test: exit != 0"; fail=1; fi
@@ -79,6 +105,12 @@ expect "refusals 3 of 3 hold"
 expect "hit stat items (V23): 37 cases, 37 started (0 refused at the start),"
 expect "refusals 30 of 30 hold, 30 start without their fault"
 expect "battle tests passed"
+# 2b. the V24 action-limit suite (tools/e7-tests.sh): every case starts and passes, every refusal holds
+if tools/e7-tests.sh > "$out/e7.txt" 2>&1; then tail -1 "$out/e7.txt"
+else tail -3 "$out/e7.txt"; echo "e7 tests: FAIL"; fail=1; fi
+if ! grep -qF "121 cases, 121 started" "$out/e7.txt" || ! grep -qF "28 refusals, 28 held" "$out/e7.txt"; then
+    echo "e7 tests: MISSING '121 cases, 121 started' / '28 refusals, 28 held'"; fail=1
+fi
 # 3. the checkers themselves: each must refuse a damaged run (tools/audit-selftest.sh)
 if tools/audit-selftest.sh > "$out/selftest.txt" 2>&1; then tail -1 "$out/selftest.txt"
 else cat "$out/selftest.txt"; echo "audit self-test: FAIL"; fail=1; fi

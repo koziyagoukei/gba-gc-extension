@@ -191,7 +191,8 @@ static bool poll_multi_action(BattleMultiAction *a) {
     if (!host_app_to(b.link, b.mode.app_id, opcode, NULL, 0, &d, &n, &status)) return false;
     if (status == APP_OK) {
         switch (b.mode.app_version) {
-        case BATTLE_APP_VERSION_HIT_STAT_ITEMS:  // V23 to V9 keep the V6 action layout
+        case BATTLE_APP_VERSION_ACTION_LIMITS:   // V24 to V9 keep the V6 action layout
+        case BATTLE_APP_VERSION_HIT_STAT_ITEMS:
         case BATTLE_APP_VERSION_ON_HIT_ITEMS:
         case BATTLE_APP_VERSION_AFTER_MOVE_HEAL:
         case BATTLE_APP_VERSION_MOVE_ITEMS:
@@ -353,6 +354,9 @@ static void log_entry(const char *side, const BattleEntry *e) {
                 SYS_Report("PH12   item id=%u record%u stage timing=%u condition=%u:%u stats=%02x delta=%d rule=%u flags=%02x\n",
                            it->source, i, x->stage.timing, x->stage.condition, x->stage.arg, x->stage.stats,
                            x->stage.delta, x->stage.rule, x->flags);
+            else if (x->kind == BITEM_MOVE_LIMIT)  // V24: Choice items, Assault Vest
+                SYS_Report("PH12   item id=%u record%u move limit %s\n", it->source, i,
+                           x->arg0 == BIML_CHOICE_LOCK ? "choice lock" : x->arg0 == BIML_NO_STATUS_MOVES ? "no status moves" : "?");
             else if (x->kind == BITEM_HP && x->hp.op == BIHP_DAMAGE_ATTACKER)  // V22: Rocky Helmet
                 SYS_Report("PH12   item id=%u record%u hp timing=%u contact attacker damage 1/%u\n", it->source, i,
                            x->hp.timing, x->hp.divisor);

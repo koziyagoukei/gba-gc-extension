@@ -12400,8 +12400,9 @@ static void test_v23_wire(void) {
     static uint8_t bytes[8192], other[8192];
     const uint8_t v22 = BATTLE_REQUEST_VERSION_ON_HIT_ITEMS, v23 = BATTLE_REQUEST_VERSION_HIT_STAT_ITEMS;
     static const uint16_t ids[] = {HS_WP, HS_KEE, HS_MARANGA};
-    assert(v23 == HS_V23 && BATTLE_APP_VERSION_HIT_STAT_ITEMS == 23 && BATTLE_REQUEST_VERSION_LATEST == v23);
-    assert(BITEM_STAGE == 7 && BITEM_COUNT == 8 && BITIME_TARGET_HIT == 7 && BITIME_MOVE_DAMAGED == 8 && BITIME_COUNT == 9 &&
+    assert(v23 == HS_V23 && BATTLE_APP_VERSION_HIT_STAT_ITEMS == 23 && BATTLE_REQUEST_VERSION_LATEST >= v23);  // V24 follows (M4-B1d-b)
+    assert(BITEM_STAGE == 7 && BITEM_MOVE_LIMIT == 8 && BITEM_COUNT == 9 &&  // V24 appends move_limit (M4-B1d-b)
+           BITIME_TARGET_HIT == 7 && BITIME_MOVE_DAMAGED == 8 && BITIME_COUNT == 9 &&
            BISTG_SUPER_EFFECTIVE == 1 && BISTG_MOVE_CATEGORY == 2 && BISTG_ALWAYS == 0 && BISTG_NEEDS_ROOM == 1);
     assert(sizeof(BattleItemRecord) == 8 && !strcmp(battle_item_kind_name(BITEM_STAGE), "stage"));
     // Every value of every field (the stat mask and the stages whole): three records are valid.
@@ -12487,15 +12488,17 @@ static void test_v23_wire(void) {
         unsigned found = 0;
         for (uint32_t i = 0; i + sizeof block <= size; ++i) found += !memcmp(bytes + i, block, sizeof block);
         assert(found == 1);
-        // Relabelled V22 the decoder, the encoder and battle_init refuse it; V24 does not exist.
+        // Relabelled V22 the decoder, the encoder and battle_init refuse it; V24 (M4-B1d-b)
+        // carries the records forward unchanged; the version after the latest does not exist.
         bytes[0] = v22;
         assert(!battle_request_decode(bytes, size, &d));
-        bytes[0] = v23 + 1;
+        bytes[0] = BATTLE_REQUEST_VERSION_LATEST + 1;
         assert(!battle_request_decode(bytes, size, &d));
-        for (uint8_t v = v22; v <= v23 + 1; ++v) {
+        for (uint8_t v = v22; v <= BATTLE_REQUEST_VERSION_LATEST + 1; ++v) {
             r.version = v;
-            assert((battle_request_encode(&r, other, sizeof other) != 0) == (v == v23));
-            assert((battle_init(&b, &r, 1) == BI_OK) == (v == v23));
+            const bool ok = v >= v23 && v <= BATTLE_REQUEST_VERSION_LATEST;
+            assert((battle_request_encode(&r, other, sizeof other) != 0) == ok);
+            assert((battle_init(&b, &r, 1) == BI_OK) == ok);
         }
         r.version = v23;
         r.opponent[0].mon.item.records[0].stage.delta = -1;  // built in memory: battle_init refuses it too

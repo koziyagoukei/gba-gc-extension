@@ -69,6 +69,9 @@ void bc_effects_reset_volatiles(Battler *mon);
 void bc_cancel_charge(Battle *battle, Position user, EventLog *log);
 // Confusion check before an action; true if the battler hurt itself instead.
 bool bc_confusion_check(Battle *battle, Position user, EventLog *log);
+// V24 action limits (docs/b1d-e7-design.md 14.5): the end-of-turn phases
+// Taunt, Torment, Encore, Disable, each for every Pokemon in `order`.
+void bc_limits_end_turn(Battle *battle, const Position *order, unsigned count, EventLog *log);
 
 // Shared damage modifiers (battle_modifiers.c, docs/modifiers.md): the V13
 // records of the move and of both abilities, and the V12 multiplier hooks,
@@ -142,6 +145,8 @@ uint64_t bc_fx_apply(uint64_t factor, uint64_t value);
 const BattleItem *bc_item(const Battle *battle, const Battler *mon);
 const BattleItemRecord *bc_item_next(const Battle *battle, const Battler *mon, uint8_t kind,
                                      const BattleItemRecord *previous);
+// V24: the holder's move limit (BIML_*, 0 for none) while its item has an effect.
+uint8_t bc_item_move_limit(const Battle *battle, const Battler *mon);
 int bc_items_check(const Battle *battle);  // battle_init: BI_OK, BI_UNSUPPORTED_ITEM or BI_ITEMS_NORMALIZED
 void bc_items_begin_battle(Battle *battle, EventLog *log);  // EV_ITEMS_NORMALIZED
 // The duration of a weather or terrain the Pokemon at `source` sets: its

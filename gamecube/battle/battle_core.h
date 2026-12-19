@@ -49,9 +49,13 @@ typedef struct { Position pos; } Target;
 //   recharge            tick down     clear           keep     (*)    clear
 //   flinch               clear        clear           keep    keep    clear
 //   Protect this turn   (turn start)  clear           keep    keep    clear
+//   V24 action limits     keep(*2)     clear           keep     (*3)   clear
 // (*) a charging or recharging FRONT has a forced action and cannot rotate
 // (Gen 5: no action selection). A Gen 5 rotation does not run the
 // switch-out reset, so wings keep their volatiles.
+// (*2) Taunt, Encore and Disable count down at the end of the turn
+// (bc_limits_end_turn); Torment, the Choice lock and the last move stay.
+// (*3) a Rotation request with an action limit is refused (BI_ROTATION_LIMITS).
 typedef struct {
     uint8_t confusion;          // remaining counter; 0 = not confused
     uint16_t substitute_hp;     // 0 = no substitute
@@ -65,6 +69,15 @@ typedef struct {
     uint8_t protect_uses;       // consecutive successful Protect uses
     bool entered;               // sent out since this turn started (V11 end-of-turn abilities)
     uint8_t ability_state;      // V12 ability state (Flash Fire boost); leaves with the battler
+    // V24 action limits (docs/b1d-e7-design.md 14.4), by move id as in the reference.
+    uint16_t last_move;         // the last move that ran (its name shown, PP paid); BATTLE_MOVE_STRUGGLE too
+    uint16_t choice_move;       // the Choice lock (0 = none); set before the move runs, never Struggle
+    uint16_t encore_move;       // Encore: the move, its slot and the turns left (0 = none)
+    uint8_t encore_slot, encore_turns;
+    uint16_t disable_move;      // Disable: the move and the turns left (0 = none)
+    uint8_t disable_turns;
+    uint8_t taunt_turns;        // Taunt: turns left (0 = none)
+    bool torment;               // Torment: until the Pokemon leaves the field (the target build sets no timer)
 } BattlerVolatiles;
 
 typedef struct {
@@ -138,7 +151,13 @@ typedef enum { EV_MOVE_USED, EV_MISS, EV_DAMAGE, EV_NO_EFFECT, EV_FAINT, EV_FORF
               // V19 consumable items (docs/items.md 12): target = holder, item = its item id.
               EV_ITEM_CURE,           // condition = the BST_* status cured, or BATTLE_CURED_CONFUSION
               EV_ITEM_ENDURE,         // the holder kept 1 HP from a lethal hit (Focus Sash)
-              EV_ITEM_CONSUMED        // the item is used up (condition = BITIME_*); it holds nothing now
+              EV_ITEM_CONSUMED,       // the item is used up (condition = BITIME_*); it holds nothing now
+              // V24 action limits (docs/b1d-e7-design.md 14.6): condition = BLIMIT_* kind.
+              EV_LIMIT_START,         // user's move put the limit on target (amount = turns, 0 = until it
+                                      // leaves the field; limit_move = the encored or disabled move)
+              EV_LIMIT_END,           // end of turn, target's limit ended (limit_move as at its start)
+              EV_MOVE_BLOCKED         // user's chosen move did not run: condition = BLIM_PP, BLIM_DISABLED or
+                                      // BLIM_TAUNT (no PP paid, a charging move is cancelled)
 } EventKind;
 #define BATTLE_CURED_CONFUSION 0xffu  // EV_ITEM_CURE: confusion, not a major status
 typedef struct {
@@ -157,6 +176,7 @@ typedef struct {
     union {
         uint16_t ability;    // EV_ABILITY*: the source ability id
         uint16_t item;       // V18 EV_ITEM_*: the holder's item id (names only)
+        uint16_t limit_move; // V24 EV_LIMIT_*: the move id Encore or Disable holds (0 for Taunt, Torment)
     };
 } BattleEvent;
 
@@ -169,7 +189,25 @@ enum BattleInitError {
     BI_ITEMS,                // V16 without RULE_IGNORE_ITEMS: items could change grounding, none is run
     BI_UNSUPPORTED_ITEM,     // V17: an item the core cannot run, and the request does not normalise items
     BI_ITEMS_NORMALIZED,     // V17 RULE_STRICT_ITEMS with RULE_IGNORE_ITEMS while an item has an effect
+    BI_ROTATION_LIMITS,      // V24: an action limit in a Rotation battle (no reference: design 5.3 option A)
 };
+
+// V24: why a move slot cannot be selected (docs/b1d-e7-design.md 3.1), in
+// the reference's order (CheckMoveLimitations). Several can hold at once.
+enum BattleMoveLimit {
+    BLIM_EMPTY = 1u << 0, BLIM_PP = 1u << 1, BLIM_DISABLED = 1u << 2, BLIM_TORMENT = 1u << 3,
+    BLIM_TAUNT = 1u << 4, BLIM_ENCORE = 1u << 5, BLIM_CHOICE = 1u << 6, BLIM_ASSAULT_VEST = 1u << 7,
+};
+// The one selection rule shared by the GBA's menu (battle_command_targets),
+// the AI (battle_choose_at), the command check (battle_validate_action) and
+// Struggle (battle_can_struggle). Before V24 the only limits are an empty
+// slot and no PP, so `legal` is "has PP" as it always was.
+typedef struct {
+    uint8_t legal;      // slots the reference lets the Pokemon select
+    uint8_t runnable;   // legal slots whose move the core can run (battle_move_supported)
+    uint8_t limits[4];  // BLIM_* per slot
+    bool struggle;      // nothing legal: Struggle (V4 and later)
+} BattleMoveChoice;
 
 // Action resolution state within a turn. A battler's own multi-turn state
 // (charging, semi-invulnerable, recharging) is in its volatiles; see
@@ -243,7 +281,9 @@ uint8_t battle_replacement_mask(const Battle *battle, Position position);
 bool battle_pending_replacement(const Battle *battle, Position *position);
 bool battle_replace(Battle *battle, Position position, uint8_t battler, EventLog *log);
 bool battle_move_supported(const BattleRequest *request, const BattleMove *move);
-uint8_t battle_usable_moves(const Battle *battle, const Battler *battler);  // bit mask
+uint8_t battle_usable_moves(const Battle *battle, const Battler *battler);  // bit mask (BattleMoveChoice.runnable)
+BattleMoveChoice battle_move_choice(const Battle *battle, const Battler *battler);
+bool battle_limits_enabled(const Battle *battle);  // V24 action limits
 bool battle_validate_action(const Battle *battle, const Action *action);
 void battle_choose_ai(Battle *battle, uint8_t side, Action *out);
 // Damage with an explicit random percentage (85-100); effectiveness in quarters.

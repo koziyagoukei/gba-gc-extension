@@ -76,6 +76,19 @@ sed -E '/^v=23 f=3 /s/feat=[0-9]+/feat=0/' "$out/base-hitstat.txt" > "$out/nofea
 ok "feature never acts in one format"          fail tc "$out/nofeat3.txt" hitstat 23
 ok "exit code 1"                               fail tc "$out/base-.txt" "" 23 1
 ok "feature forced into V22 is refused"        fail "$out/trace" -feature hitstat 22 30
+# M4-B1d-b: the e7 corpus (V24), whose Rotation battles must all be refused
+"$out/trace" -feature e7 24 30 > "$out/base-e7.txt"
+tc7() { python3 -I tools/trace_check.py "$1" "$out/base-e7.txt" --exit 0 --base-exit 0 --version 24 --feature e7 \
+            --seeds 30 ${2:+--refused-format "$2"}; }
+ok "e7 corpus V24, Rotation refused"           pass tc7 "$out/base-e7.txt" 4
+ok "e7 corpus without --refused-format"        fail tc7 "$out/base-e7.txt"
+sed -E '/^v=24 f=4 s=3 /s/init=[0-9]+/init=0/; /^v=24 f=4 s=3 /s/outcome=0/outcome=1/' "$out/base-e7.txt" > "$out/rot.txt"
+ok "e7: one Rotation battle starts"            fail tc7 "$out/rot.txt" 4
+sed -E '/^v=24 f=2 s=5 /s/init=0/init=13/' "$out/base-e7.txt" > "$out/dbl.txt"
+ok "e7: a Double battle refused"               fail tc7 "$out/dbl.txt" 4
+sed -E '/^v=24 f=1 /s/feat=[0-9]+/feat=0/' "$out/base-e7.txt" > "$out/e7nofeat.txt"
+ok "e7: limits never act in Singles"           fail tc7 "$out/e7nofeat.txt" 4
+ok "e7 forced into V23 is refused"             fail "$out/trace" -feature e7 23 30
 
 echo "== Dolphin logs (battle-replay, dolphin_verify.py)"
 "$out/logsim" 23 hitstat 1:3 2:4 3:5 4:6 > "$out/good.log" 2> /dev/null

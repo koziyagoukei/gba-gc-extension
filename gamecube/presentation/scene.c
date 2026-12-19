@@ -202,6 +202,20 @@ static const char *terrain_text(const SceneMessage *msg) {
     }
 }
 
+// V24 action limits: why a move could not run, and the limits starting and ending.
+static const char *limit_text(const SceneMessage *msg) {
+    if (msg->kind == MSG_MOVE_BLOCKED)
+        return msg->condition == BLIM_PP ? "There's no PP left for this move!" :
+               msg->condition == BLIM_DISABLED ? "Its move is disabled!" :
+               msg->condition == BLIM_TAUNT ? "Can't use it after the taunt!" : "The move could not be used!";
+    static const char *const start[BLIMIT_COUNT] = {"", "Fell for the taunt!", "Received an encore!",
+                                                    "Its move was disabled!", "Was subjected to torment!"};
+    static const char *const end[BLIMIT_COUNT] = {"", "Its taunt wore off!", "Its encore ended!",
+                                                  "Is no longer disabled!", "Its torment ended!"};
+    const uint8_t k = msg->condition < BLIMIT_COUNT ? msg->condition : BLIMIT_NONE;
+    return msg->kind == MSG_LIMIT_START ? start[k] : end[k];
+}
+
 static const char *message_text(const SceneMessage *msg) {
     switch (msg->kind) {
     case MSG_INTRO: return "The trainer wants to battle!";
@@ -264,6 +278,9 @@ static const char *message_text(const SceneMessage *msg) {
     case MSG_ITEM_ENDURE: return "Hung on using its held item!";
     case MSG_ITEM_CONTACT_DAMAGE: return "Hurt by the target's held item!";
     case MSG_ITEM_STAGE: return "Its held item raised a stat!";
+    case MSG_LIMIT_START:
+    case MSG_LIMIT_END:
+    case MSG_MOVE_BLOCKED: return limit_text(msg);
     case MSG_NONE: return "";
     }
     return "";
@@ -340,6 +357,22 @@ static void draw_message(const BattleLayout *layout) {
         if (msg->kind == MSG_ITEM_CURE)  // V19: what it cured
             render_text(x + 440, y + 28, 1, UI_MUTED, "%s",
                         msg->condition == BATTLE_CURED_CONFUSION ? "CONF" : condition_label(msg->condition));
+    } else if (msg->kind == MSG_LIMIT_START || msg->kind == MSG_LIMIT_END || msg->kind == MSG_MOVE_BLOCKED) {
+        // V24: who, the move held (Encore, Disable) or blocked, and how long a limit lasts.
+        const Battler *b = battler_at(msg->subject);
+        CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
+        if (name) draw_label(name, x, y + 27, 190, 23);
+        else render_text(x, y + 28, 1, UI_MUTED, "%s", msg->subject.side ? "Opponent" : "Player");
+        if (msg->move) {
+            CacheEntry *move = battle_move_label(scene.build, msg->move);
+            if (msg->move == BATTLE_MOVE_STRUGGLE) render_text(x + 210, y + 28, 1, UI_MUTED, "Struggle");
+            else if (move) draw_label(move, x + 210, y + 27, 220, 23);
+            else render_text(x + 210, y + 28, 1, UI_MUTED, "Move #%u", msg->move);
+        }
+        if (msg->kind == MSG_LIMIT_START) {
+            if (msg->stage) render_text(x + 440, y + 28, 1, UI_MUTED, "%d TURNS", msg->stage);
+            else render_text(x + 440, y + 28, 1, UI_MUTED, "UNTIL SWITCH");
+        }
     } else if (msg->kind == MSG_ITEMS_NORMALIZED) {
         render_text(x, y + 28, 1, UI_MUTED, "Rules: %d held, %u not simulated. No item is used.", msg->stage,
                     msg->battler);
