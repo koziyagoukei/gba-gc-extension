@@ -12945,7 +12945,14 @@ static void test_v23_random_formats(void) {
     assert(battles == 240 && used[0] > 20 && used[1] > 20 && used[2] > 20);
 }
 
+#ifdef GC_TEST_E7
+#include "battle_e7_test.inc"
+#endif
+
 int main(void) {
+#ifdef GC_TEST_E7
+    return test_v24_e7();  // only the E7 failing-first cases (docs/b1d-e7-design.md 13)
+#endif
 #ifdef GC_TEST_V20
     return test_v20_life_orb();  // only the saved V20 cases (docs/items.md 14.8)
 #endif
