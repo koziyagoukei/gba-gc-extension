@@ -610,6 +610,7 @@ Frontier `test/battle/gc_e7_reference.c`（ブランチ `frontier-gc-m4b1d-a`）
 | failing-first（GC） | 121件すべて開始・成功（6,364検査、0失敗）。拒否28件はすべて維持 |
 | 参照試験（Expansion） | 40/40 成功 |
 | Exporter試験（`gc_e7_export.c`） | 7/7 成功（4組の持ち物、4つの技、V23以下・世代2以下は以前どおり、ゲート27種、ローテーション、E7だけの個体の拒否、E7のないV24＝V23の版替え） |
+| GC Native（`tools/e7-native-check.sh`） | 25/25 一致：Exporterが作った実際のV24 Request（世代3、strict）をGCで動かし、Expansionの戦闘と比較。ダメージ7件（ハチマキ・メガネ・スカーフ・チョッキ、効かない分類を含む）、行動制限の流れ16件（PP・選べる枠・能力ランク）、拒否2件（どんかんのゲート、ローテーション）。選択のたびに、メニュー・コマンド受理・わるあがき・AIが同じ判定であることを82回確認。制限の開始13、技の失敗3、わるあがき5、こだわり固定5を観測 |
 | 変異試験（`tools/e7-mutations.sh`） | 7/7 検出（実行時の制限、アンコールの差し替え、交代での解除、PP切れ3種、わるあがきへの移行）。実行時のPP判定は、V24ではPPを減らす技・特性がすべて未対応かゲート対象なので到達できず、到達できる3つのPPの変異で代えています |
 | 回帰監査（`tools/regression-audit.sh caa6d9b`） | PASS：49コーパスがcaa6d9bとバイト単位で一致（各1,200件比較）。V24に版替えした9コーパスがV23と一致。e7コーパス：予定1,200、開始900、ローテーション300はすべて拒否、機能イベント1,666 |
 | ASan/UBSan | battle_test、E7試験、scene-test、presentation-test すべて成功 |
@@ -636,7 +637,7 @@ Frontier `test/battle/gc_e7_reference.c`（ブランチ `frontier-gc-m4b1d-a`）
 |---|---|---|---|
 | GBA ROM 使用量 | 26,427,928 B | 26,431,656 B | +3,728 B |
 | EWRAM / IWRAM | 232,056 / 28,532 B | 同じ | 0 |
-| companion.dol | 367,776 B | 376,480 B（5049744前の測定） | +8,704 B |
+| companion.dol | 367,776 B | 376,704 B（5049744、sha256 abe3b564…） | +8,928 B |
 | host.dol | 198,496 B | 同じ | 0 |
 | GCの戦闘状態 | `BattlerVolatiles` 16 B | 30 B | 1体+14 B（`Battle` 全体で +96 B、ホスト64bit） |
 
