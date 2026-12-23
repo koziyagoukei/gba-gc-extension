@@ -120,6 +120,22 @@ static void emit(const Battle *b, const EventLog *log, unsigned turn) {
                      x->fainted ? " fainted" : "");
             check(line);
         }
+    // V24: the action limits line (battle_view.c play_turn).
+    if (battle_limits_enabled(b))
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t s = 0; s < b->sides[side].active_count; ++s) {
+                const Battler *x = battle_at(b, (Position){side, s});
+                if (!x) continue;
+                const BattleMoveChoice c = battle_move_choice(b, x);
+                snprintf(line, sizeof line,
+                         "PH8 LIMITS turn=%u side=%u pos=%u entry=%u legal=%x struggle=%u limits=%02x,%02x,%02x,%02x"
+                         " pp=%u,%u,%u,%u last=%u choice=%u taunt=%u encore=%u/%u disable=%u/%u torment=%u", turn, side, s,
+                         b->sides[side].active[s], c.legal, c.struggle, c.limits[0], c.limits[1], c.limits[2], c.limits[3], x->pp[0],
+                         x->pp[1], x->pp[2], x->pp[3], x->vol.last_move, x->vol.choice_move, x->vol.taunt_turns,
+                         x->vol.encore_move, x->vol.encore_turns, x->vol.disable_move, x->vol.disable_turns,
+                         x->vol.torment);
+                check(line);
+            }
 }
 
 static void strip(char *s) {
@@ -202,7 +218,8 @@ static bool parse(const char *path) {
             if (cur->roster_count < 64) cur->rosters[cur->roster_count++] = (Roster){0, a[0], a[1]};
         } else if (sscanf(p, "ROSTER PLAYER PIVOT pos=%u roster=%u", &a[0], &a[1]) == 2) {
             if (cur->roster_count < 64) cur->rosters[cur->roster_count++] = (Roster){1, a[0], a[1]};
-        } else if ((strncmp(p, "PH3 EVENT ", 10) == 0 || strncmp(p, "PH8 STATE ", 10) == 0) && cur->line_count < MAX_LINES) {
+        } else if ((strncmp(p, "PH3 EVENT ", 10) == 0 || strncmp(p, "PH8 STATE ", 10) == 0 ||
+                    strncmp(p, "PH8 LIMITS ", 11) == 0) && cur->line_count < MAX_LINES) {
             cur->lines[cur->line_count] = malloc(strlen(p) + 1);
             strcpy(cur->lines[cur->line_count++], p);
         }

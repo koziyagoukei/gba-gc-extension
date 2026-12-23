@@ -59,6 +59,20 @@ static void log_turn(const Battle *b, const EventLog *log, unsigned turn) {
                    x->stat_stages[5], x->stat_stages[6], x->vol.substitute_hp, x->vol.confusion, x->vol.ability_state,
                    x->fainted ? " fainted" : "");
         }
+    // V24: the action limits line, as battle_view.c play_turn logs it (M4-B1d-c).
+    if (battle_limits_enabled(b))
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t s = 0; s < b->sides[side].active_count; ++s) {
+                const Battler *x = battle_at(b, (Position){side, s});
+                if (!x) continue;
+                const BattleMoveChoice c = battle_move_choice(b, x);
+                report("PH8 LIMITS turn=%u side=%u pos=%u entry=%u legal=%x struggle=%u limits=%02x,%02x,%02x,%02x"
+                       " pp=%u,%u,%u,%u last=%u choice=%u taunt=%u encore=%u/%u disable=%u/%u torment=%u\n", turn, side,
+                       s, b->sides[side].active[s], c.legal, c.struggle, c.limits[0], c.limits[1], c.limits[2],
+                       c.limits[3], x->pp[0], x->pp[1], x->pp[2], x->pp[3], x->vol.last_move, x->vol.choice_move,
+                       x->vol.taunt_turns, x->vol.encore_move, x->vol.encore_turns, x->vol.disable_move,
+                       x->vol.disable_turns, x->vol.torment);
+            }
 }
 
 static int simulate(uint8_t version, uint8_t format, uint32_t seed, bool refuse) {

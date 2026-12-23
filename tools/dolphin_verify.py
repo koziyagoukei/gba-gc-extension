@@ -7,7 +7,8 @@ next battle), and then:
   1. the request: every PH9 byte present once (no gap, no conflicting chunk),
      its length equal to the PH3 REQUEST and PH3 MODE lines, its CRC-32 equal
      to MODE's, and the MODE app version equal to the expected request version;
-  2. the Lab: the battle id is 0x4C4142nn, Lab nn; each expected Lab appears
+  2. the Lab: the battle id is 0x4C414200 + n, Lab n (n below 0x1000: Labs
+     past 255 since M4-B1d-c; L1-L255 keep their ids); each expected Lab appears
      exactly once (a missing Lab, a repeated one or an unknown one fails), a
      Lab refused on the GBA sends no request at all, the format, rules and
      request length are the ones written down from the references;
@@ -24,7 +25,14 @@ next battle), and then:
      ("no_effect"), an ability's damage ("ability_damage"), the stage events
      of the checked abilities ("ability_stages", exact and in order; no other
      one may appear) and the entries announced as not simulated at the start
-     ("unsupported_at_start").
+     ("unsupported_at_start");
+  6. E7 (M4-B1d-c, optional keys): what each V24 command screen offered,
+     from the PH8 LIMITS lines ("limits": by turn, side and position the
+     selectable-move mask, Struggle, PP and the limit fields, from the
+     Expansion reference), the moves that ran ("moves_used", EV_MOVE_USED),
+     events that must or must not appear ("must_see", "must_not_see": an
+     EV_* name and event fields such as move, user, condition), the first
+     move of a turn ("first_mover") and the number of turns ("turns").
 
 With --expected absent only 1 and 4 run (and --battles N, if given, must
 equal the battles found): the self-tests' synthetic logs use that.
@@ -67,6 +75,7 @@ class Battle:
         self.conflicts = 0
         self.core = None        # (init, seed)
         self.events = []        # dicts of PH3 EVENT fields
+        self.limits = []        # dicts of PH8 LIMITS fields (V24)
         self.problems = []
 
     def data(self):
@@ -136,7 +145,17 @@ def split(path):
                                    'stat': int(f['stat']), 'stage': int(f['stage']), 'item': int(f['ability']),
                                    'move': int(f.get('move', 0)), 'amount': int(f.get('amount', 0)),
                                    'hp_after': int(f.get('hp_after', 0)), 'eff': int(f.get('eff', 0)),
-                                   'battler': int(f.get('battler', 0))})
+                                   'battler': int(f.get('battler', 0)), 'condition': int(f.get('condition', 0))})
+        elif line.startswith('PH8 LIMITS '):
+            if cur is not None:
+                f = fields(line)
+                cur.limits.append({'turn': int(f['turn']), 'side': int(f['side']), 'pos': int(f['pos']),
+                                   'entry': int(f['entry']), 'legal': int(f['legal'], 16),
+                                   'struggle': int(f['struggle']), 'pp': [int(x) for x in f['pp'].split(',')],
+                                   'choice': int(f['choice']), 'taunt': int(f['taunt']),
+                                   'encore': [int(x) for x in f['encore'].split('/')],
+                                   'disable': [int(x) for x in f['disable'].split('/')],
+                                   'torment': int(f['torment'])})
         if cur is not None:
             cur.raw.append(raw if raw.endswith('\n') else raw + '\n')
     return battles, stray
@@ -320,6 +339,54 @@ def check_e1(b, exp, kinds, entries, problems):
             problems.append('not simulated at the start %s, expected %s' % (got, sorted(exp['unsupported_at_start'])))
 
 
+LAB_BASE, LAB_SPAN = 0x4C414200, 0x1000  # Frontier LAB_BATTLE_ID: base + Lab (M4-B1d-c: Labs past 255)
+
+
+def lab_of(bid):
+    return 'L%d' % (bid - LAB_BASE) if bid is not None and 0 < bid - LAB_BASE < LAB_SPAN else None
+
+
+def check_e7(b, exp, kinds, problems):
+    """The optional E7 keys of a Lab (M4-B1d-c, module doc 6): the command screen
+    each turn offered (PH8 LIMITS against the Expansion reference), the moves that
+    ran, and the limit events."""
+    for want in exp.get('limits', []):
+        got = [l for l in b.limits if (l['turn'], l['side'], l['pos']) == (want['turn'], want['side'], want['pos'])]
+        if not got:
+            problems.append('no PH8 LIMITS for turn %d %d:%d' % (want['turn'], want['side'], want['pos']))
+            continue
+        g = got[0]
+        for key in ('legal', 'struggle', 'pp', 'choice', 'taunt', 'torment', 'entry'):
+            if key in want and g[key] != want[key]:
+                problems.append('turn %d %d:%d %s %s, expected %s' % (want['turn'], want['side'], want['pos'], key,
+                                                                      g[key], want[key]))
+    used = kinds['EV_MOVE_USED']
+    for want in exp.get('moves_used', []):
+        got = [e['move'] for e in b.events if e['kind'] == used and e['turn'] == want['turn']
+               and [e['user'], e['uslot']] == want['user']]
+        if want['move'] not in got:
+            problems.append('turn %d: %s used %s, expected move %d' % (want['turn'], want['user'], got, want['move']))
+    for want in exp.get('must_see', []):
+        k = kinds[want['kind']]
+        got = [e for e in b.events if e['kind'] == k and all(e[f] == v for f, v in want.items() if f != 'kind')]
+        if not got:
+            problems.append('no %s with %s' % (want['kind'], {f: v for f, v in want.items() if f != 'kind'}))
+    for want in exp.get('must_not_see', []):
+        k = kinds[want['kind']]
+        got = [e for e in b.events if e['kind'] == k and all(e[f] == v for f, v in want.items() if f != 'kind')]
+        if got:
+            problems.append('%d %s with %s, expected none' % (len(got), want['kind'],
+                                                                {f: v for f, v in want.items() if f != 'kind'}))
+    for want in exp.get('first_mover', []):
+        got = [[e['user'], e['uslot']] for e in b.events if e['kind'] == used and e['turn'] == want['turn']]
+        if not got or got[0] != want['user']:
+            problems.append('turn %d: first mover %s, expected %s' % (want['turn'], got[:1], want['user']))
+    if 'turns' in exp:
+        last = max((e['turn'] for e in b.events), default=0)
+        if last != exp['turns']:
+            problems.append('%d turns, expected %d' % (last, exp['turns']))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('logs', nargs='+')
@@ -348,7 +415,7 @@ def main():
         for b in battles:
             uses, _ = item_uses(b, kinds, set(checked))
             data, _ = b.data()
-            obs['battles']['L%d' % (b.request['battle'] & 0xff)] = {
+            obs['battles'][lab_of(b.request['battle'])] = {
                 'format': b.request['format'], 'rules': b.request['rules'], 'bytes': len(data),
                 'version': b.mode[0], 'uses': [{'turn': t, 'side': s, 'slot': p, 'item': i, 'stages': st}
                                                for t, s, p, i, st in uses]}
@@ -361,7 +428,7 @@ def main():
         problems = list(b.problems)
         check_request(b, problems)
         bid = b.request['battle'] if b.request else None
-        lab = 'L%d' % (bid & 0xff) if bid is not None and bid >> 8 == 0x4C4142 else None
+        lab = lab_of(bid)
         name = '%s#%d %s' % (os.path.basename(b.source), index, lab or ('id=%08x' % bid if bid is not None else '?'))
         exp = None
         if lab:
@@ -406,6 +473,7 @@ def main():
                 replayed_ok += 1
             if exp is not None:
                 check_e1(b, exp, kinds, decoded_entries(out), problems)
+                check_e7(b, exp, kinds, problems)
             if a.dump_observed_e1 and lab and b.request:
                 observed_e1[lab] = observe_e1(b, kinds, decoded_entries(out), refusal)
             m = re.search(r'outcome=(\d+) turns=(\d+)', out)

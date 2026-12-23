@@ -203,6 +203,52 @@ json.dump(d, open(sys.argv[2], 'w'))
 EOF
 ok "E1: a refusal expected, the battle ran"    fail dv "$out/e1.log" --expected "$out/e1-refuse.json"
 
+echo "== E7 checks of Dolphin logs (M4-B1d-c: PH8 LIMITS, dolphin_verify.py E7 keys)"
+"$out/logsim" 24 e7 1:3 1:4 > "$out/e7.log" 2> /dev/null
+dv "$out/e7.log" --dump-observed "$out/e7base.json" > /dev/null
+e7exp() {  # $1 = name, $2 = a Python statement on b (the battles) and lim (each battle's PH8 LIMITS lines)
+    python3 - "$out/e7.log" "$out/e7base.json" "$out/$1" "$2" <<'EOF2'
+import json, re, sys
+lim = {}
+cur = None
+for line in open(sys.argv[1]):
+    m = re.search(r'PH3 REQUEST .*battle=([0-9a-f]+)', line)
+    if m:
+        cur = 'L%d' % (int(m.group(1), 16) - 0x4C414200)
+    m = re.search(r'PH8 LIMITS turn=(\d+) side=(\d) pos=(\d) entry=(\d+) legal=([0-9a-f]+) struggle=(\d) .*pp=([\d,]+)', line)
+    if m and cur:
+        lim.setdefault(cur, []).append({'turn': int(m.group(1)), 'side': int(m.group(2)), 'pos': int(m.group(3)),
+                                        'entry': int(m.group(4)), 'legal': int(m.group(5), 16),
+                                        'struggle': int(m.group(6)), 'pp': [int(x) for x in m.group(7).split(',')]})
+d = json.load(open(sys.argv[2]))
+b = d['battles']
+for k in b:
+    b[k]['limits'] = lim.get(k, [])
+exec(sys.argv[4])
+json.dump(d, open(sys.argv[3], 'w'))
+EOF2
+}
+e7exp e7.json "pass"
+ok "E7: PH8 LIMITS logged for V24"             pass test -s "$out/e7.json" -a "$(grep -c 'PH8 LIMITS' "$out/e7.log")" -gt 0
+ok "E7 limits as logged"                       pass dv "$out/e7.log" --expected "$out/e7.json"
+e7exp e7-legal.json "b['L3']['limits'][0]['legal'] ^= 1"
+ok "E7: a selectable mask that differs"        fail dv "$out/e7.log" --expected "$out/e7-legal.json"
+e7exp e7-pp.json "b['L3']['limits'][0]['pp'][0] += 1"
+ok "E7: a PP that differs"                     fail dv "$out/e7.log" --expected "$out/e7-pp.json"
+e7exp e7-turn.json "b['L4']['limits'].append(dict(b['L4']['limits'][0], turn=999))"
+ok "E7: a turn with no PH8 LIMITS"             fail dv "$out/e7.log" --expected "$out/e7-turn.json"
+e7exp e7-must.json "b['L3']['must_see'] = [{'kind': 'EV_MOVE_BLOCKED', 'turn': 999}]"
+ok "E7: an event that never came"              fail dv "$out/e7.log" --expected "$out/e7-must.json"
+e7exp e7-mustnot.json "b['L3']['must_not_see'] = [{'kind': 'EV_MOVE_USED'}]"
+ok "E7: an event that must not come"           fail dv "$out/e7.log" --expected "$out/e7-mustnot.json"
+e7exp e7-used.json "b['L3']['moves_used'] = [{'turn': 1, 'user': [0, 0], 'move': 9999}]"
+ok "E7: another move ran"                      fail dv "$out/e7.log" --expected "$out/e7-used.json"
+"$out/logsim" 23 hitstat 2:4 > "$out/v23.log" 2> /dev/null
+ok "V23 logs hold no PH8 LIMITS"               pass test "$(grep -c 'PH8 LIMITS' "$out/v23.log")" = 0
+sed 's/PH8 LIMITS turn=1 side=0 pos=0 entry=0 legal=[0-9a-f]*/PH8 LIMITS turn=1 side=0 pos=0 entry=0 legal=0/' \
+    "$out/e7.log" > "$out/e7-badlog.log"
+ok "E7: a PH8 LIMITS line GC Native does not make" fail dv "$out/e7-badlog.log" --battles 2
+
 echo "== Frontier coverage logs (frontier_coverage_check.py)"
 python3 - "$out" <<'EOF'
 import sys
