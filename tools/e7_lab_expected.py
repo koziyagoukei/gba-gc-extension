@@ -168,12 +168,12 @@ def read(path):
         if m:
             refused[int(m.group(1))] = m.group(2).strip()
             continue
-        m = re.search(r'E7LREF lab=(\d+) n=(\d+) side=(\d) sel=([0-9a-f]+) struggle=(\d) pp=([\d,]+) choiced=(\d+) '
+        m = re.search(r'E7LREF lab=(\d+) n=(\d+) side=(\d) sel=(\d+) struggle=(\d) pp=([\d,]+) choiced=(\d+) '
                       r'taunt=(\d+) enc=(\d+)/(\d+) dis=(\d+)/(\d+) torment=(\d+) party=(\d+) last=(\d+)', line)
         if m:
             g = m.groups()
             ref[(int(g[0]), int(g[1]), int(g[2]))] = {
-                'legal': int(g[3], 16), 'struggle': int(g[4]), 'pp': [int(x) for x in g[5].split(',')],
+                'legal': int(g[3]), 'struggle': int(g[4]), 'pp': [int(x) for x in g[5].split(',')],
                 'choice': int(g[6]), 'taunt': int(g[7]), 'encore': [int(g[8]), int(g[9])],
                 'disable': [int(g[10]), int(g[11])], 'torment': int(g[12]), 'entry': int(g[13]), 'last': int(g[14])}
             continue

@@ -148,7 +148,8 @@ and `-without` replays the same bytes with the V13 records removed:
 cc -std=c11 -O2 -Iprotocol -Igamecube/battle protocol/wire.c protocol/message.c \
   protocol/pkmn_protocol.c protocol/battle_protocol.c gamecube/battle/battle_core.c \
   gamecube/battle/battle_effects.c gamecube/battle/battle_abilities.c \
-  gamecube/battle/battle_modifiers.c gamecube/battle/battle_replay.c -o build/battle-replay
+  gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c \
+  gamecube/battle/battle_replay.c -o build/battle-replay
 build/battle-replay .dolphin/Logs/dolphin.log
 build/battle-replay .dolphin/Logs/dolphin.log -without
 ```
@@ -539,7 +540,7 @@ passing, when it compares nothing:
 
 ```sh
 tools/regression-audit.sh BASE   # traces V11-V23 + feature corpora vs BASE, battle_test counts, self-tests
-tools/audit-selftest.sh          # 44 damaged inputs; every one must be refused
+tools/audit-selftest.sh          # 74 cases (M4-B1d-c): damaged inputs refused, good ones accepted
 # Dolphin logs: split per battle, Lab id, length/CRC, expected values, GC Native replay
 cc -std=c11 -O2 -Iprotocol -Igamecube/battle protocol/wire.c protocol/message.c protocol/pkmn_protocol.c \
    protocol/battle_protocol.c gamecube/battle/battle_{core,effects,abilities,modifiers,field,items}.c \
