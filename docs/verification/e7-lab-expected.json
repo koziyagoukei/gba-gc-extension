@@ -1,0 +1,4364 @@
+{
+ "battle_id_base": "0x4C414200",
+ "battles": {
+  "L250": {
+   "bytes": 1029,
+   "case": "Choice Band: Scratch x1.5, then locked (Growl dimmed)",
+   "crc": "34cfc5b5",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      34,
+      36,
+      37,
+      39,
+      40,
+      42
+     ],
+     "first": true,
+     "move": 10,
+     "reference": "E7LREF_DMG lab=250",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "limits": [
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 10,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,DOWN,B,A,DOWN,A,A",
+     "pick": "Scratch",
+     "ui": "DOWN cannot reach the dimmed Growl; B goes back to the command screen"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L251": {
+   "bytes": 1029,
+   "case": "Choice Specs: Water Gun x1.5, then locked",
+   "crc": "b04d501d",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      28
+     ],
+     "first": true,
+     "move": 55,
+     "reference": "E7LREF_DMG lab=251",
+     "target": [
+      1,
+      0
+     ],
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "limits": [
+    {
+     "choice": 55,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 55
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      24,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 55,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 55
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      23,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 55,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 55,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Water Gun"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Water Gun"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L252": {
+   "bytes": 1029,
+   "case": "Choice Scarf: Speed 60 x1.5 outruns 80, then locked",
+   "crc": "6efe65f2",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "first_mover": [
+    {
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "format": 1,
+   "limits": [
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L253": {
+   "bytes": 1029,
+   "case": "Assault Vest: Growl never selectable; the foe's Water Gun on Sp. Def x1.5",
+   "crc": "a4d39df7",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "hits": [
+    {
+     "damage": [
+      11,
+      12,
+      13
+     ],
+     "first": true,
+     "move": 55,
+     "reference": "E7LREF_DMG lab=253",
+     "target": [
+      0,
+      0
+     ],
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      40,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 55
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      24,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      40,
+      33,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 55
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      23,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 10,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_not_see": [
+    {
+     "kind": "EV_MOVE_USED",
+     "move": 45,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "the cursor starts on Scratch: Growl (slot 1) is dimmed from the first turn"
+    },
+    {
+     "keys": "A,UP,A,A",
+     "pick": "Scratch",
+     "ui": "UP cannot reach Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L254": {
+   "bytes": 1013,
+   "case": "Taunt before the player acts: its Growl fails, Growl dimmed for 2 turns, then back",
+   "crc": "201bc40f",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      40,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 2,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 269
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      40,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 1,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      40,
+      33,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      39,
+      33,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 4,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "condition": 16,
+     "kind": "EV_MOVE_BLOCKED",
+     "move": 45,
+     "turn": 1,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L255": {
+   "bytes": 1013,
+   "case": "Encore before the player acts: its Scratch is replaced by Growl",
+   "crc": "0edb092a",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      4,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       45,
+       2
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      38,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      3,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       45,
+       1
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      37,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      2,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 45,
+     "turn": 3,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_not_see": [
+    {
+     "kind": "EV_MOVE_USED",
+     "move": 10,
+     "turn": 2,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Scratch",
+     "ui": "Scratch chosen before Encore: the screen names Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L256": {
+   "bytes": 1013,
+   "case": "Disable before the player acts: its Growl fails, then Growl dimmed",
+   "crc": "1ad4b71b",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       3
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      19,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       45,
+       3
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      18,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       45,
+       2
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      39,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      17,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 3,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "condition": 4,
+     "kind": "EV_MOVE_BLOCKED",
+     "move": 45,
+     "turn": 2,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "the cursor skips the disabled Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L257": {
+   "bytes": 1013,
+   "case": "Torment: Growl and Scratch by turns",
+   "crc": "1d58a183",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      14,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      39,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      13,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      38,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      12,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 10,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 45,
+     "turn": 3,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L258": {
+   "bytes": 1029,
+   "case": "Choice + Taunt: locked on Growl and taunted: Struggle",
+   "crc": "4d6afaac",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 45,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 3,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 269
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      19,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 45,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 2,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 269
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      18,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 65535,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "A",
+     "pick": "Struggle",
+     "ui": "every move dimmed: A on the command screen is Struggle, no softlock"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L259": {
+   "bytes": 1029,
+   "case": "Choice + Disable: the locked move disabled: Struggle",
+   "crc": "d0db0785",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       10,
+       3
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      19,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       10,
+       2
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      18,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 65535,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A",
+     "pick": "Struggle"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L260": {
+   "bytes": 1029,
+   "case": "Choice + Encore on the same move",
+   "crc": "aca74bfd",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      4,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       10,
+       2
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      3,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 10,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L261": {
+   "bytes": 1029,
+   "case": "Choice + Torment: the locked move, then Struggle, then the locked move",
+   "crc": "47b86828",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      14,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      13,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 10,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      33,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 1,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 259
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      12,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 65535,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 10,
+     "turn": 3,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A",
+     "pick": "Struggle"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L262": {
+   "bytes": 1021,
+   "case": "Encore + Disable on the foe's only move: the foe's Growl fails, then Struggle",
+   "crc": "971b6f27",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      5,
+      20,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      39,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      20,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       45,
+       2
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 50
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      19,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       45,
+       3
+      ],
+      "encore": [
+       45,
+       1
+      ],
+      "last": 45
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      19,
+      33,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       45,
+       2
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 65535,
+     "turn": 4,
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "condition": 4,
+     "kind": "EV_MOVE_BLOCKED",
+     "move": 45,
+     "turn": 3,
+     "user": 1
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,DOWN,DOWN,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Encore"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Disable"
+    },
+    {
+     "keys": "A,DOWN,DOWN,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L263": {
+   "bytes": 1021,
+   "case": "Encore + Taunt on the foe's only status move: blocked, then Struggle",
+   "crc": "dd825bdc",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      5,
+      20,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      39,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      20,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       45,
+       2
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 269
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      19,
+      34,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       45,
+       1
+      ],
+      "last": 45
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 2,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 7,
+     "pos": 0,
+     "pp": [
+      4,
+      19,
+      33,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      38,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 1,
+     "torment": 0,
+     "turn": 4
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 65535,
+     "turn": 4,
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "condition": 16,
+     "kind": "EV_MOVE_BLOCKED",
+     "move": 45,
+     "turn": 3,
+     "user": 1
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,DOWN,DOWN,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Encore"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Taunt"
+    },
+    {
+     "keys": "A,DOWN,DOWN,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L264": {
+   "bytes": 1013,
+   "case": "Encore while the foe's Growl runs out of PP: Encore ends, Struggle",
+   "crc": "7f251107",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      5,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      4,
+      34,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      4,
+      33,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 65535,
+     "turn": 3,
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Encore"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L265": {
+   "bytes": 1029,
+   "case": "Assault Vest with status moves only: Struggle from the first turn",
+   "crc": "cda61dd7",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      40,
+      30,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      40,
+      30,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 33
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 65535,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 65535,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A",
+     "pick": "Struggle",
+     "ui": "both moves dimmed on the first command screen"
+    },
+    {
+     "keys": "A",
+     "pick": "Struggle"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L266": {
+   "bytes": 1029,
+   "case": "Assault Vest + Encore",
+   "crc": "960621cb",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      4,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       10,
+       2
+      ],
+      "last": 10
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      33,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 227
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      3,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L267": {
+   "bytes": 1389,
+   "case": "Roar takes the Choice holder out: the lock ends",
+   "crc": "36bb8206",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 1,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      35,
+      0,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 46
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      19,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      34,
+      40,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 46
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      18,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 1,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      34,
+      0,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 46
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      17,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 3,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "kind": "EV_DRAG_OUT",
+     "turn": 1
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Growl",
+     "ui": "Growl selectable again after the holder came back"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L268": {
+   "bytes": 1373,
+   "case": "The player switches out of Taunt and back: Taunt ends",
+   "crc": "61410e3d",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 2,
+     "pos": 0,
+     "pp": [
+      40,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 2,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 269
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "entry": 1,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 1,
+     "pos": 0,
+     "pp": [
+      35,
+      0,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 2
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 0
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      40,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 3
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 45
+     },
+     "legal": 3,
+     "pos": 0,
+     "pp": [
+      39,
+      35,
+      0,
+      0
+     ],
+     "side": 0,
+     "struggle": 0,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    },
+    {
+     "choice": 0,
+     "entry": 0,
+     "expansion": {
+      "disable": [
+       0,
+       0
+      ],
+      "encore": [
+       0,
+       0
+      ],
+      "last": 165
+     },
+     "legal": 0,
+     "pos": 0,
+     "pp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "side": 1,
+     "struggle": 1,
+     "taunt": 0,
+     "torment": 0,
+     "turn": 4
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 4,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "must_see": [
+    {
+     "condition": 16,
+     "kind": "EV_MOVE_BLOCKED",
+     "move": 45,
+     "turn": 1,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    },
+    {
+     "keys": "START,A,A",
+     "pick": "switch to 2"
+    },
+    {
+     "keys": "START,A,A",
+     "pick": "switch to 1"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L269": {
+   "bytes": 1397,
+   "case": "Double: Choice Band beside Growl, foes with Taunt and Encore (several commands a turn)",
+   "crc": "e916eb10",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 2,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "1: Scratch, 2: Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Scratch, 2: Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Scratch, 2: Growl"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Scratch, 2: Growl"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L270": {
+   "bytes": 1781,
+   "case": "Triple: Specs, plain and Assault Vest leads, foes with Taunt, Disable, Torment",
+   "crc": "d171f8bf",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 3,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "1: Water Gun, 2: Growl, 3: Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Water Gun, 2: Growl, 3: Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Water Gun, 2: Growl, 3: Scratch"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "1: Water Gun, 2: Growl, 3: Scratch"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L271": {
+   "bytes": 1005,
+   "case": "Oblivious closes the gate, strict: refused by the GC (Taunt not run)",
+   "crc": "330fa1c9",
+   "e7_gate_by": 12,
+   "e7_state": 4,
+   "expect_refusal": "BI_UNSUPPORTED_MOVE",
+   "format": 1,
+   "plan": [],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L272": {
+   "bytes": 1005,
+   "case": "the same, not strict: Taunt cannot be chosen",
+   "crc": "0a4300f1",
+   "e7_gate_by": 12,
+   "e7_state": 4,
+   "format": 1,
+   "must_not_see": [
+    {
+     "kind": "EV_MOVE_USED",
+     "move": 269,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "Taunt dimmed"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "Taunt dimmed"
+    }
+   ],
+   "rules": "00b8",
+   "uses": [],
+   "version": 24
+  },
+  "L273": {
+   "bytes": 1725,
+   "case": "Rotation, strict: E7 never sent, refused by the GC",
+   "crc": "5368b586",
+   "e7_gate_by": 0,
+   "e7_state": 2,
+   "expect_refusal": "BI_UNSUPPORTED_MOVE",
+   "format": 4,
+   "plan": [],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L274": {
+   "bytes": 1725,
+   "case": "Rotation, not strict: Taunt cannot be chosen",
+   "crc": "3dc4e5f8",
+   "e7_gate_by": 0,
+   "e7_state": 2,
+   "format": 4,
+   "must_not_see": [
+    {
+     "kind": "EV_MOVE_USED",
+     "move": 269,
+     "user": 0
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "Taunt dimmed"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch",
+     "ui": "Taunt dimmed"
+    }
+   ],
+   "rules": "00b8",
+   "uses": [],
+   "version": 24
+  },
+  "L277": {
+   "bytes": 1013,
+   "case": "Mental Herb closes the gate, not strict: items off, no Choice lock",
+   "crc": "5dd01b31",
+   "e7_gate_by": 464,
+   "e7_state": 5,
+   "format": 1,
+   "limits": [
+    {
+     "choice": 0,
+     "legal": 3,
+     "pos": 0,
+     "side": 0,
+     "turn": 1
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 45,
+     "turn": 2,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "Scratch"
+    },
+    {
+     "keys": "A,DOWN,A,A",
+     "pick": "Growl",
+     "ui": "Growl selectable: no lock"
+    }
+   ],
+   "rules": "00ba",
+   "uses": [],
+   "version": 24
+  },
+  "L278": {
+   "bytes": 1045,
+   "case": "Frontier set 491 (Choice Band), strict since E7",
+   "crc": "5af4c487",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L279": {
+   "bytes": 1069,
+   "case": "Frontier set 180 (Choice Specs), strict since E7",
+   "crc": "590b9abb",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L280": {
+   "bytes": 1085,
+   "case": "Frontier set 418 (Choice Scarf), strict since E7",
+   "crc": "2ef51b19",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L281": {
+   "bytes": 1077,
+   "case": "Frontier set 279 (Assault Vest), strict since E7",
+   "crc": "ec3e7e97",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L282": {
+   "bytes": 1053,
+   "case": "Frontier set 316 (Taunt), strict since E7",
+   "crc": "9037c961",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L283": {
+   "bytes": 1045,
+   "case": "Frontier set 426 (Encore), strict since E7",
+   "crc": "8f8f2209",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L284": {
+   "bytes": 1069,
+   "case": "Frontier set 25 (Disable), strict since E7",
+   "crc": "2a91ff21",
+   "e7_gate_by": 0,
+   "e7_state": 1,
+   "format": 1,
+   "plan": [
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    },
+    {
+     "keys": "A,A,A",
+     "pick": "the first selectable move"
+    }
+   ],
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  }
+ },
+ "checked_items": [],
+ "refused_on_gba": {
+  "L275": {
+   "exporter_text": "??Strict items? not simulated? ????????????",
+   "format": "Single, V23, strict items",
+   "gate": "Choice Band before V24",
+   "text": "Strict items: not simulated: (the item's name)"
+  },
+  "L276": {
+   "exporter_text": "??Lead has no supported move.",
+   "format": "Single, V24, not strict",
+   "gate": "only Taunt, behind Oblivious",
+   "text": "Lead has no supported move."
+  }
+ },
+ "rules": {
+  "00b8": "not strict",
+  "00ba": "not strict, items normalised",
+  "01f8": "strict abilities and moves",
+  "03f8": "strict abilities, moves and items"
+ },
+ "source": "M4-B1d-c: the fixtures' design (tools/e7_lab_expected.py) and the Expansion references (test/battle/gc_e7_lab_reference.c), not GC output; bytes from gc_e7_lab_export.c"
+}

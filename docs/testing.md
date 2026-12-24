@@ -633,3 +633,28 @@ Frontier side: `GC E7 reference` (40, Expansion behaviour), `GC E7 export`
 V23 vs V24 generation 3, no set worse), `GC E7 native` (battles and the
 exported requests). A check that compares nothing, fewer cases than planned,
 or never sees a limit start, a blocked move, Struggle and a Choice lock fails.
+
+## M4-B1d-c: E7 on the GBA → GC path ([design section 18](b1d-e7-design.md))
+
+Frontier (`frontier-gc-m4b1d-c`): the E7 Labs L250-L284 (debug menu → Utilities →
+**GC E7 Lab...**, just above GC E1 Lab...), `gc_e7_lab_export.c` (E7LAB,
+E7LABHEX, E7LABENT, E7LABMOVE; refusals as `E7LAB Lnnn refused`) and
+`gc_e7_lab_reference.c` (each Single Lab's plan in Expansion, E7LREF per turn
+and side; E7LREF_DMG for L250, L251, L253). A Lab's battle id is now
+`0x4C414200 + Lab` (L1-L255 keep their ids). Since V24 the GC logs
+`PH8 LIMITS` after each turn (what the next command screen offers each active
+Pokemon); battle-replay and battle-logsim make the same line.
+
+```sh
+tools/e7_lab_expected.py check.log docs/verification/e7-lab-expected.json
+python3 tools/dolphin_verify.py --replay build/battle-replay \
+  --expected docs/verification/e7-lab-expected.json -v e7f-l*.log
+tools/audit-selftest.sh               # 74 cases, 10 of them for PH8 LIMITS and the E7 keys
+```
+
+`limits` in the JSON is Expansion's command screen per planned turn (selectable
+mask, Struggle, PP, Choice lock, Taunt timer, Torment, the Pokemon on the
+field); a Lab's `plan` gives the GBA keys per turn, then forfeit (B). PH8 LIMITS
+`legal` is the E7 limit mask only: a move the GC does not run is dimmed by
+`battle_command_targets`, not there. Struggle is move 65535 in GC logs.
+Double/Triple Labs (L269, L270) are compared with GC Native only.
