@@ -1,0 +1,187 @@
+E7LAB L250 v=24 bytes=1029 crc=886031797 rules=1016 items=1 e7=1 by=0
+E7LAB L251 v=24 bytes=1029 crc=-1337110499 rules=1016 items=1 e7=1 by=0
+E7LAB L252 v=24 bytes=1029 crc=1862166002 rules=1016 items=1 e7=1 by=0
+E7LAB L253 v=24 bytes=1029 crc=-1529635337 rules=1016 items=1 e7=1 by=0
+E7LAB L254 v=24 bytes=1013 crc=538690575 rules=1016 items=1 e7=1 by=0
+E7LAB L255 v=24 bytes=1013 crc=249235754 rules=1016 items=1 e7=1 by=0
+E7LAB L256 v=24 bytes=1013 crc=450148123 rules=1016 items=1 e7=1 by=0
+E7LAB L257 v=24 bytes=1013 crc=492347779 rules=1016 items=1 e7=1 by=0
+E7LAB L258 v=24 bytes=1029 crc=1298856620 rules=1016 items=1 e7=1 by=0
+E7LAB L259 v=24 bytes=1029 crc=-790952059 rules=1016 items=1 e7=1 by=0
+E7LAB L260 v=24 bytes=1029 crc=-1398322179 rules=1016 items=1 e7=1 by=0
+E7LAB L261 v=24 bytes=1029 crc=1203267624 rules=1016 items=1 e7=1 by=0
+E7LAB L262 v=24 bytes=1021 crc=-1759809753 rules=1016 items=1 e7=1 by=0
+E7LAB L263 v=24 bytes=1021 crc=-578659364 rules=1016 items=1 e7=1 by=0
+E7LAB L264 v=24 bytes=1013 crc=2133135623 rules=1016 items=1 e7=1 by=0
+E7LAB L265 v=24 bytes=1029 crc=-844751401 rules=1016 items=1 e7=1 by=0
+E7LAB L266 v=24 bytes=1029 crc=-1777983029 rules=1016 items=1 e7=1 by=0
+E7LAB L267 v=24 bytes=1389 crc=918258182 rules=1016 items=1 e7=1 by=0
+E7LAB L268 v=24 bytes=1373 crc=1631653437 rules=1016 items=1 e7=1 by=0
+E7LAB L269 v=24 bytes=1397 crc=-384374000 rules=1016 items=1 e7=1 by=0
+E7LAB L270 v=24 bytes=1781 crc=-781059905 rules=1016 items=1 e7=1 by=0
+E7LAB L271 v=24 bytes=1005 crc=856662473 rules=1016 items=1 e7=4 by=12
+E7LAB L272 v=24 bytes=1005 crc=172163313 rules=184 items=1 e7=4 by=12
+E7LAB L273 v=24 bytes=1725 crc=1399371142 rules=1016 items=1 e7=2 by=0
+E7LAB L274 v=24 bytes=1725 crc=1036314104 rules=184 items=1 e7=2 by=0
+E7LAB L275 refused ??Strict items? not simulated? ????????????
+E7LAB L276 refused ??Lead has no supported move.
+E7LAB L277 v=24 bytes=1013 crc=1573919537 rules=186 items=2 e7=5 by=464
+E7LAB L278 v=24 bytes=1045 crc=1525990535 rules=1016 items=1 e7=1 by=0
+E7LAB L279 v=24 bytes=1069 crc=1493932731 rules=1016 items=1 e7=1 by=0
+E7LAB L280 v=24 bytes=1085 crc=787815193 rules=1016 items=1 e7=1 by=0
+E7LAB L281 v=24 bytes=1077 crc=-331448681 rules=1016 items=1 e7=1 by=0
+E7LAB L282 v=24 bytes=1053 crc=-1875392159 rules=1016 items=1 e7=1 by=0
+E7LAB L283 v=24 bytes=1045 crc=-1886445047 rules=1016 items=1 e7=1 by=0
+E7LAB L284 v=24 bytes=1069 crc=714211105 rules=1016 items=1 e7=1 by=0
+E7LREF lab=250 n=1 side=0 sel=1 struggle=0 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=250 n=1 side=1 sel=1 struggle=0 pp=34,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=1
+E7LREF lab=250 n=2 side=0 sel=1 struggle=0 pp=33,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=250 n=2 side=1 sel=1 struggle=0 pp=33,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=2
+E7LREF lab=251 n=1 side=0 sel=1 struggle=0 pp=24,40,0,0 choiced=55 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=55 turns=1
+E7LREF lab=251 n=1 side=1 sel=1 struggle=0 pp=34,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=1
+E7LREF lab=251 n=2 side=0 sel=1 struggle=0 pp=23,40,0,0 choiced=55 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=55 turns=2
+E7LREF lab=251 n=2 side=1 sel=1 struggle=0 pp=33,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=2
+E7LREF lab=252 n=1 side=0 sel=1 struggle=0 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=252 n=1 side=1 sel=1 struggle=0 pp=34,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=1
+E7LREF lab=252 n=2 side=0 sel=1 struggle=0 pp=33,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=252 n=2 side=1 sel=1 struggle=0 pp=33,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=2
+E7LREF lab=253 n=1 side=0 sel=2 struggle=0 pp=40,34,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=253 n=1 side=1 sel=1 struggle=0 pp=24,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=55 turns=1
+E7LREF lab=253 n=2 side=0 sel=2 struggle=0 pp=40,33,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=253 n=2 side=1 sel=1 struggle=0 pp=23,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=55 turns=2
+E7LREF lab=254 n=1 side=0 sel=2 struggle=0 pp=40,35,0,0 choiced=0 taunt=2 enc=0/0 dis=0/0 torment=0 party=0 last=0 turns=1
+E7LREF lab=254 n=1 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=269 turns=1
+E7LREF lab=254 n=2 side=0 sel=2 struggle=0 pp=40,34,0,0 choiced=0 taunt=1 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=254 n=2 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=2
+E7LREF lab=254 n=3 side=0 sel=3 struggle=0 pp=40,33,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=3
+E7LREF lab=254 n=3 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=3
+E7LREF lab=254 n=4 side=0 sel=3 struggle=0 pp=39,33,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=4
+E7LREF lab=254 n=4 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=4
+E7LREF lab=255 n=1 side=0 sel=3 struggle=0 pp=39,35,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=1
+E7LREF lab=255 n=1 side=1 sel=1 struggle=0 pp=4,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=1
+E7LREF lab=255 n=2 side=0 sel=1 struggle=0 pp=38,35,0,0 choiced=0 taunt=0 enc=45/2 dis=0/0 torment=0 party=0 last=45 turns=2
+E7LREF lab=255 n=2 side=1 sel=1 struggle=0 pp=3,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=255 n=3 side=0 sel=1 struggle=0 pp=37,35,0,0 choiced=0 taunt=0 enc=45/1 dis=0/0 torment=0 party=0 last=45 turns=3
+E7LREF lab=255 n=3 side=1 sel=1 struggle=0 pp=2,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=3
+E7LREF lab=256 n=1 side=0 sel=3 struggle=0 pp=39,35,0,0 choiced=0 taunt=0 enc=0/0 dis=0/3 torment=0 party=0 last=45 turns=1
+E7LREF lab=256 n=1 side=1 sel=1 struggle=0 pp=19,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=1
+E7LREF lab=256 n=2 side=0 sel=2 struggle=0 pp=39,35,0,0 choiced=0 taunt=0 enc=0/0 dis=45/3 torment=0 party=0 last=45 turns=2
+E7LREF lab=256 n=2 side=1 sel=1 struggle=0 pp=18,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=2
+E7LREF lab=256 n=3 side=0 sel=2 struggle=0 pp=39,34,0,0 choiced=0 taunt=0 enc=0/0 dis=45/2 torment=0 party=0 last=10 turns=3
+E7LREF lab=256 n=3 side=1 sel=1 struggle=0 pp=17,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=3
+E7LREF lab=257 n=1 side=0 sel=2 struggle=0 pp=39,35,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=45 turns=1
+E7LREF lab=257 n=1 side=1 sel=1 struggle=0 pp=14,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=1
+E7LREF lab=257 n=2 side=0 sel=1 struggle=0 pp=39,34,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=10 turns=2
+E7LREF lab=257 n=2 side=1 sel=1 struggle=0 pp=13,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=2
+E7LREF lab=257 n=3 side=0 sel=2 struggle=0 pp=38,34,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=45 turns=3
+E7LREF lab=257 n=3 side=1 sel=1 struggle=0 pp=12,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=3
+E7LREF lab=258 n=1 side=0 sel=0 struggle=1 pp=39,35,0,0 choiced=45 taunt=3 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=1
+E7LREF lab=258 n=1 side=1 sel=1 struggle=0 pp=19,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=269 turns=1
+E7LREF lab=258 n=2 side=0 sel=0 struggle=1 pp=39,35,0,0 choiced=45 taunt=2 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=2
+E7LREF lab=258 n=2 side=1 sel=1 struggle=0 pp=18,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=269 turns=2
+E7LREF lab=259 n=1 side=0 sel=0 struggle=1 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=10/3 torment=0 party=0 last=10 turns=1
+E7LREF lab=259 n=1 side=1 sel=1 struggle=0 pp=19,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=1
+E7LREF lab=259 n=2 side=0 sel=0 struggle=1 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=10/2 torment=0 party=0 last=165 turns=2
+E7LREF lab=259 n=2 side=1 sel=1 struggle=0 pp=18,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=2
+E7LREF lab=260 n=1 side=0 sel=1 struggle=0 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=260 n=1 side=1 sel=1 struggle=0 pp=4,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=1
+E7LREF lab=260 n=2 side=0 sel=1 struggle=0 pp=33,40,0,0 choiced=10 taunt=0 enc=10/2 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=260 n=2 side=1 sel=1 struggle=0 pp=3,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=261 n=1 side=0 sel=0 struggle=1 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=10 turns=1
+E7LREF lab=261 n=1 side=1 sel=1 struggle=0 pp=14,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=1
+E7LREF lab=261 n=2 side=0 sel=1 struggle=0 pp=34,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=165 turns=2
+E7LREF lab=261 n=2 side=1 sel=1 struggle=0 pp=13,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=2
+E7LREF lab=261 n=3 side=0 sel=0 struggle=1 pp=33,40,0,0 choiced=10 taunt=0 enc=0/0 dis=0/0 torment=1 party=0 last=10 turns=3
+E7LREF lab=261 n=3 side=1 sel=1 struggle=0 pp=12,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=259 turns=3
+E7LREF lab=262 n=1 side=0 sel=7 struggle=0 pp=5,20,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=262 n=1 side=1 sel=1 struggle=0 pp=39,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=1
+E7LREF lab=262 n=2 side=0 sel=7 struggle=0 pp=4,20,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=262 n=2 side=1 sel=1 struggle=0 pp=38,0,0,0 choiced=0 taunt=0 enc=45/2 dis=0/0 torment=0 party=0 last=45 turns=2
+E7LREF lab=262 n=3 side=0 sel=7 struggle=0 pp=4,19,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=50 turns=3
+E7LREF lab=262 n=3 side=1 sel=0 struggle=1 pp=38,0,0,0 choiced=0 taunt=0 enc=45/1 dis=45/3 torment=0 party=0 last=45 turns=3
+E7LREF lab=262 n=4 side=0 sel=7 struggle=0 pp=4,19,33,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=4
+E7LREF lab=262 n=4 side=1 sel=0 struggle=1 pp=38,0,0,0 choiced=0 taunt=0 enc=0/0 dis=45/2 torment=0 party=0 last=165 turns=4
+E7LREF lab=263 n=1 side=0 sel=7 struggle=0 pp=5,20,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=263 n=1 side=1 sel=1 struggle=0 pp=39,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=1
+E7LREF lab=263 n=2 side=0 sel=7 struggle=0 pp=4,20,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=263 n=2 side=1 sel=1 struggle=0 pp=38,0,0,0 choiced=0 taunt=0 enc=45/2 dis=0/0 torment=0 party=0 last=45 turns=2
+E7LREF lab=263 n=3 side=0 sel=7 struggle=0 pp=4,19,34,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=269 turns=3
+E7LREF lab=263 n=3 side=1 sel=0 struggle=1 pp=38,0,0,0 choiced=0 taunt=2 enc=45/1 dis=0/0 torment=0 party=0 last=45 turns=3
+E7LREF lab=263 n=4 side=0 sel=7 struggle=0 pp=4,19,33,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=4
+E7LREF lab=263 n=4 side=1 sel=0 struggle=1 pp=38,0,0,0 choiced=0 taunt=1 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=4
+E7LREF lab=264 n=1 side=0 sel=3 struggle=0 pp=5,34,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=264 n=1 side=1 sel=1 struggle=0 pp=1,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=1
+E7LREF lab=264 n=2 side=0 sel=3 struggle=0 pp=4,34,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=264 n=2 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=2
+E7LREF lab=264 n=3 side=0 sel=3 struggle=0 pp=4,33,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=3
+E7LREF lab=264 n=3 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=3
+E7LREF lab=265 n=1 side=0 sel=0 struggle=1 pp=40,30,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=1
+E7LREF lab=265 n=1 side=1 sel=1 struggle=0 pp=34,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=1
+E7LREF lab=265 n=2 side=0 sel=0 struggle=1 pp=40,30,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=2
+E7LREF lab=265 n=2 side=1 sel=1 struggle=0 pp=33,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=33 turns=2
+E7LREF lab=266 n=1 side=0 sel=1 struggle=0 pp=34,40,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=10 turns=1
+E7LREF lab=266 n=1 side=1 sel=1 struggle=0 pp=4,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=1
+E7LREF lab=266 n=2 side=0 sel=1 struggle=0 pp=33,40,0,0 choiced=0 taunt=0 enc=10/2 dis=0/0 torment=0 party=0 last=10 turns=2
+E7LREF lab=266 n=2 side=1 sel=1 struggle=0 pp=3,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=227 turns=2
+E7LREF lab=267 n=1 side=0 sel=1 struggle=0 pp=35,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=1 last=0 turns=1
+E7LREF lab=267 n=1 side=1 sel=1 struggle=0 pp=19,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=46 turns=1
+E7LREF lab=267 n=2 side=0 sel=3 struggle=0 pp=34,40,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=0 turns=2
+E7LREF lab=267 n=2 side=1 sel=1 struggle=0 pp=18,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=46 turns=2
+E7LREF lab=267 n=3 side=0 sel=1 struggle=0 pp=34,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=1 last=0 turns=3
+E7LREF lab=267 n=3 side=1 sel=1 struggle=0 pp=17,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=46 turns=3
+E7LREF lab=268 n=1 side=0 sel=2 struggle=0 pp=40,35,0,0 choiced=0 taunt=2 enc=0/0 dis=0/0 torment=0 party=0 last=0 turns=1
+E7LREF lab=268 n=1 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=269 turns=1
+E7LREF lab=268 n=2 side=0 sel=1 struggle=0 pp=35,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=1 last=0 turns=2
+E7LREF lab=268 n=2 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=2
+E7LREF lab=268 n=3 side=0 sel=3 struggle=0 pp=40,35,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=0 turns=3
+E7LREF lab=268 n=3 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=3
+E7LREF lab=268 n=4 side=0 sel=3 struggle=0 pp=39,35,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=45 turns=4
+E7LREF lab=268 n=4 side=1 sel=0 struggle=1 pp=0,0,0,0 choiced=0 taunt=0 enc=0/0 dis=0/0 torment=0 party=0 last=165 turns=4
+E7LREF_DMG lab=250 roll=0 dmg=42
+E7LREF_DMG lab=250 roll=1 dmg=40
+E7LREF_DMG lab=250 roll=2 dmg=40
+E7LREF_DMG lab=250 roll=3 dmg=40
+E7LREF_DMG lab=250 roll=4 dmg=39
+E7LREF_DMG lab=250 roll=5 dmg=39
+E7LREF_DMG lab=250 roll=6 dmg=39
+E7LREF_DMG lab=250 roll=7 dmg=39
+E7LREF_DMG lab=250 roll=8 dmg=37
+E7LREF_DMG lab=250 roll=9 dmg=37
+E7LREF_DMG lab=250 roll=10 dmg=37
+E7LREF_DMG lab=250 roll=11 dmg=36
+E7LREF_DMG lab=250 roll=12 dmg=36
+E7LREF_DMG lab=250 roll=13 dmg=36
+E7LREF_DMG lab=250 roll=14 dmg=36
+E7LREF_DMG lab=250 roll=15 dmg=34
+E7LREF_DMG lab=251 roll=0 dmg=28
+E7LREF_DMG lab=251 roll=1 dmg=27
+E7LREF_DMG lab=251 roll=2 dmg=27
+E7LREF_DMG lab=251 roll=3 dmg=27
+E7LREF_DMG lab=251 roll=4 dmg=26
+E7LREF_DMG lab=251 roll=5 dmg=26
+E7LREF_DMG lab=251 roll=6 dmg=26
+E7LREF_DMG lab=251 roll=7 dmg=26
+E7LREF_DMG lab=251 roll=8 dmg=25
+E7LREF_DMG lab=251 roll=9 dmg=25
+E7LREF_DMG lab=251 roll=10 dmg=25
+E7LREF_DMG lab=251 roll=11 dmg=24
+E7LREF_DMG lab=251 roll=12 dmg=24
+E7LREF_DMG lab=251 roll=13 dmg=24
+E7LREF_DMG lab=251 roll=14 dmg=24
+E7LREF_DMG lab=251 roll=15 dmg=23
+E7LREF_DMG lab=253 roll=0 dmg=13
+E7LREF_DMG lab=253 roll=1 dmg=12
+E7LREF_DMG lab=253 roll=2 dmg=12
+E7LREF_DMG lab=253 roll=3 dmg=12
+E7LREF_DMG lab=253 roll=4 dmg=12
+E7LREF_DMG lab=253 roll=5 dmg=12
+E7LREF_DMG lab=253 roll=6 dmg=12
+E7LREF_DMG lab=253 roll=7 dmg=12
+E7LREF_DMG lab=253 roll=8 dmg=11
+E7LREF_DMG lab=253 roll=9 dmg=11
+E7LREF_DMG lab=253 roll=10 dmg=11
+E7LREF_DMG lab=253 roll=11 dmg=11
+E7LREF_DMG lab=253 roll=12 dmg=11
+E7LREF_DMG lab=253 roll=13 dmg=11
+E7LREF_DMG lab=253 roll=14 dmg=11
+E7LREF_DMG lab=253 roll=15 dmg=11

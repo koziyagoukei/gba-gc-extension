@@ -260,7 +260,7 @@ L=tools/testdata/frontier-lint
 ok "lint: a clean test source"                 pass lint "$L/good.c"
 ok "lint: a %x / %u conversion"                fail lint "$L/bad-printf.c"
 ok "lint: PARAMETRIZE_LABEL in a battle test"  fail lint "$L/bad-label.c"
-R=tools/testdata/e7-lab-reference.log
+R=tools/testdata/e7-lab-reference.txt
 e7ref() { python3 -I tools/e7_lab_expected.py "$1" "$out/e7ref.json"; }
 ok "E7 reference log builds the committed JSON" pass e7ref "$R"
 ok "  ... byte for byte"                       pass cmp "$out/e7ref.json" docs/verification/e7-lab-expected.json
