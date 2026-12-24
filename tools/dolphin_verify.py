@@ -32,7 +32,11 @@ next battle), and then:
      Expansion reference), the moves that ran ("moves_used", EV_MOVE_USED),
      events that must or must not appear ("must_see", "must_not_see": an
      EV_* name and event fields such as move, user, condition), the first
-     move of a turn ("first_mover") and the number of turns ("turns").
+     move of a turn ("first_mover") and the number of turns ("turns");
+  7. the order on the field (M4-B1g, optional key "field_order"): every
+     withdrawal, drag-out, entry, weather and terrain start and Attack stage
+     change of the battle, in log order, exact (field_order below; an entry
+     "#?" matches any roster number: a drag-out picks at random).
 
 With --expected absent only 1 and 4 run (and --battles N, if given, must
 equal the battles found): the self-tests' synthetic logs use that.
@@ -387,6 +391,32 @@ def check_e7(b, exp, kinds, problems):
             problems.append('%d turns, expected %d' % (last, exp['turns']))
 
 
+def field_order(b, kinds):
+    """['T1 withdraw 0:0', 'T1 send 0:0 #2', 'T1 weather 2 by 0:0', 'T1 terrain 4 by 0:1', 'T1 atk 1:0 -1', ...]."""
+    out = []
+    for e in b.events:
+        target, user = '%d:%d' % (e['target'], e['tslot']), '%d:%d' % (e['user'], e['uslot'])
+        text = {kinds['EV_WITHDRAW']: 'withdraw ' + target, kinds['EV_DRAG_OUT']: 'drag ' + target,
+                kinds['EV_SEND_OUT']: 'send %s #%d' % (target, e['battler']),
+                kinds['EV_WEATHER_START']: 'weather %d by %s' % (e['condition'], user),
+                kinds['EV_TERRAIN_START']: 'terrain %d by %s' % (e['condition'], user)}.get(e['kind'])
+        if e['kind'] == kinds['EV_STAGE'] and e['stat'] == 0:  # BSTAT_ATK
+            text = 'atk %s %d' % (target, e['stage'])
+        if text:
+            out.append('T%d %s' % (e['turn'], text))
+    return out
+
+
+def check_order(b, exp, kinds, problems):
+    if 'field_order' not in exp:
+        return
+    got, want = field_order(b, kinds), exp['field_order']
+    same = len(got) == len(want) and all(g == w or (w.endswith('#?') and g.rsplit('#', 1)[0] == w[:-2])
+                                         for g, w in zip(got, want))
+    if not same:
+        problems.append('field order %s, expected %s' % (got, want))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('logs', nargs='+')
@@ -474,6 +504,7 @@ def main():
             if exp is not None:
                 check_e1(b, exp, kinds, decoded_entries(out), problems)
                 check_e7(b, exp, kinds, problems)
+                check_order(b, exp, kinds, problems)
             if a.dump_observed_e1 and lab and b.request:
                 observed_e1[lab] = observe_e1(b, kinds, decoded_entries(out), refusal)
             m = re.search(r'outcome=(\d+) turns=(\d+)', out)

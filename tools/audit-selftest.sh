@@ -254,6 +254,32 @@ sed 's/PH8 LIMITS turn=1 side=0 pos=0 entry=0 legal=[0-9a-f]*/PH8 LIMITS turn=1 
     "$out/e7.log" > "$out/e7-badlog.log"
 ok "E7: a PH8 LIMITS line GC Native does not make" fail dv "$out/e7-badlog.log" --battles 2
 
+echo "== the order on the field (M4-B1g: dolphin_verify.py field_order)"
+order() {  # $1 = output, $2 = a Python statement on o, L3's observed order
+    python3 -I -B - "$out/e7.log" "$out/e7base.json" "$out/$1" "$2" <<'EOF2'
+import json, sys
+sys.path.insert(0, 'tools')
+import dolphin_verify as v
+kinds = v.event_kinds(v.CORE_H)
+o = v.field_order(v.split(sys.argv[1])[0][0], kinds)
+assert len(o) >= 2 and any(' send ' in x for x in o), o
+exec(sys.argv[4])
+d = json.load(open(sys.argv[2]))
+d['battles']['L3']['field_order'] = o
+json.dump(d, open(sys.argv[3], 'w'))
+EOF2
+}
+order o.json "pass"
+ok "order as logged"                           pass dv "$out/e7.log" --expected "$out/o.json"
+order o-any.json "k = [i for i, x in enumerate(o) if ' send ' in x][0]; o[k] = o[k].rsplit('#', 1)[0] + '#?'"
+ok "order: any roster number (#?)"             pass dv "$out/e7.log" --expected "$out/o-any.json"
+order o-swap.json "k = [i for i in range(len(o) - 1) if o[i] != o[i + 1]][0]; o[k], o[k + 1] = o[k + 1], o[k]"
+ok "order: two entries the other way round"    fail dv "$out/e7.log" --expected "$out/o-swap.json"
+order o-short.json "o.pop()"
+ok "order: an event more than expected"        fail dv "$out/e7.log" --expected "$out/o-short.json"
+order o-long.json "o.append('T99 withdraw 0:0')"
+ok "order: an event that never came"           fail dv "$out/e7.log" --expected "$out/o-long.json"
+
 echo "== E7 reference hardening (M4-B1e: no turn, no limit, no comparison must not pass)"
 lint() { python3 -I tools/frontier_test_lint.py . "$@"; }
 L=tools/testdata/frontier-lint
