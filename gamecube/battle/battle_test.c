@@ -12951,11 +12951,17 @@ static void test_v23_random_formats(void) {
 #ifdef GC_TEST_E7
 #include "battle_e7_test.inc"
 #endif
+#ifdef GC_TEST_E8
+#include "battle_e8_test.inc"
+#endif
 #include "battle_switch_test.inc"
 
 int main(void) {
 #ifdef GC_TEST_E7
     return test_v24_e7();  // only the E7 failing-first cases (docs/b1d-e7-design.md 13)
+#endif
+#ifdef GC_TEST_E8
+    return test_v26_e8();  // only the E8 failing-first cases (docs/b1h-e8-reference.md)
 #endif
 #ifdef GC_TEST_SWITCH_ORDER
     return test_v25_switch_order();  // only the V25 switch order (docs/b1g-switch-order.md)

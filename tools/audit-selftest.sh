@@ -25,7 +25,11 @@
 # test (frontier_test_lint.py); a reference log with no E7LREF line, no or a
 # wrong turns= count, an empty field, a line twice, fewer or more lines than
 # planned, a limit that never shows, no PP change, or a runner FAIL/INVALID
-# (e7_lab_expected.py).
+# (e7_lab_expected.py). The E8 cases (M4-B1h): a group that is not run, a case
+# that plays no turn or compares less than planned, a refusal that writes
+# nothing, a case that passes without the feature (e8-tests.sh). ROM
+# comparison (rom_compare.py): a byte outside the build stamp, two stamps or
+# none, a stamp elsewhere than its symbol, another length.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=${TMPDIR:-/tmp}/gcx-audit-selftest
@@ -344,6 +348,64 @@ ok "chunk 5 short of a set"                    fail fc "$out/cov-short.log" --re
 ok "set 777 missing"                           fail fc "$out/cov-set.log" --require COVER23
 ok "totals differ from the expected"           fail fc "$out/cov-good.log" --expect COVER23:v23=1996/1195/1195/133
 ok "required tag absent"                       fail fc "$out/cov-good.log" --require COVER22
+
+echo "== E8 cases (e8-tests.sh, battle_e8_test.inc)"
+e8_tree() {  # $1 = name, $2 = old text of the cases, $3 = new text: a copy with one fault
+    local tree=$out/e8-$1
+    mkdir -p "$tree/tmp"; cp -r protocol gamecube tools "$tree/"
+    [ -z "$2" ] || python3 -I - "$tree/gamecube/battle/battle_e8_test.inc" "$2" "$3" <<'PY'
+import sys
+p, old, new = sys.argv[1:4]
+s = open(p).read()
+assert old in s, "the text of the fault is not there: " + old
+open(p, "w").write(s.replace(old, new, 1))
+PY
+}
+e8_rc() {  # $1 = tree, $2 = exit code wanted, $3 = text wanted, $4 = baseline or empty
+    local rc=0
+    (cd "$out/e8-$1" && TMPDIR=$PWD/tmp E8_BASELINE=$4 E8_DEBUG=1 ./tools/e8-tests.sh) > "$out/e8.txt" 2>&1 || rc=$?
+    tail -5 "$out/e8.txt"
+    [ $rc = "$2" ] && grep -q -- "$3" "$out/e8.txt"
+}
+e8_tree good "" ""
+ok "E8 stand-ins: valid battles, nothing vacuous" pass e8_rc good 0 "every battle is valid" 1
+e8_tree norow "    e8_seed_cases(&r);" "    (void)e8_seed_cases;"
+ok "E8: a group of cases that does not run"    pass e8_rc norow 2 "PLAN NOT KEPT L1: 0 of 6" ""
+e8_tree vacuous 'e8.guard = k < 2;' ''
+ok "E8: a case that passes without its move"   pass e8_rc vacuous 1 "VACUOUS P4" 1
+e8_tree noturn 'battle_run_turn(b, a, n, &e8_run.log);' ''
+ok "E8: battles that play no turn never pass"  pass e8_rc noturn 0 "cases 0/107" 1
+e8_tree nowrite 'memcpy(e, p->bad' 'if (0) memcpy(e, p->bad'
+e8_nowrite() { sed -i 's/^            ++e8_patched;$//' "$out/e8-nowrite/gamecube/battle/battle_e8_test.inc"; e8_rc nowrite 3 "nothing written" ""; }
+ok "E8: a refusal whose bytes were not written" pass e8_nowrite
+
+echo "== ROM comparison (rom_compare.py)"
+python3 -I - "$out" <<'EOF'
+import random, sys
+out = sys.argv[1]
+random.seed(1)
+base = bytearray(random.randrange(256) for _ in range(1 << 16))
+def rom(name, stamp, at=0x5988, change=(), extra=b'', size=None):
+    r = bytearray(base)
+    r[at:at + 21] = stamp + b'\0'
+    for i in change: r[i] ^= 1
+    if extra: r[0x100:0x100 + len(extra)] = extra
+    open(out + '/rom-' + name, 'wb').write(r[:size])
+A, B = b'Dec 25 2026 02:23:23', b'Dec  5 2026 12:24:53'
+rom('a', A); rom('b', B)
+rom('byte', B, change=[0x5987]); rom('nul', B, change=[0x5988 + 20])
+rom('two', B, extra=A + b'\0'); rom('none', b'x' * 20); rom('short', B, size=65000)
+EOF
+rc_() { python3 -I tools/rom_compare.py "$@"; }
+ok "ROMs that differ by the stamp only"        pass rc_ "$out/rom-a" "$out/rom-b" --symbol 0x08005988
+ok "a byte just before the stamp"              fail rc_ "$out/rom-a" "$out/rom-byte"
+ok "the NUL after the stamp"                   fail rc_ "$out/rom-a" "$out/rom-nul"
+ok "two stamps"                                fail rc_ "$out/rom-a" "$out/rom-two"
+ok "no stamp"                                  fail rc_ "$out/rom-a" "$out/rom-none"
+ok "the stamp is not where sBuildStamp is"     fail rc_ "$out/rom-a" "$out/rom-b" --symbol 0x08005990
+ok "another length"                            fail rc_ "$out/rom-a" "$out/rom-short"
+ok "--identical: stamps differ"                fail rc_ "$out/rom-a" "$out/rom-b" --identical
+ok "--identical: the same bytes"               pass rc_ "$out/rom-a" "$out/rom-a" --identical
 
 echo "self-test: $passed as expected, $failed wrong"
 [ "$failed" = 0 ]
