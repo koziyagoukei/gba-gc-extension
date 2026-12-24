@@ -1,0 +1,370 @@
+{
+ "battle_id_base": "0x4C414200",
+ "battles": {
+  "L285": {
+   "bytes": 2085,
+   "case": "left (Speed 50) and right (100) switch: left first, sun stays",
+   "crc": "4fbc389f",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 weather 2 by 0:0",
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 weather 1 by 0:1"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L286": {
+   "bytes": 2085,
+   "case": "the same in V24: right first, rain stays",
+   "crc": "653accc3",
+   "field_order": [
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 weather 1 by 0:1",
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 weather 2 by 0:0"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "none (the GC's own rule)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 24
+  },
+  "L287": {
+   "bytes": 2085,
+   "case": "left faster: the same order in either version",
+   "crc": "94b8ba4e",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 weather 2 by 0:0",
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 weather 1 by 0:1"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L288": {
+   "bytes": 2085,
+   "case": "Electric Surge, then Psychic Surge",
+   "crc": "bcdc1c3b",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 terrain 1 by 0:0",
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 terrain 4 by 0:1"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L289": {
+   "bytes": 2085,
+   "case": "two Intimidates",
+   "crc": "6e1a29c6",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 atk 1:0 -1",
+    "T1 atk 1:1 -1",
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 atk 1:0 -2",
+    "T1 atk 1:1 -2"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L290": {
+   "bytes": 2085,
+   "case": "equal Speeds: left first",
+   "crc": "e5e25aac",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 weather 2 by 0:0",
+    "T1 withdraw 0:1",
+    "T1 send 0:1 #3",
+    "T1 weather 1 by 0:1"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L291": {
+   "bytes": 2085,
+   "case": "one switch: its rain lets the Swift Swim foe move first",
+   "crc": "54e80b24",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #2",
+    "T1 weather 2 by 0:0"
+   ],
+   "first_mover": [
+    {
+     "turn": 1,
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "right: A,A (first move)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L292": {
+   "bytes": 2085,
+   "case": "two replacements after faints: entry abilities by their own Speed (90 before 60)",
+   "crc": "6e41a345",
+   "field_order": [
+    "T1 send 0:0 #2",
+    "T1 send 0:1 #3",
+    "T1 weather 1 by 0:1",
+    "T1 weather 2 by 0:0"
+   ],
+   "format": 2,
+   "plan": [
+    [
+     "left: A,A (first move)",
+     "right: A,A (first move)",
+     "replace left: A",
+     "replace right: A"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L293": {
+   "bytes": 1373,
+   "case": "a pivot move",
+   "crc": "d4b853fe",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #1",
+    "T1 weather 2 by 0:0"
+   ],
+   "format": 1,
+   "moves_used": [
+    {
+     "move": 369,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    [
+     "A,A (first move)",
+     "pivot: A"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L294": {
+   "bytes": 1725,
+   "case": "a switch, then Roar takes the entrant out",
+   "crc": "9a6068bc",
+   "field_order": [
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #1",
+    "T1 weather 2 by 0:0",
+    "T1 drag 0:0",
+    "T1 send 0:0 #?"
+   ],
+   "format": 1,
+   "moves_used": [
+    {
+     "move": 46,
+     "turn": 1,
+     "user": [
+      1,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    [
+     "START,A (first reserve)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L295": {
+   "bytes": 2445,
+   "case": "Triple keeps the Speed order: right (100) first, rain stays",
+   "crc": "65bf1b58",
+   "field_order": [
+    "T1 withdraw 0:2",
+    "T1 send 0:2 #4",
+    "T1 weather 1 by 0:2",
+    "T1 withdraw 0:0",
+    "T1 send 0:0 #3",
+    "T1 weather 2 by 0:0"
+   ],
+   "format": 3,
+   "plan": [
+    [
+     "left: START,A (first reserve)",
+     "center: A,A (first move)",
+     "right: START,A (first reserve)"
+    ]
+   ],
+   "reference": "none (the GC's own rule)",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  },
+  "L296": {
+   "bytes": 2109,
+   "case": "a Choice Scarf holder leaves and comes back: no lock",
+   "crc": "1949c4e1",
+   "field_order": [
+    "T2 withdraw 0:0",
+    "T2 send 0:0 #2",
+    "T2 weather 2 by 0:0",
+    "T2 withdraw 0:1",
+    "T2 send 0:1 #3",
+    "T2 weather 1 by 0:1",
+    "T3 withdraw 0:0",
+    "T3 send 0:0 #0",
+    "T4 atk 1:0 -1",
+    "T4 atk 1:1 -1"
+   ],
+   "format": 2,
+   "limits": [
+    {
+     "choice": 10,
+     "legal": 1,
+     "pos": 0,
+     "side": 0,
+     "turn": 1
+    },
+    {
+     "choice": 0,
+     "legal": 3,
+     "pos": 0,
+     "side": 0,
+     "turn": 3
+    }
+   ],
+   "moves_used": [
+    {
+     "move": 10,
+     "turn": 1,
+     "user": [
+      0,
+      0
+     ]
+    },
+    {
+     "move": 45,
+     "turn": 4,
+     "user": [
+      0,
+      0
+     ]
+    }
+   ],
+   "plan": [
+    [
+     "left: A,A (first move)",
+     "right: A,A (first move)"
+    ],
+    [
+     "left: START,A (first reserve)",
+     "right: START,A (first reserve)"
+    ],
+    [
+     "left: START,A (first reserve)",
+     "right: A,A (first move)"
+    ],
+    [
+     "left: the second move (Growl)",
+     "right: A,A (first move)"
+    ]
+   ],
+   "reference": "Expansion",
+   "rules": "03f8",
+   "uses": [],
+   "version": 25
+  }
+ },
+ "checked_items": [],
+ "refused_on_gba": {},
+ "source": "M4-B1g: tools/switch_lab_expected.py (the Labs' design), checked against the Expansion references of test/battle/gc_switch_lab_reference.c, not GC output; bytes from gc_switch_lab_export.c"
+}
