@@ -25,7 +25,11 @@
 // the limits.
 
 enum {
+#ifdef GC_TEST_E7_VERSION
+    E7_V24 = GC_TEST_E7_VERSION,  // a later version (E7_VERSION=25 tools/e7-tests.sh): the limits stay the same
+#else
     E7_V24 = 24,
+#endif
     E7_BEFF_LIMIT = 22,          // BEFF_COUNT today
     E7_LIMIT_TAUNT = 1, E7_LIMIT_ENCORE = 2, E7_LIMIT_DISABLE = 3, E7_LIMIT_TORMENT = 4,
     E7_BMF_NO_ENCORE = 0x80,     // V24 move flag bit 7: Encore fails on this move
@@ -854,8 +858,8 @@ static int test_v24_e7(void) {
     }
     // R6. A version the GC does not know.
     e7_single(&r, 100, none, 30, none, e7_limit_move(E7_LIMIT_TAUNT));
-    p = e7_patch(), p.version = 25;
-    e7_refuse("V25", &r, &p);
+    p = e7_patch(), p.version = BATTLE_REQUEST_VERSION_LATEST + 1;
+    e7_refuse("the version after the latest", &r, &p);
     // R7. The V24 move flag bit 7 under V23.
     e7_single(&r, 100, none, 30, none, wait_move());
     e7_slot3(&r, e7_limit_move(E7_LIMIT_ENCORE), 5);

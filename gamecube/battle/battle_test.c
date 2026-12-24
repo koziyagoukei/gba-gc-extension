@@ -12951,9 +12951,7 @@ static void test_v23_random_formats(void) {
 #ifdef GC_TEST_E7
 #include "battle_e7_test.inc"
 #endif
-#ifdef GC_TEST_SWITCH_ORDER
 #include "battle_switch_test.inc"
-#endif
 
 int main(void) {
 #ifdef GC_TEST_E7
@@ -13131,6 +13129,7 @@ int main(void) {
     test_v23_order();
     test_v23_same_as_v22();
     test_v23_random_formats();
+    assert(test_v25_switch_order() == 0);
     test_v19_wire();
     test_v19_formats();
     puts("battle tests passed");

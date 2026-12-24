@@ -951,14 +951,51 @@ static void sort_actions(const Battle *b, TurnAction *order, unsigned first, uns
     }
 }
 
+static bool dynamic_speed(const Battle *b) {
+    return bc_conditions_enabled(b) && (b->request->conditions.flags & BCR_DYNAMIC_SPEED);
+}
+
+// The actions from `first` on, sorted again by the Speed their Pokemon have now.
+static void resort_actions(Battle *b, TurnAction *order, unsigned first, unsigned count) {
+    for (unsigned i = first; i < count; ++i)
+        order[i].speed = speed(b, &b->sides[order[i].action.user.side].battlers[order[i].battler]);
+    sort_actions(b, order, first, count);
+}
+
 static void update_action_order(Battle *b) {
-    if (!bc_conditions_enabled(b) || !(b->request->conditions.flags & BCR_DYNAMIC_SPEED)) return;
-    TurnResolution *turn = &b->resolution;
-    for (unsigned i = turn->next; i < turn->count; ++i) {
-        TurnAction *action = &turn->actions[i];
-        action->speed = speed(b, &b->sides[action->action.user.side].battlers[action->battler]);
+    if (dynamic_speed(b)) resort_actions(b, b->resolution.actions, b->resolution.next, b->resolution.count);
+}
+
+// V25 (docs/b1g-switch-order.md): the reference puts the switches chosen for a
+// turn in battler order (player left, opponent left, player right, opponent
+// right) and, with BCR_DYNAMIC_SPEED, sorts the ones still to come by Speed
+// after each: the first is the lowest battler's, whatever its Speed. Only for
+// the formats it has; Triple and Rotation keep the Speed order, as does V24.
+static bool switches_by_battler(const Battle *b) {
+    return b->request->version >= BATTLE_REQUEST_VERSION_SWITCH_ORDER &&
+           (b->request->format == BATTLE_FORMAT_SINGLE || b->request->format == BATTLE_FORMAT_DOUBLE);
+}
+
+static unsigned battler_order(const TurnAction *a) {
+    return a->action.user.slot * 2u + a->action.user.side;
+}
+
+// The chosen switches, order[0..count), each to its end (entry abilities
+// included) before the next. Pivots, drag-outs and replacements never come here.
+static void run_switches(Battle *b, TurnAction *order, unsigned count, EventLog *log) {
+    const bool by_battler = switches_by_battler(b);
+    if (by_battler)
+        for (unsigned i = 1; i < count; ++i) {
+            const TurnAction action = order[i];
+            unsigned j = i;
+            for (; j > 0 && battler_order(&action) < battler_order(&order[j - 1]); --j) order[j] = order[j - 1];
+            order[j] = action;
+        }
+    for (unsigned i = 0; i < count; ++i) {
+        const Action *action = &order[i].action;
+        bc_execute_switch(b, action->user, action->reserve, EV_WITHDRAW, log);
+        if (by_battler && dynamic_speed(b)) resort_actions(b, order, i + 1, count);
     }
-    sort_actions(b, turn->actions, turn->next, turn->count);
 }
 
 static unsigned residual_damage(Battle *b, Battler *mon, uint8_t kind) {
@@ -1254,10 +1291,8 @@ void battle_run_turn(Battle *b, const Action *in, unsigned count, EventLog *log)
     }
     sort_actions(b, order, 0, n);
     unsigned first = 0;
-    while (first < n && order[first].action.kind == ACT_SWITCH) {
-        const Action *action = &order[first++].action;
-        bc_execute_switch(b, action->user, action->reserve, EV_WITHDRAW, log);
-    }
+    while (first < n && order[first].action.kind == ACT_SWITCH) ++first;
+    run_switches(b, order, first, log);
     if (rotation_battle(b))
         for (unsigned i = first; i < n; ++i)
             rotate(b, order[i].action.user.side, order[i].action.rotation, log);

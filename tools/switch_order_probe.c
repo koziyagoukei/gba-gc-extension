@@ -113,8 +113,8 @@ static void forced(uint16_t version, unsigned ps, unsigned os, uint32_t seed) {
 }
 
 int main(void) {
-    const uint16_t versions[] = {BATTLE_REQUEST_VERSION_WEATHER, BATTLE_REQUEST_VERSION_ACTION_LIMITS};
-    for (unsigned v = 0; v < 2; ++v) {
+    const uint16_t versions[] = {BATTLE_REQUEST_VERSION_WEATHER, BATTLE_REQUEST_VERSION_ACTION_LIMITS, BATTLE_REQUEST_VERSION_SWITCH_ORDER};
+    for (unsigned v = 0; v < sizeof versions / sizeof *versions; ++v) {
         voluntary(versions[v], 100, 50, 1, 0);
         voluntary(versions[v], 1, 50, 1, 0);
         for (uint32_t seed = 1; seed <= 4; ++seed) voluntary(versions[v], 50, 50, seed, 0);

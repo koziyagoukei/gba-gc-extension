@@ -91,6 +91,23 @@ python3 -I tools/trace_check.py "$out/head-e7.txt" "$out/head-e7.txt" --exit "$(
     --base-exit "$(cat "$out/head-e7.rc")" --version 24 --feature e7 --refused-format 4 || fail=1
 if "$out/trace-head" -feature e7 23 > /dev/null 2>&1; then echo "e7: V23 was not refused"; fail=1; fi
 
+# 1c. V25 (M4-B1g): the order of several switches chosen in one turn. No
+# corpus chooses a switch (battle_choose_at never does), so every corpus,
+# e7 included, relabelled V25 must play exactly as V24.
+echo "== V25 relabelled corpora (= V24 of the working tree)"
+for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitstat e7; do
+    label=v25-${feature:-default}
+    set +e
+    "$out/trace-head" ${feature:+-feature $feature} 25 > "$out/head-$label.raw" 2>&1; echo $? > "$out/head-$label.rc"
+    set -e
+    sed 's/^v=25 /v=24 /; s/ version=25 / version=24 /' "$out/head-$label.raw" > "$out/head-$label.txt"
+    if [ "$feature" = e7 ]; then cp "$out/head-e7.txt" "$out/base-$label.txt"; cp "$out/head-e7.rc" "$out/base-$label.rc"
+    else cp "$out/head-v24-${feature:-default}.raw" "$out/base-$label.txt"; cp "$out/head-v24-${feature:-default}.rc" "$out/base-$label.rc"; fi
+    python3 -I tools/trace_check.py "$out/head-$label.txt" "$out/base-$label.txt" --exit "$(cat "$out/head-$label.rc")" \
+        --base-exit "$(cat "$out/base-$label.rc")" --version 24 ${feature:+--feature "$feature"} \
+        $([ "$feature" = e7 ] && echo --refused-format 4) || fail=1
+done
+
 gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Iprotocol -Igamecube/battle -Igamecube/presentation $P \
     $(for f in $B; do echo gamecube/battle/$f; done) gamecube/battle/battle_test.c -o "$out/battle_test"
 if ! "$out/battle_test" > "$out/battle_test.txt"; then echo "battle_test: exit != 0"; fail=1; fi
@@ -104,6 +121,8 @@ expect "rocky helmet (V22): 20 cases, 20 started (0 refused at the start),"
 expect "refusals 3 of 3 hold"
 expect "hit stat items (V23): 37 cases, 37 started (0 refused at the start),"
 expect "refusals 30 of 30 hold, 30 start without their fault"
+expect "switch order: 3888 turns compared, 1645 ordered differently from V24"
+expect "switch order (V25): 24744 checks, 0 failed"
 expect "battle tests passed"
 # 2b. the V24 action-limit suite (tools/e7-tests.sh): every case starts and passes, every refusal holds
 if tools/e7-tests.sh > "$out/e7.txt" 2>&1; then tail -1 "$out/e7.txt"
@@ -111,6 +130,9 @@ else tail -3 "$out/e7.txt"; echo "e7 tests: FAIL"; fail=1; fi
 if ! grep -qF "121 cases, 121 started" "$out/e7.txt" || ! grep -qF "28 refusals, 28 held" "$out/e7.txt"; then
     echo "e7 tests: MISSING '121 cases, 121 started' / '28 refusals, 28 held'"; fail=1
 fi
+if E7_VERSION=25 tools/e7-tests.sh > "$out/e7-25.txt" 2>&1 && grep -qF "121 cases, 121 started" "$out/e7-25.txt" &&
+   grep -qF "28 refusals, 28 held" "$out/e7-25.txt"; then echo "at V25: $(tail -1 "$out/e7-25.txt")"
+else tail -3 "$out/e7-25.txt"; echo "e7 tests at V25: FAIL"; fail=1; fi
 # 3. the checkers themselves: each must refuse a damaged run (tools/audit-selftest.sh)
 if tools/audit-selftest.sh > "$out/selftest.txt" 2>&1; then tail -1 "$out/selftest.txt"
 else cat "$out/selftest.txt"; echo "audit self-test: FAIL"; fail=1; fi

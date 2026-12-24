@@ -1,7 +1,7 @@
 #!/bin/bash
 # Same-turn switch order (M4-B1f base audit, docs/b1f-e8-design.md 3):
 # tools/switch_order_probe.c runs two switches of one turn through the GC core
-# (V15 and V24) and prints the switch, entry-ability and weather order, for the
+# (V15, V24 and V25) and prints the switch, entry-ability and weather order, for the
 # compare with the Frontier test "GC switch order reference". Changes nothing.
 set -euo pipefail
 cd "$(dirname "$0")/.."

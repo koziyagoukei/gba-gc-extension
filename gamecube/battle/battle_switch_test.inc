@@ -93,6 +93,22 @@ static void so_turn(const BattleRequest *r, uint32_t seed, unsigned mask, bool r
     battle_run_turn(b, actions, so_actions(actions, r->active_per_side * 2, mask, reversed), log);
 }
 
+// The field and every Pokemon's state (field by field: a Battler points into its request).
+static bool so_same_field(const Battle *a, const Battle *b) {
+    if (a->rng != b->rng || a->turn != b->turn || a->outcome != b->outcome || battle_weather(a) != battle_weather(b) ||
+        battle_terrain(a) != battle_terrain(b)) return false;
+    for (unsigned side = 0; side < 2; ++side) {
+        if (a->sides[side].count != b->sides[side].count ||
+            memcmp(a->sides[side].active, b->sides[side].active, sizeof a->sides[side].active)) return false;
+        for (unsigned i = 0; i < a->sides[side].count; ++i) {
+            const Battler *x = &a->sides[side].battlers[i], *y = &b->sides[side].battlers[i];
+            if (x->hp != y->hp || x->status != y->status || x->fainted != y->fainted || memcmp(x->pp, y->pp, sizeof x->pp) ||
+                memcmp(x->stat_stages, y->stat_stages, sizeof x->stat_stages)) return false;
+        }
+    }
+    return true;
+}
+
 // The reference rule, written on its own: V25 the first is the lowest battler
 // and each next one a fastest of the rest; V24 each one a fastest of the rest.
 static bool so_follows(const SoOrder *o, const uint16_t *speeds, unsigned mask, bool v25) {
@@ -130,7 +146,7 @@ static void so_exhaustive(void) {
                 const unsigned id = format * 100000 + code * 16 + mask;
                 so_check(so_follows(&o24, speeds, mask, false), "V24 keeps the Speed order", SO_V24, id);
                 so_check(so_follows(&o25, speeds, mask, true), "battler order first, then Speed", SO_V25, id);
-                so_check(b24.rng == b25.rng && !memcmp(b24.sides, b25.sides, sizeof b24.sides),
+                so_check(so_same_field(&b24, &b25),
                          "plain Pokemon: the same field and random numbers", SO_V25, id);
                 differ += memcmp(&o24, &o25, sizeof o24) != 0;
                 ++compared;
@@ -299,7 +315,7 @@ static void so_unchanged_case(SoCase which, unsigned format, unsigned faster) {
     static EventLog log[2][3];
     const uint16_t slow[4] = {10, 20, 15, 25}, fast[4] = {40, 20, 35, 25};
     const BattleAbility drizzle = W_DRIZZLE, drought = W_DROUGHT;
-    unsigned entries[2] = {0}, stages[2] = {0};
+    unsigned entries[2] = {0};
     for (unsigned v = 0; v < 2; ++v) {
         so_request(&r, (uint8_t)format, (uint8_t)(SO_V24 + v), faster ? fast : slow);
         const unsigned active = r.active_per_side;
@@ -346,12 +362,11 @@ static void so_unchanged_case(SoCase which, unsigned format, unsigned faster) {
             battle_replace(&b[v], p, pick, &log[v][2]);
             ++entries[v];
         }
-        stages[v] = battle_weather(&b[v]);
     }
     const unsigned id = which * 100 + format * 10 + faster;
     const unsigned least = which == SO_ONE_SIDED ? 1 : which == SO_REPLACEMENTS ? (format == BATTLE_FORMAT_SINGLE ? 2 : 4) : 2;
     so_check(entries[0] >= least, "the case ran its entries", SO_V24, id);
-    bool same = b[0].rng == b[1].rng && !memcmp(b[0].sides, b[1].sides, sizeof b[0].sides) && stages[0] == stages[1];
+    bool same = so_same_field(&b[0], &b[1]);
     for (unsigned k = 0; k < 3; ++k) same = same && so_same_logs(&log[0][k], &log[1][k]);
     so_check(same, "one-sided switch, pivot, drag-out or replacements: as V24", SO_V25, id);
 }
@@ -360,7 +375,7 @@ static void so_unchanged_case(SoCase which, unsigned format, unsigned faster) {
 // number of them in Triple and Rotation: V25 is V24 to the last event.
 // Single and Double with several must differ somewhere (or nothing was tested).
 static void so_random(void) {
-    static BattleRequest r;
+    static BattleRequest requests[2];  // one each: a Battle keeps its request
     static Battle b[2];
     static EventLog log[2];
     unsigned same[5] = {0}, differ[5] = {0}, several[5] = {0}, single_switches = 0;
@@ -372,13 +387,14 @@ static void so_random(void) {
 #define SO_RND(n) ((rng = rng * 1664525u + 1013904223u, rng >> 16) % (n))
                 for (unsigned i = 0; i < 6; ++i) speeds[i] = (uint16_t)(20 + 7 * SO_RND(8));
                 for (unsigned v = 0; v < 2; ++v) {
-                    so_request(&r, (uint8_t)format, (uint8_t)(SO_V24 + v), speeds);
+                    BattleRequest *r = &requests[v];
+                    so_request(r, (uint8_t)format, (uint8_t)(SO_V24 + v), speeds);
                     const BattleAbility abilities[] = {W_DRIZZLE, W_DROUGHT, INTIMIDATE_ADJ, T_ELECTRIC_SURGE, T_PSYCHIC_SURGE};
-                    for (unsigned i = 0; i < 2u * r.active_per_side; ++i) {
-                        give(&r.player[i], abilities[(seed + i) % 5]);
-                        give(&r.opponent[i], abilities[(seed + 2 * i + 1) % 5]);
+                    for (unsigned i = 0; i < 2u * r->active_per_side; ++i) {
+                        give(&r->player[i], abilities[(seed + i) % 5]);
+                        give(&r->opponent[i], abilities[(seed + 2 * i + 1) % 5]);
                     }
-                    if (!so_start(&b[v], &r, seed, &log[v])) return;
+                    if (!so_start(&b[v], r, seed, &log[v])) return;
                 }
                 bool equal = so_same_logs(&log[0], &log[1]), had_several = false;
                 for (unsigned turn = 0; turn < 12 && equal && b[0].outcome == OUTCOME_NONE; ++turn) {
@@ -417,8 +433,7 @@ static void so_random(void) {
                     had_several |= switches > 1;
                     single_switches += switches == 1;
                     for (unsigned v = 0; v < 2; ++v) battle_run_turn(&b[v], actions, n, &log[v]);
-                    equal = so_same_logs(&log[0], &log[1]) && b[0].rng == b[1].rng &&
-                            !memcmp(b[0].sides, b[1].sides, sizeof b[0].sides);
+                    equal = so_same_logs(&log[0], &log[1]) && so_same_field(&b[0], &b[1]);
                 }
 #undef SO_RND
                 if (!many || format >= BATTLE_FORMAT_TRIPLE)
