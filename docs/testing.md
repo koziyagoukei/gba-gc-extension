@@ -681,3 +681,43 @@ Frontier (`frontier-gc-m4b1g`): `GC switch order` (Expansion references),
 **GC Switch Lab...**, just above GC E7 Lab.... The JSON's optional `field_order`
 makes `dolphin_verify.py` compare the order in which Pokemon enter and leave.
 Only the player switches by choice in a Lab; both sides at once is Native only.
+
+## M4-B1h: E8 references, failing-first cases, ROM comparison ([E8 reference](b1h-e8-reference.md))
+
+```sh
+make check TESTS="GC E8"               # Frontier: rows R W P S L Z (57), N1-N6, X5, and the 5 older cases
+tools/e8-tests.sh                      # GC, request V26: exit 1 until both halves are complete; E8_DEBUG=1 lists each case
+E8_BASELINE=1 tools/e8-tests.sh        # exit 0: the battles are valid V25 battles and need the feature to pass
+tools/audit-selftest.sh                # 111 cases: 5 for the E8 cases, 9 for the ROM comparison
+```
+
+`e8-tests.sh` exits 2 if a planned case did not run and 3 if a refusal does not
+hold. "Reason proven" counts a refusal only when the same request with the
+right bytes starts, so it is 0 while V26 does not exist.
+
+### Comparing release ROMs
+
+`src/gc_companion_pokemon.c` puts the build date and time (`sBuildStamp`, 20
+characters) into the ROM. Two builds of one source differ there only.
+
+1. Keep the SHA-256 of the file that was actually used (flashed, run in
+   Dolphin, handed over). It names that file and nothing else.
+2. Take the stamp's address from the same build: `arm-none-eabi-nm
+   pokeemerald.elf | grep sBuildStamp`. It moves when the code changes.
+3. `tools/rom_compare.py A.gba B.gba --symbol 0x085d9988` checks that each ROM
+   has exactly one stamp, at that address, masks its 20 bytes and compares
+   everything else. **Any other byte that differs is a failure to be explained,
+   not part of the date.** If the addresses of A and B differ, the code differs.
+4. Record both hashes: the file's and the masked one.
+
+With a fixed date the ROM is reproducible, without a source change:
+
+```sh
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) make -j8
+tools/rom_compare.py A.gba B.gba --identical      # every byte, for two such builds
+```
+
+`make` does not see the variable change: delete
+`build/emerald/src/gc_companion_pokemon.o` first, or build from a clean object
+folder. Checked with arm-none-eabi-gcc 14.2.1 (WSL) only, two partial builds
+and one from a clean object folder; another compiler may give other code.

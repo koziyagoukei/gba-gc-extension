@@ -468,3 +468,24 @@
   Native only. The player's two switches in a Double are checked in Dolphin.
 - A Speed tie among the later switches is 1/2 in both; the random sequence is
   not Expansion's.
+
+## M4-B1h: limits confirmed by the owner (no implementation)
+
+- The order of several switches chosen in one turn is confirmed to match
+  Expansion in Single and Double only (V25). Triple and Rotation keep the
+  earlier Speed order, and no strict refusal is added for them.
+- **Strict does not mean fully compatible in a format without a reference.** A
+  Triple or Rotation battle can be accepted as strict: every element in it is
+  one the GC runs, but its order of switches and similar format rules were
+  never compared with Expansion, which has no such reference.
+- Both sides switching by choice in one turn is confirmed in GC Native. The
+  GC's AI never chooses to switch today, so it does not happen in play. AI
+  switching is not part of this milestone.
+- Request V26 and the seven E8 moves (Roost, Wish, Pain Split, Strength Sap,
+  Leech Seed, Rest, Sleep Talk) are specified and tested failing first
+  ([E8 reference](b1h-e8-reference.md)), not implemented: the GC refuses V26
+  and the exporter sends these moves as unsupported.
+- Pain Split can target an ally in Expansion. The GC's command screen offers
+  no ally for any single-target move, so that use will not be available.
+- The release ROM holds its build time (20 bytes). Compare ROMs with
+  `tools/rom_compare.py`, or build with `SOURCE_DATE_EPOCH` (testing.md).
