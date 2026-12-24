@@ -20,6 +20,17 @@ then equal that build. The rules written here must equal the exporter test's,
 or this tool stops.
 
   tools/e7_lab_expected.py FRONTIER_TEST.log docs/verification/e7-lab-expected.json
+
+M4-B1e hardening (a reference that ran no turn once printed the starting
+state, and 0 comparisons passed): the tool stops, writing nothing, when
+  - an E7LREF line does not parse (a field missing or empty) or comes twice;
+  - a line's turns (Expansion's count of completed turns) is not its n, or is
+    missing;
+  - a Lab has more or fewer E7LREF lines than its plan (ref_turns x 2 sides);
+  - a Lab's limit never shows in its lines (ACTIVATION below: the Choice
+    lock, Taunt, Encore, Disable, Torment or the Assault Vest mask);
+  - no PP of a Lab ever changes from one turn to the next;
+  - a test runner result line of the "GC E7 Lab" tests is not PASS.
 """
 import json
 import re
@@ -34,6 +45,21 @@ BLIM_DISABLED, BLIM_TAUNT = 0x04, 0x10
 BASE, STRICT, STRICT_ITEMS = 0xb8, 0x140, 0x200
 
 LABS = {}
+
+# The limit each Single reference Lab exists to show: it must be seen in the
+# Lab's E7LREF lines (on either side). 'vest' = a slot with PP that is not
+# selectable while no other limit is active. A limit that starts and ends in
+# the same turn shows only by its cause: 'encore_used' = a lead's last move
+# is Encore (L264: the encored move runs out of PP at once), 'struggle' = a
+# lead is left with Struggle, 'switched' = a lead's party slot changes from
+# one turn to the next (L267: Roar ends the lock in the turn it starts).
+ACTIVATION = {
+    250: ['choice'], 251: ['choice'], 252: ['choice'], 253: ['vest'], 254: ['taunt'], 255: ['encore'],
+    256: ['disable'], 257: ['torment'], 258: ['choice', 'taunt'], 259: ['choice', 'disable'],
+    260: ['choice', 'encore'], 261: ['choice', 'torment'], 262: ['encore', 'disable'], 263: ['encore', 'taunt'],
+    264: ['encore_used', 'struggle'], 265: ['vest'], 266: ['encore'], 267: ['switched'], 268: ['taunt'],
+}
+BAD_RESULTS = ('FAIL', 'INVALID', 'ERROR', 'CRASH', 'TIMEOUT')
 
 
 def lab(n, fmt, case, plan, strict=True, version=24, strict_items=True, ref_turns=0, **checks):
@@ -158,9 +184,27 @@ REFUSED_ON_GBA = {
 }
 
 
-def read(path):
+def active(r, what):
+    if what == 'encore_used':
+        return r['last'] == ENCORE
+    if what == 'choice':
+        return r['choice'] != 0
+    if what in ('encore', 'disable'):
+        return r[what][0] != 0
+    if what == 'vest':
+        quiet = not (r['choice'] or r['taunt'] or r['encore'][0] or r['disable'][0] or r['torment'])
+        with_pp = sum(1 << k for k, pp in enumerate(r['pp']) if pp)
+        return quiet and (with_pp & ~r['legal']) != 0
+    return r[what] != 0
+
+
+def read(path, problems):
     export, refused, ref, dmg = {}, {}, {}, {}
     for line in open(path, encoding='utf-8', errors='replace'):
+        if ('GC E7 Lab' in line and 'E7LREF' not in line and 'E7LAB' not in line
+                and any(w in line for w in BAD_RESULTS)):
+            problems.append('test runner: ' + line.strip())
+            continue
         m = re.search(r'E7LAB L(\d+) v=(\d+) bytes=(\d+) crc=(-?\d+) rules=(\d+) items=(\d+) e7=(\d+) by=(\d+)', line)
         if m:
             export[int(m.group(1))] = {'version': int(m.group(2)), 'bytes': int(m.group(3)),
@@ -171,17 +215,32 @@ def read(path):
         if m:
             refused[int(m.group(1))] = m.group(2).strip()
             continue
-        m = re.search(r'E7LREF lab=(\d+) n=(\d+) side=(\d) sel=(\d+) struggle=(\d) pp=([\d,]+) choiced=(\d+) '
-                      r'taunt=(\d+) enc=(\d+)/(\d+) dis=(\d+)/(\d+) torment=(\d+) party=(\d+) last=(\d+)', line)
+        m = re.search(r'E7LREF lab=(\d+) n=(\d+) side=(\d) sel=(\d+) struggle=(\d) pp=(\d+,\d+,\d+,\d+) '
+                      r'choiced=(\d+) taunt=(\d+) enc=(\d+)/(\d+) dis=(\d+)/(\d+) torment=(\d+) party=(\d+) '
+                      r'last=(\d+)(?: turns=(\d+))?\s*$', line)
+        if 'E7LREF ' in line and not m:
+            problems.append('malformed E7LREF line: ' + line.strip())
+            continue
         if m:
             g = m.groups()
-            ref[(int(g[0]), int(g[1]), int(g[2]))] = {
+            key = (int(g[0]), int(g[1]), int(g[2]))
+            if key in ref:
+                problems.append('L%d: E7LREF n=%d side=%d twice' % key)
+            if g[15] is None:
+                problems.append('L%d: E7LREF n=%d side=%d has no turns= (the battle\'s completed turns)' % key)
+            elif int(g[15]) != key[1]:
+                problems.append('L%d: E7LREF n=%d side=%d after %s completed turns' % (key + (g[15],)))
+            ref[key] = {
                 'legal': int(g[3]), 'struggle': int(g[4]), 'pp': [int(x) for x in g[5].split(',')],
                 'choice': int(g[6]), 'taunt': int(g[7]), 'encore': [int(g[8]), int(g[9])],
                 'disable': [int(g[10]), int(g[11])], 'torment': int(g[12]), 'entry': int(g[13]), 'last': int(g[14])}
             continue
         m = re.search(r'E7LREF_DMG lab=(\d+) roll=(\d+) dmg=(\d+)', line)
+        if 'E7LREF_DMG' in line and not m:
+            problems.append('malformed E7LREF_DMG line: ' + line.strip())
         if m:
+            if int(m.group(2)) in dmg.get(int(m.group(1)), {}):
+                problems.append('L%s: E7LREF_DMG roll=%s twice' % (m.group(1), m.group(2)))
             dmg.setdefault(int(m.group(1)), {})[int(m.group(2))] = int(m.group(3))
     return export, refused, ref, dmg
 
@@ -196,9 +255,30 @@ def main():
     if len(sys.argv) != 3:
         print(__doc__)
         return 2
-    export, refused, ref, dmg = read(sys.argv[1])
-    out = sys.argv[2]
     problems, battles = [], {}
+    export, refused, ref, dmg = read(sys.argv[1], problems)
+    out = sys.argv[2]
+    for (n, turn, side) in sorted(ref):
+        if n not in LABS or not 1 <= turn <= LABS[n]['ref_turns']:
+            problems.append('L%d: E7LREF n=%d side=%d is not in the plan' % (n, turn, side))
+    for n, c in sorted(LABS.items()):
+        if not c['ref_turns']:
+            continue
+        lines = [ref[k] for k in sorted(ref) if k[0] == n]
+        if len(lines) != 2 * c['ref_turns']:
+            problems.append('L%d: %d E7LREF lines, the plan has %d' % (n, len(lines), 2 * c['ref_turns']))
+        sides = [[ref[(n, t, s)] for t in range(1, c['ref_turns'] + 1) if (n, t, s) in ref] for s in (0, 1)]
+        for what in ACTIVATION.get(n, []):
+            if what == 'switched':
+                seen = any(a['entry'] != b['entry'] for side in sides for a, b in zip(side, side[1:]))
+            else:
+                seen = any(active(r, what) for r in lines)
+            if not seen:
+                problems.append('L%d: the %s limit never shows in Expansion' % (n, what))
+        if not any(a['pp'] != b['pp'] for side in sides for a, b in zip(side, side[1:])):
+            problems.append('L%d: no PP changed from one turn to the next' % n)
+    if set(ACTIVATION) != {n for n, c in LABS.items() if c['ref_turns']}:
+        problems.append('ACTIVATION does not name every reference Lab')
     for n, c in sorted(LABS.items()):
         e = export.get(n)
         if e is None:

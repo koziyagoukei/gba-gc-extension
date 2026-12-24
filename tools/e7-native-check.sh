@@ -3,11 +3,12 @@
 # GBA exporter built for the E7 cases (Frontier test/battle/gc_e7_native.c,
 # run with `make check TESTS="GC E7 native"`, output saved to LOG) are run on
 # this GC core and compared with the Expansion results printed beside them.
-#   tools/e7-native-check.sh LOG [MIN_CASES]     (MIN_CASES: default 25)
+#   tools/e7-native-check.sh LOG [MIN_CASES]     (MIN_CASES: default 57: 16 seq,
+#   7 dmg, 2 refusals and, since M4-B1e, the 32 Encore/Disable timeline cases)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$1
-min=${2:-25}
+min=${2:-57}
 out=${TMPDIR:-/tmp}/gcx-e7-native
 mkdir -p "$out"
 P="protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c"

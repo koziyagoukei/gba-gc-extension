@@ -20,7 +20,12 @@
 # no-effect or ability damage that the log lacks, an unannounced unsupported
 # entry, a core refusal of another kind or none. Frontier coverage logs (frontier_coverage_check.py): a missing
 # chunk, a duplicated chunk, a short chunk, a total that differs, a missing
-# set line.
+# set line. The E7 references (M4-B1e): a Frontier test source with a
+# Test_MgbaPrintf conversion the runner lacks or PARAMETRIZE_LABEL in a battle
+# test (frontier_test_lint.py); a reference log with no E7LREF line, no or a
+# wrong turns= count, an empty field, a line twice, fewer or more lines than
+# planned, a limit that never shows, no PP change, or a runner FAIL/INVALID
+# (e7_lab_expected.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=${TMPDIR:-/tmp}/gcx-audit-selftest
@@ -248,6 +253,45 @@ ok "V23 logs hold no PH8 LIMITS"               pass test "$(grep -c 'PH8 LIMITS'
 sed 's/PH8 LIMITS turn=1 side=0 pos=0 entry=0 legal=[0-9a-f]*/PH8 LIMITS turn=1 side=0 pos=0 entry=0 legal=0/' \
     "$out/e7.log" > "$out/e7-badlog.log"
 ok "E7: a PH8 LIMITS line GC Native does not make" fail dv "$out/e7-badlog.log" --battles 2
+
+echo "== E7 reference hardening (M4-B1e: no turn, no limit, no comparison must not pass)"
+lint() { python3 -I tools/frontier_test_lint.py . "$@"; }
+L=tools/testdata/frontier-lint
+ok "lint: a clean test source"                 pass lint "$L/good.c"
+ok "lint: a %x / %u conversion"                fail lint "$L/bad-printf.c"
+ok "lint: PARAMETRIZE_LABEL in a battle test"  fail lint "$L/bad-label.c"
+R=tools/testdata/e7-lab-reference.log
+e7ref() { python3 -I tools/e7_lab_expected.py "$1" "$out/e7ref.json"; }
+ok "E7 reference log builds the committed JSON" pass e7ref "$R"
+ok "  ... byte for byte"                       pass cmp "$out/e7ref.json" docs/verification/e7-lab-expected.json
+grep -v 'E7LREF ' "$R" > "$out/ref-none.log"
+ok "E7 reference: no E7LREF line (0 compared)" fail e7ref "$out/ref-none.log"
+sed -E 's/ turns=[0-9]+//' "$R" > "$out/ref-noturns.log"
+ok "E7 reference: no turns= field"             fail e7ref "$out/ref-noturns.log"
+sed -E '/E7LREF lab=254 n=3 /s/turns=3/turns=0/' "$R" > "$out/ref-0turn.log"
+ok "E7 reference: a case that played no turn"  fail e7ref "$out/ref-0turn.log"
+sed -E '/E7LREF lab=250 n=1 side=0 /s/sel=[0-9]+/sel=/' "$R" > "$out/ref-blank.log"
+ok "E7 reference: an empty field (%x)"         fail e7ref "$out/ref-blank.log"
+{ cat "$R"; grep -m1 'E7LREF lab=255 n=2 side=1 ' "$R"; } > "$out/ref-dup.log"
+ok "E7 reference: a line twice"                fail e7ref "$out/ref-dup.log"
+grep -v 'E7LREF lab=257 n=3 side=1 ' "$R" > "$out/ref-short.log"
+ok "E7 reference: a line fewer than planned"   fail e7ref "$out/ref-short.log"
+{ cat "$R"; grep -m1 'E7LREF lab=257 n=3 side=1 ' "$R" | sed 's/ n=3 / n=4 /; s/turns=3/turns=4/'; } > "$out/ref-extra.log"
+ok "E7 reference: a turn past the plan"        fail e7ref "$out/ref-extra.log"
+sed -E '/E7LREF lab=254 /s/taunt=[0-9]+/taunt=0/' "$R" > "$out/ref-notaunt.log"
+ok "E7 reference: Taunt never shows (L254)"    fail e7ref "$out/ref-notaunt.log"
+sed -E '/E7LREF lab=256 /s#dis=[0-9]+/#dis=0/#' "$R" > "$out/ref-nodis.log"
+ok "E7 reference: Disable never shows (L256)"  fail e7ref "$out/ref-nodis.log"
+sed -E '/E7LREF lab=267 /s/party=[0-9]+/party=0/' "$R" > "$out/ref-noswitch.log"
+ok "E7 reference: no switch (L267)"            fail e7ref "$out/ref-noswitch.log"
+sed -E '/E7LREF lab=252 /s/pp=[0-9,]+/pp=34,40,0,0/' "$R" > "$out/ref-nopp.log"
+ok "E7 reference: no PP ever changes (L252)"   fail e7ref "$out/ref-nopp.log"
+{ cat "$R"; printf '[3] GC E7 Lab reference: the Single Labs\x27 command screens turn by turn: \e[31mFAIL\e[0m\n'; } \
+    > "$out/ref-fail.log"
+ok "E7 reference: the runner says FAIL"        fail e7ref "$out/ref-fail.log"
+{ cat "$R"; echo '[3] GC E7 Lab reference: the first hit of each damage Lab at every roll: INVALID'; } \
+    > "$out/ref-invalid.log"
+ok "E7 reference: the runner says INVALID"     fail e7ref "$out/ref-invalid.log"
 
 echo "== Frontier coverage logs (frontier_coverage_check.py)"
 python3 - "$out" <<'EOF'
