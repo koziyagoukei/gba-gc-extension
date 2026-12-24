@@ -44,7 +44,8 @@ For the SDK-free animation regression:
 ```sh
 cc -std=c11 -Wall -Wextra -Werror -Iprotocol -Igamecube/battle \
   protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c \
-  gamecube/battle/battle_core.c gamecube/presentation/layout.c \
+  gamecube/battle/battle_{abilities,core,effects,field,items,modifiers}.c \
+  gamecube/presentation/layout.c \
   gamecube/presentation/animation.c gamecube/presentation/presentation_test.c -o build/presentation-test
 ```
 
@@ -663,3 +664,20 @@ field); a Lab's `plan` gives the GBA keys per turn, then forfeit (B). PH8 LIMITS
 `legal` is the E7 limit mask only: a move the GC does not run is dimmed by
 `battle_command_targets`, not there. Struggle is move 65535 in GC logs.
 Double/Triple Labs (L269, L270) are compared with GC Native only.
+
+## M4-B1g: switch order, V25 ([design](b1g-switch-order.md))
+
+```sh
+tools/switch-order-tests.sh            # battle_switch_test.inc alone (also part of battle_test); SANITIZE as in e7-tests
+tools/switch-order-mutations.sh        # 6 faults, each must fail the suite
+E7_VERSION=25 tools/e7-tests.sh        # the E7 suite on V25
+tools/regression-audit.sh 04dae82      # V11-V24 unchanged; V25-relabelled = V24 except the switch order
+tools/switch_lab_expected.py check.log docs/verification/switch-lab-expected.json
+```
+
+Frontier (`frontier-gc-m4b1g`): `GC switch order` (Expansion references),
+`gc_switch_lab_export.c` (SWLAB, SWLABHEX, COVER25, SWSET lines) and
+`gc_switch_lab_reference.c` (SWLREF). Labs L285-L296: debug menu, Utilities,
+**GC Switch Lab...**, just above GC E7 Lab.... The JSON's optional `field_order`
+makes `dolphin_verify.py` compare the order in which Pokemon enter and leave.
+Only the player switches by choice in a Lab; both sides at once is Native only.

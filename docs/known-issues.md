@@ -435,8 +435,8 @@
 ## M4-B1f base audit (no implementation)
 
 - **Two switches in one turn run in a different order** ([E8 design](b1f-e8-design.md) 3).
-  Expansion runs them in battler order (player, then opponent) and never sorts
-  them by Speed. The GC sorts them by Speed (`acts_first`) and runs each
+  Expansion runs them in battler order (player, then opponent). (This said
+  "and never sorts them by Speed": true in Singles only, see M4-B1g below.) The GC sorts them by Speed (`acts_first`) and runs each
   entry ability as its Pokemon comes in. When the player's Pokemon is slower
   and both new Pokemon set weather (or terrain), the GC keeps the player's
   weather and Expansion keeps the opponent's; at a Speed tie the GC draws
@@ -446,11 +446,25 @@
   other way round. Every request version sorts switches by Speed; the order matters
   for weather from V15, terrain from V16 and Intimidate from V11. 13 of the
   223 fully strict sets have a weather or terrain entry ability and 18 have
-  Intimidate. Not fixed:
-  the proposal is battler order in a new request version only, with old
-  versions unchanged; to be approved as its own stage.
+  Intimidate. Fixed in V25 for Single and Double (M4-B1g); V24 and earlier
+  keep the Speed order on purpose.
 - Fixed in tests only: the Frontier test export of a Lab took its battle
   environment (request byte 20) from the map that earlier tests left behind,
   so a Lab request's CRC depended on the test order. Test exports now use a
   fixed environment (PLAIN). The GC never reads the environment; ROM output
   is unchanged.
+
+## M4-B1g: switch order (request V25, [design](b1g-switch-order.md))
+
+- V25, Single and Double: the first chosen switch of a turn is the lowest
+  battler number whatever the Speeds; after each one the remaining switches are
+  sorted again by the current Speed of the Pokemon leaving, as in Expansion.
+- V11-V24 keep the Speed order (compatibility). Replacements after faints,
+  pivots and forced switches were already the same and did not change.
+- Triple and Rotation keep the Speed order in V25 too: there is no Expansion
+  reference, so nothing says this order is right.
+- The GC's own AI never chooses to switch, so both sides switching in one
+  turn does not happen in a played battle today; that order is checked in GC
+  Native only. The player's two switches in a Double are checked in Dolphin.
+- A Speed tie among the later switches is 1/2 in both; the random sequence is
+  not Expansion's.

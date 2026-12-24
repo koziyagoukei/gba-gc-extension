@@ -170,6 +170,10 @@ GCの行動順は `battle_run_turn` で決まります（`gamecube/battle/battle
 
 ### 3.1 見つけた不一致：同じターンの交代どうしの順（修正していません）
 
+> **訂正と更新（M4-B1g）**：この不一致はV25のシングル・ダブルで直しました（[b1g-switch-order.md](b1g-switch-order.md)）。
+> 「素早さで並べ直さない」はシングルだけで正しく、ダブルでは最初の交代の後に、残りを素早さで並べ直します。
+> 本文書でV25と書いている行動順の段の版は、V25・V26（E8）の次の番号になります。
+
 | 項目 | 内容 |
 |---|---|
 | 測定 | 両側が同じターンに交代し、あめふらし（味方）とひでり（相手）が出る。味方の素早さ100と1の両方で、Expansionでは晴れが残った（`ORDREF switch playerSpeed=100 rain=0 sun=1`、`playerSpeed=1 rain=0 sun=1`、`TEST_CONFIRMED`） |
