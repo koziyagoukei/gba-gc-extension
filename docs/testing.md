@@ -625,7 +625,7 @@ SANITIZE=1 tools/e7-tests.sh
 tools/e7-mutations.sh                  # 7 mutations of the limits; every one must be caught
 tools/regression-audit.sh caa6d9b      # 49 corpora identical, V24-relabelled = V23, e7 corpus (Rotation refused)
 tools/scene-test.sh                    # also plays a V24 e7 corpus: limit messages with the move named
-tools/e7-native-check.sh native.txt 25 # Frontier `make check TESTS="GC E7 native"` output on this core
+tools/e7-native-check.sh native.txt    # (M4-B1e: default 57 cases with the timelines) Frontier `make check TESTS="GC E7 native"` output on this core
 ```
 
 Frontier side: `GC E7 reference` (40, Expansion behaviour), `GC E7 export`
@@ -647,9 +647,13 @@ Pokemon); battle-replay and battle-logsim make the same line.
 
 ```sh
 tools/e7_lab_expected.py check.log docs/verification/e7-lab-expected.json
+# M4-B1e: build the JSON from a full `make check` log; a `TESTS="GC E7 Lab"` run alone
+# gives other request CRCs (the mons' random state). The tool refuses a log with no
+# turns, missing or extra E7LREF lines, or a limit that never shows.
+python3 tools/frontier_test_lint.py FRONTIER_DIR   # Test_MgbaPrintf conversions, PARAMETRIZE_LABEL in battle tests
 python3 tools/dolphin_verify.py --replay build/battle-replay \
   --expected docs/verification/e7-lab-expected.json -v e7f-l*.log
-tools/audit-selftest.sh               # 74 cases, 10 of them for PH8 LIMITS and the E7 keys
+tools/audit-selftest.sh               # 92 cases since M4-B1e (18 for the E7 references)
 ```
 
 `limits` in the JSON is Expansion's command screen per planned turn (selectable
