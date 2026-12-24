@@ -431,3 +431,26 @@
 - `battle_trace` with version 11 compared no battle before this milestone
   (16.8). It does now, and V11 is unchanged. The corpus holds no items.
 - Not run on hardware. Triple and Rotation have no Expansion reference.
+
+## M4-B1f base audit (no implementation)
+
+- **Two switches in one turn run in a different order** ([E8 design](b1f-e8-design.md) 3).
+  Expansion runs them in battler order (player, then opponent) and never sorts
+  them by Speed. The GC sorts them by Speed (`acts_first`) and runs each
+  entry ability as its Pokemon comes in. When the player's Pokemon is slower
+  and both new Pokemon set weather (or terrain), the GC keeps the player's
+  weather and Expansion keeps the opponent's; at a Speed tie the GC draws
+  the order. With two Intimidates the other Pokemon ends at -1 Attack: in
+  Expansion the player's Intimidate hits the opponent's outgoing Pokemon and
+  the player's new Pokemon is lowered; in the GC (player slower) it is the
+  other way round. Every request version sorts switches by Speed; the order matters
+  for weather from V15, terrain from V16 and Intimidate from V11. 13 of the
+  223 fully strict sets have a weather or terrain entry ability and 18 have
+  Intimidate. Not fixed:
+  the proposal is battler order in a new request version only, with old
+  versions unchanged; to be approved as its own stage.
+- Fixed in tests only: the Frontier test export of a Lab took its battle
+  environment (request byte 20) from the map that earlier tests left behind,
+  so a Lab request's CRC depended on the test order. Test exports now use a
+  fixed environment (PLAIN). The GC never reads the environment; ROM output
+  is unchanged.

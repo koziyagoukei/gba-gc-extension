@@ -4,7 +4,7 @@
   "L250": {
    "bytes": 1029,
    "case": "Choice Band: Scratch x1.5, then locked (Growl dimmed)",
-   "crc": "34cfc5b5",
+   "crc": "59cac5d6",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -181,7 +181,7 @@
   "L251": {
    "bytes": 1029,
    "case": "Choice Specs: Water Gun x1.5, then locked",
-   "crc": "b04d501d",
+   "crc": "dd48507e",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -357,7 +357,7 @@
   "L252": {
    "bytes": 1029,
    "case": "Choice Scarf: Speed 60 x1.5 outruns 80, then locked",
-   "crc": "6efe65f2",
+   "crc": "03fb6591",
    "e7_gate_by": 0,
    "e7_state": 1,
    "first_mover": [
@@ -508,7 +508,7 @@
   "L253": {
    "bytes": 1029,
    "case": "Assault Vest: Growl never selectable; the foe's Water Gun on Sp. Def x1.5",
-   "crc": "a4d39df7",
+   "crc": "c9d69d94",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -690,7 +690,7 @@
   "L254": {
    "bytes": 1013,
    "case": "Taunt before the player acts: its Growl fails, Growl dimmed for 2 turns, then back",
-   "crc": "201bc40f",
+   "crc": "764da85b",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -964,7 +964,7 @@
   "L255": {
    "bytes": 1013,
    "case": "Encore before the player acts: its Scratch is replaced by Growl",
-   "crc": "0edb092a",
+   "crc": "588d657e",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -1186,7 +1186,7 @@
   "L256": {
    "bytes": 1013,
    "case": "Disable before the player acts: its Growl fails, then Growl dimmed",
-   "crc": "1ad4b71b",
+   "crc": "4c82db4f",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -1401,7 +1401,7 @@
   "L257": {
    "bytes": 1013,
    "case": "Torment: Growl and Scratch by turns",
-   "crc": "1d58a183",
+   "crc": "4b0ecdd7",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -1622,7 +1622,7 @@
   "L258": {
    "bytes": 1029,
    "case": "Choice + Taunt: locked on Growl and taunted: Struggle",
-   "crc": "4d6afaac",
+   "crc": "206ffacf",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -1776,7 +1776,7 @@
   "L259": {
    "bytes": 1029,
    "case": "Choice + Disable: the locked move disabled: Struggle",
-   "crc": "d0db0785",
+   "crc": "bdde07e6",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -1929,7 +1929,7 @@
   "L260": {
    "bytes": 1029,
    "case": "Choice + Encore on the same move",
-   "crc": "aca74bfd",
+   "crc": "c1a24b9e",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -2082,7 +2082,7 @@
   "L261": {
    "bytes": 1029,
    "case": "Choice + Torment: the locked move, then Struggle, then the locked move",
-   "crc": "47b86828",
+   "crc": "2abd684b",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -2303,7 +2303,7 @@
   "L262": {
    "bytes": 1021,
    "case": "Encore + Disable on the foe's only move: the foe's Growl fails, then Struggle",
-   "crc": "971b6f27",
+   "crc": "67e5650b",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -2577,7 +2577,7 @@
   "L263": {
    "bytes": 1021,
    "case": "Encore + Taunt on the foe's only status move: blocked, then Struggle",
-   "crc": "dd825bdc",
+   "crc": "2d7c51f0",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -2851,7 +2851,7 @@
   "L264": {
    "bytes": 1013,
    "case": "Encore while the foe's Growl runs out of PP: Encore ends, Struggle",
-   "crc": "7f251107",
+   "crc": "29737d53",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -3056,7 +3056,7 @@
   "L265": {
    "bytes": 1029,
    "case": "Assault Vest with status moves only: Struggle from the first turn",
-   "crc": "cda61dd7",
+   "crc": "a0a31db4",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -3210,7 +3210,7 @@
   "L266": {
    "bytes": 1029,
    "case": "Assault Vest + Encore",
-   "crc": "960621cb",
+   "crc": "fb0321a8",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -3355,7 +3355,7 @@
   "L267": {
    "bytes": 1389,
    "case": "Roar takes the Choice holder out: the lock ends",
-   "crc": "36bb8206",
+   "crc": "04b40947",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -3567,7 +3567,7 @@
   "L268": {
    "bytes": 1373,
    "case": "The player switches out of Taunt and back: Taunt ends",
-   "crc": "61410e3d",
+   "crc": "2600fa91",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -3841,7 +3841,7 @@
   "L269": {
    "bytes": 1397,
    "case": "Double: Choice Band beside Growl, foes with Taunt and Encore (several commands a turn)",
-   "crc": "e916eb10",
+   "crc": "ac87ce58",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 2,
@@ -3870,7 +3870,7 @@
   "L270": {
    "bytes": 1781,
    "case": "Triple: Specs, plain and Assault Vest leads, foes with Taunt, Disable, Torment",
-   "crc": "d171f8bf",
+   "crc": "9d34ee40",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 3,
@@ -3899,7 +3899,7 @@
   "L271": {
    "bytes": 1005,
    "case": "Oblivious closes the gate, strict: refused by the GC (Taunt not run)",
-   "crc": "330fa1c9",
+   "crc": "33921c08",
    "e7_gate_by": 12,
    "e7_state": 4,
    "expect_refusal": "BI_UNSUPPORTED_MOVE",
@@ -3912,7 +3912,7 @@
   "L272": {
    "bytes": 1005,
    "case": "the same, not strict: Taunt cannot be chosen",
-   "crc": "0a4300f1",
+   "crc": "0adebd30",
    "e7_gate_by": 12,
    "e7_state": 4,
    "format": 1,
@@ -3942,7 +3942,7 @@
   "L273": {
    "bytes": 1725,
    "case": "Rotation, strict: E7 never sent, refused by the GC",
-   "crc": "5368b586",
+   "crc": "6782714d",
    "e7_gate_by": 0,
    "e7_state": 2,
    "expect_refusal": "BI_UNSUPPORTED_MOVE",
@@ -3955,7 +3955,7 @@
   "L274": {
    "bytes": 1725,
    "case": "Rotation, not strict: Taunt cannot be chosen",
-   "crc": "3dc4e5f8",
+   "crc": "092e2133",
    "e7_gate_by": 0,
    "e7_state": 2,
    "format": 4,
@@ -3985,7 +3985,7 @@
   "L277": {
    "bytes": 1013,
    "case": "Mental Herb closes the gate, not strict: items off, no Choice lock",
-   "crc": "5dd01b31",
+   "crc": "0b867765",
    "e7_gate_by": 464,
    "e7_state": 5,
    "format": 1,
@@ -4026,7 +4026,7 @@
   "L278": {
    "bytes": 1045,
    "case": "Frontier set 491 (Choice Band), strict since E7",
-   "crc": "5af4c487",
+   "crc": "870129bf",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4071,7 +4071,7 @@
   "L279": {
    "bytes": 1069,
    "case": "Frontier set 180 (Choice Specs), strict since E7",
-   "crc": "590b9abb",
+   "crc": "57b3094c",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4116,7 +4116,7 @@
   "L280": {
    "bytes": 1085,
    "case": "Frontier set 418 (Choice Scarf), strict since E7",
-   "crc": "2ef51b19",
+   "crc": "aa1501dc",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4161,7 +4161,7 @@
   "L281": {
    "bytes": 1077,
    "case": "Frontier set 279 (Assault Vest), strict since E7",
-   "crc": "ec3e7e97",
+   "crc": "8e19201c",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4206,7 +4206,7 @@
   "L282": {
    "bytes": 1053,
    "case": "Frontier set 316 (Taunt), strict since E7",
-   "crc": "9037c961",
+   "crc": "9052753c",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4251,7 +4251,7 @@
   "L283": {
    "bytes": 1045,
    "case": "Frontier set 426 (Encore), strict since E7",
-   "crc": "8f8f2209",
+   "crc": "527acf31",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,
@@ -4296,7 +4296,7 @@
   "L284": {
    "bytes": 1069,
    "case": "Frontier set 25 (Disable), strict since E7",
-   "crc": "2a91ff21",
+   "crc": "24296cd6",
    "e7_gate_by": 0,
    "e7_state": 1,
    "format": 1,

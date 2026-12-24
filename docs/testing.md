@@ -647,9 +647,10 @@ Pokemon); battle-replay and battle-logsim make the same line.
 
 ```sh
 tools/e7_lab_expected.py check.log docs/verification/e7-lab-expected.json
-# M4-B1e: build the JSON from a full `make check` log; a `TESTS="GC E7 Lab"` run alone
-# gives other request CRCs (the mons' random state). The tool refuses a log with no
-# turns, missing or extra E7LREF lines, or a limit that never shows.
+# M4-B1f: a full `make check` log and a `TESTS="GC E7 Lab"` log give the same JSON.
+# (Before frontier-gc-m4b1f-design the request's environment byte came from the
+# map earlier tests left behind; test exports now fix it to PLAIN, docs/b1f-e8-design.md 2.)
+# The tool refuses a log with no turns, missing or extra E7LREF lines, or a limit that never shows.
 python3 tools/frontier_test_lint.py FRONTIER_DIR   # Test_MgbaPrintf conversions, PARAMETRIZE_LABEL in battle tests
 python3 tools/dolphin_verify.py --replay build/battle-replay \
   --expected docs/verification/e7-lab-expected.json -v e7f-l*.log
