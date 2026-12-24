@@ -27,7 +27,8 @@ import sys
 
 SINGLE, DOUBLE, TRIPLE, ROTATION = 1, 2, 3, 4
 SCRATCH, GROWL, TACKLE, WATER_GUN, ROAR, DISABLE = 10, 45, 33, 55, 46, 50
-ENCORE, TORMENT, TAUNT, HARDEN, STRUGGLE = 227, 259, 269, 106, 165
+ENCORE, TORMENT, TAUNT, HARDEN = 227, 259, 269, 106
+STRUGGLE = 0xFFFF  # the GC's EV_MOVE_USED for Struggle (BATTLE_MOVE_STRUGGLE; Expansion's MOVE_STRUGGLE is 165)
 BLIM_DISABLED, BLIM_TAUNT = 0x04, 0x10
 # RULE_*: 0xb8 = no gimmicks, no critical hits, supported moves only, fixed seed
 BASE, STRICT, STRICT_ITEMS = 0xb8, 0x140, 0x200
@@ -132,8 +133,10 @@ lab(270, TRIPLE, 'Triple: Specs, plain and Assault Vest leads, foes with Taunt, 
     t('1: Water Gun, 2: Growl, 3: Scratch')] * 4)
 lab(271, SINGLE, 'Oblivious closes the gate, strict: refused by the GC (Taunt not run)', [],
     expect_refusal='BI_UNSUPPORTED_MOVE')
+# PH8 LIMITS "legal" is battle_move_choice's mask: the E7 limits only. A move the
+# GC does not run is dimmed by battle_command_targets (the GBA screen), not there.
 lab(272, SINGLE, 'the same, not strict: Taunt cannot be chosen', [t('Scratch', 'A,A,A', ui='Taunt dimmed')] * 2,
-    strict=False, strict_items=False, limits=[{'turn': 1, 'side': 0, 'pos': 0, 'legal': 2}],
+    strict=False, strict_items=False,
     must_not_see=[{'kind': 'EV_MOVE_USED', 'user': 0, 'move': TAUNT}])
 lab(273, ROTATION, 'Rotation, strict: E7 never sent, refused by the GC', [], expect_refusal='BI_UNSUPPORTED_MOVE')
 lab(274, ROTATION, 'Rotation, not strict: Taunt cannot be chosen', [t('Scratch', 'A,A,A', ui='Taunt dimmed')] * 2,
