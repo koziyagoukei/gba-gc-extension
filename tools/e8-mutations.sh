@@ -65,7 +65,7 @@ job split-no-berry $C '    bc_emit(log, ev);
 }
 
 void bc_struggle_recoil' '    bc_emit(log, ev);
-    if (mon->hp <= mon->max_hp / 2u) mon->item_used = mon->entry;
+    if (mon->hp <= mon->max_hp / 2u) mon->item_from = NULL;
 }
 
 void bc_struggle_recoil'
