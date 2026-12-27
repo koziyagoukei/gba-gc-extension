@@ -540,5 +540,28 @@ ok "E8 reference: the same calls, another HP"  fail e8r "/E8L[MPCR].*seed=0/{p;s
 ok "E8 reference: a runner failure"            fail e8r "1i GC E8 Lab reference: FAIL"
 ok "E8 reference: a line cut short"            fail e8r "s/ last=214 types=1,1/ last=/"
 
+echo "== the link's counters (link_stats.py)"
+cat > "$out/link.log" <<'EOF2'
+DIAG link sent=5 received=5 crc=0 bad_headers=0 nacks=2 retries=2 timeouts=0 duplicates=0
+PH3 REQUEST format=1 battle=4c414329 bytes=1037 wire=1037 us=9
+PH3 EVENT turn=1 kind=0
+BATTLE END outcome=1 turns=1
+DIAG battle end session=1 battle=4c414329 requests=30 failures=0 last_good_ms=1 seq=9
+DIAG link sent=40 received=40 crc=0 bad_headers=0 nacks=3 retries=3 timeouts=0 duplicates=0
+DIAG peaks request_us=1 idle_us=1 core_us=1 present_us=1 events=1 steps=1 events_full=0 anim_full=0
+DIAG gba resets=0 overflows=0 crc=0 duplicates=0 (last PING)
+EOF2
+ls_() { sed "$1" "$out/link.log" > "$out/link2.log"; python3 -I tools/link_stats.py "$out/link2.log"; }
+one_nack() { ls_ "" | grep -q "L297: .*nacks=1 retries=1 \[recovered\]"; }
+ok "link: a fault that a resend put right"     pass one_nack
+ok "link: as logged"                           pass ls_ ""
+ok "link: a request that failed"               fail ls_ "s/failures=0/failures=1/"
+ok "link: the GBA's queue overflowed"          fail ls_ "s/overflows=0/overflows=1/"
+ok "link: the event log was full"              fail ls_ "s/events_full=0/events_full=1/"
+ok "link: the battle did not end"              fail ls_ "/BATTLE END/d"
+ok "link: no counters"                         fail ls_ "/DIAG link/d"
+ok "link: nothing from the GBA"                  fail ls_ "/DIAG gba/d"
+ok "link: no battle"                           fail ls_ "/PH3 REQUEST/d"
+
 echo "self-test: $passed as expected, $failed wrong"
 [ "$failed" = 0 ]
