@@ -277,5 +277,46 @@ int main(void) {
         assert(m->kind != MSG_LIMIT_START || m->condition != BLIMIT_TORMENT);  // slot 3 is off the layout
     }
     assert(encore && blocked && taunt_end);
+    // V26 (M4-B1i): a Wish, a Leech Seed and Pain Split have their own messages, by event and not by
+    // guess; every bar ends at the core's HP. A poison residual and a plain heal keep theirs.
+    const EventLog recovery = {{
+        {.kind = EV_HP_SHARE, .user = {0, 0}, .target = {0, 0}, .move_id = 220, .amount = 25, .stage = 1, .hp_after = 45},
+        {.kind = EV_HP_SHARE, .user = {0, 0}, .target = {1, 0}, .move_id = 220, .amount = 10, .stage = -1, .hp_after = 35},
+        {.kind = EV_HEAL, .user = {0, 0}, .target = {0, 0}, .move_id = 273, .amount = 15, .hp_after = 60, .condition = BEFF_WISH},
+        {.kind = EV_RESIDUAL, .user = {0, 0}, .target = {1, 0}, .move_id = 73, .amount = 7, .hp_after = 28, .condition = BEFF_SEED},
+        {.kind = EV_DRAIN, .user = {0, 0}, .target = {0, 0}, .move_id = 73, .amount = 5, .hp_after = 59, .condition = BEFF_SEED},
+        {.kind = EV_RESIDUAL, .user = {1, 0}, .target = {1, 0}, .amount = 3, .hp_after = 25, .condition = BST_POISON},
+        {.kind = EV_HEAL, .user = {0, 0}, .target = {0, 0}, .move_id = 355, .amount = 1, .hp_after = 60},
+    }, 7};
+    static const struct { MessageKind kind; uint8_t side; int8_t stage; uint16_t amount; } shown[] = {
+        {MSG_HP_SHARE, 0, 1, 25}, {MSG_HP_SHARE, 1, -1, 10}, {MSG_WISH_HEAL, 0, 1, 15}, {MSG_SEED_DAMAGE, 1, -1, 7},
+        {MSG_SEED_HEAL, 0, 1, 5}, {MSG_RESIDUAL, 1, 0, 0}, {MSG_HEAL, 0, 1, 1}};
+    anim.actor[1][0].volatiles = 0;
+    animation_play(&anim, single, &recovery);
+    unsigned at = 0;
+    for (unsigned i = 0; i < 900; ++i) {
+        const bool done = animation_tick(&anim, single);
+        const SceneMessage *m = &anim.message;
+        if (at + 1 < 7 && m->kind == shown[at + 1].kind && m->subject.side == shown[at + 1].side) ++at;
+        assert(m->kind == shown[at].kind && m->subject.side == shown[at].side && m->stage == shown[at].stage);
+        if (m->kind != MSG_RESIDUAL) assert(m->amount == shown[at].amount);
+        if (done) break;
+    }
+    assert(at == 6 && anim.actor[0][0].hp == 60 && anim.actor[1][0].hp == 25);
+    assert(anim.actor[1][0].volatiles & ACTOR_SEEDED);
+    // The badge follows the core once the log has played; a request before V26 never has one.
+    BattleRequest versioned = {.version = BATTLE_REQUEST_VERSION_RECOVERY, .format = BATTLE_FORMAT_SINGLE};
+    Battle seeded = {.request = &versioned};
+    for (unsigned side = 0; side < 2; ++side) {
+        seeded.sides[side].count = seeded.sides[side].active_count = 1;
+        seeded.sides[side].battlers[0].hp = seeded.sides[side].battlers[0].max_hp = 60;
+    }
+    seeded.sides[0].battlers[0].vol.seed_divisor = 8;
+    animation_settle(&anim, &seeded);
+    assert((anim.actor[0][0].volatiles & ACTOR_SEEDED) && !(anim.actor[1][0].volatiles & ACTOR_SEEDED));
+    anim.actor[0][0].volatiles = 0;
+    versioned.version = BATTLE_REQUEST_VERSION_SWITCH_ORDER;
+    animation_settle(&anim, &seeded);
+    assert(!anim.actor[0][0].volatiles);
     puts("presentation-test OK");
 }

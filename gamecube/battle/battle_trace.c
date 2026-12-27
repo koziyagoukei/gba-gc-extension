@@ -25,6 +25,7 @@
 // items17 (V17 type-boost and weather-turn items), items18 (Leftovers, Black
 // Sludge), items19 (Sitrus, Oran, Lum, Focus Sash), lifeorb (V20), shellbell
 // (V21), helmet (V22), hitstat (V23: Weakness Policy, Kee and Maranga Berry).
+// e7 (V24) and e8 (V26: the recovery moves; build with -DBATTLE_DEVELOPMENT).
 // A feature is never built into a version before it (exit 2), and each line
 // counts the feature's own events (feat=), so a corpus where the feature never
 // acts is visible. The default corpus is unchanged by this code.
@@ -370,10 +371,10 @@ static void add_weather(BattleRequest *r, uint32_t seed) {
 #endif
 
 // ------------------------------------------------------------- feature corpora
-enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_E7, F_COUNT };
+enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_E7, F_E8, F_COUNT };
 static const struct { const char *name; uint8_t since; } features[F_COUNT] = {
     {"none", 11}, {"terrain", 16}, {"items17", 17}, {"items18", 18}, {"items19", 19},
-    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23}, {"e7", 24},
+    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23}, {"e7", 24}, {"e8", 26},
 };
 static unsigned feature;
 
@@ -532,6 +533,15 @@ static BattleItem feature_item(unsigned which) {
         break;
     }
 #endif
+#if defined(BATTLE_REQUEST_VERSION_RECOVERY)
+    case F_E8: {  // V26: the HP items of V18 to V22 beside the recovery moves
+        static const uint8_t from[] = {F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET};
+        feature = from[rnd(5)];
+        it = feature_item(which);
+        feature = F_E8;
+        break;
+    }
+#endif
     default:
         it.cls = BICLASS_NONE;
         it.count = 0;
@@ -585,6 +595,53 @@ static void add_limits(BattleRequest *r) {
 }
 #endif
 
+#if defined(BATTLE_REQUEST_VERSION_RECOVERY)
+// V26 (first half): Roost, Wish, Pain Split, Strength Sap, Leech Seed as the
+// exporter writes them (docs/b1i-e8-first-half.md 4). Ghost stands for Flying.
+static BattleMove recovery_move(unsigned which) {
+    BattleMove m;
+    memset(&m, 0, sizeof m);
+    m.category = BCAT_STATUS;
+    m.target = which < 2 ? BTARGET_SELF : BTARGET_SINGLE;
+    m.type = T_NORMAL;
+    m.accuracy = which < 3 ? 0 : which == 3 ? 100 : 90;
+    switch (which) {
+    case 0:
+        m.effects[m.effect_count++] = fx(BEFF_HEAL, BWHO_USER, 0, 1, 0, 2);
+        m.effects[m.effect_count++] = fx(BEFF_ROOST, BWHO_USER, 0, T_GHOST, 0, T_NORMAL);
+        break;
+    case 1: m.effects[m.effect_count++] = fx(BEFF_WISH, BWHO_USER, 0, 1, 2, 2); break;
+    case 2: m.effects[m.effect_count++] = fx(BEFF_PAIN_SPLIT, BWHO_TARGET, 0, 0, 0, 0); break;
+    case 3:
+        m.effects[m.effect_count++] = fx(BEFF_STAT_HEAL, BWHO_USER, 0, BSTAT_ATK, 0, 0);
+        m.effects[m.effect_count++] = fx(BEFF_STAT, BWHO_TARGET, 0, BSTAT_ATK, -1, 0);
+        break;
+    default: m.effects[m.effect_count++] = fx(BEFF_SEED, BWHO_TARGET, 0, T_GRASS, 0, 8); break;
+    }
+    assert(battle_move_effects_valid_for(&m, BATTLE_REQUEST_VERSION_RECOVERY));
+    return m;
+}
+
+static const uint16_t recovery_ids[] = {355, 273, 220, 631, 73};
+
+static void add_recovery(BattleRequest *r) {
+    for (unsigned side = 0; side < 2; ++side) {
+        BattleEntry *e = side ? r->opponent : r->player;
+        const unsigned count = side ? r->opponent_count : r->player_count;
+        for (unsigned i = 0; i < count; ++i) {
+            const unsigned which = rnd(5);
+            e[i].mon.moves[2] = recovery_move(which);
+            e[i].record.moves[2] = recovery_ids[which];
+            if (rnd(2) == 0) {
+                const unsigned second = (which + 1 + rnd(4)) % 5;
+                e[i].mon.moves[3] = recovery_move(second);
+                e[i].record.moves[3] = recovery_ids[second];
+            }
+        }
+    }
+}
+#endif
+
 static void add_feature(BattleRequest *r, uint32_t seed) {
     (void)seed;
 #if defined(BATTLE_REQUEST_VERSION_TERRAIN)
@@ -595,6 +652,9 @@ static void add_feature(BattleRequest *r, uint32_t seed) {
 #endif
 #if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
     if (feature == F_E7) add_limits(r);
+#endif
+#if defined(BATTLE_REQUEST_VERSION_RECOVERY)
+    if (feature == F_E8) add_recovery(r);
 #endif
 }
 
@@ -647,6 +707,14 @@ static unsigned feature_events(const Battle *b, const BattleRequest *r, const Ev
 #if defined(BATTLE_REQUEST_VERSION_ACTION_LIMITS)
         case F_E7:
             n += e->kind == EV_LIMIT_START || e->kind == EV_LIMIT_END || e->kind == EV_MOVE_BLOCKED;
+            break;
+#endif
+#if defined(BATTLE_REQUEST_VERSION_RECOVERY)
+        case F_E8:
+            n += e->kind == EV_HP_SHARE || (e->kind == EV_HEAL && e->condition == BEFF_WISH) ||
+                 (e->kind == EV_DRAIN && e->condition == BEFF_SEED) ||
+                 (e->kind == EV_RESIDUAL && e->condition == BEFF_SEED) ||
+                 (e->kind == EV_HEAL && (e->move_id == recovery_ids[0] || e->move_id == recovery_ids[3]));
             break;
 #endif
         default:

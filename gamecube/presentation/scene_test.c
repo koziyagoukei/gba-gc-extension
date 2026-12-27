@@ -166,6 +166,9 @@ static bool limit_header(const char *h) {
     return false;
 }
 static unsigned per_format[5];
+// V26 (M4-B1i): the recovery moves' messages shown, and the HP the HUD ends each log with.
+enum { R_ROOST, R_WISH, R_SHARE_UP, R_SHARE_DOWN, R_SHARE_SAME, R_SAP, R_SEED_LOSS, R_SEED_HEAL, R_COUNT };
+static unsigned c_recovery[R_COUNT], c_hud, c_hud_wrong, c_seed_badge;
 
 #define FAIL(...) do { if (failures++ < 20) { printf("FAIL f=%u s=%u: ", format, seed); printf(__VA_ARGS__); puts(""); } } while (0)
 
@@ -182,10 +185,57 @@ static bool debug(unsigned format, unsigned seed) {
     return d && sscanf(d, "%u:%u", &f, &s) == 2 && f == format && s == seed;
 }
 
+// V26: the header and the "HP" text each recovery event must show; false: not one of them.
+static bool recovery_event(const BattleEvent *e, char header[64], char change[32], unsigned *count) {
+    const char *h;
+    int sign = 1;
+    if (e->kind == EV_HP_SHARE) {
+        h = "The battlers shared their pain!", sign = e->stage;
+        *count = e->stage > 0 ? R_SHARE_UP : e->stage < 0 ? R_SHARE_DOWN : R_SHARE_SAME;
+    } else if (e->kind == EV_HEAL && e->condition == BEFF_WISH) h = "The wish came true!", *count = R_WISH;
+    else if (e->kind == EV_RESIDUAL && e->condition == BEFF_SEED) h = "Its health is sapped by the seed!", sign = -1, *count = R_SEED_LOSS;
+    else if (e->kind == EV_DRAIN && e->condition == BEFF_SEED) h = "Regained HP from the seed.", *count = R_SEED_HEAL;
+    else if (e->kind == EV_HEAL) h = "HP was restored.", *count = e->move_id == recovery_ids[0] ? R_ROOST : e->move_id == recovery_ids[3] ? R_SAP : R_COUNT;
+    else return false;
+    snprintf(header, 64, "%s", h);
+    if (sign && e->amount) snprintf(change, 32, "HP %c%u", sign > 0 ? '+' : '-', e->amount);
+    else snprintf(change, 32, "HP unchanged");
+    return true;
+}
+static bool recovery_header(const char *h) {
+    return !strcmp(h, "The battlers shared their pain!") || !strcmp(h, "The wish came true!") ||
+           !strcmp(h, "Its health is sapped by the seed!") || !strcmp(h, "Regained HP from the seed.") || !strcmp(h, "HP was restored.");
+}
+
+// The HP text of each position after a log is the core's HP: every change
+// was shown, once. Also the V26 seed badge.
+static void check_hud(const BattleLayout *layout, const Battle *b, unsigned format, unsigned seed) {
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t slot = 0; slot < layout->active_per_side; ++slot) {
+            const Position p = {side, slot};
+            const Battler *mon = battle_at(b, p);
+            if (!mon || mon->fainted) continue;
+            const BattlerAnchor *a = battle_layout_anchor(layout, p);
+            char want[32];
+            snprintf(want, sizeof want, "HP %u/%u", mon->hp, mon->max_hp);
+            const char *got = NULL;
+            bool badge = false;
+            for (unsigned i = 0; i < draw_count; ++i) {
+                if (draws[i].texture || draws[i].y != a->hp_text.y) continue;
+                if (draws[i].x == a->hp_text.x) got = draws[i].text;
+                else if (draws[i].x > a->hud.x && draws[i].x < a->hud.x + a->hud.w) badge |= strstr(draws[i].text, "SEED") != NULL;
+            }
+            ++c_hud;
+            if (!got || strcmp(got, want)) { ++c_hud_wrong; FAIL("%u.%u shows '%s', the core has '%s'", side, slot, got ? got : "nothing", want); }
+            if (!(battle_volatile_flags(b, p) & BVF_SEMI_INVULNERABLE) && badge != (mon->vol.seed_divisor != 0)) FAIL("%u.%u seed badge %d", side, slot, badge);
+            c_seed_badge += badge;
+        }
+}
+
 // Plays one log through the scene, frame by frame, and checks the panel.
 static unsigned turn_frames_wrong, unprompted[5], unprompted_recharge, unprompted_release;
 
-static void check_log(const BattleLayout *layout, const EventLog *log, unsigned format, unsigned seed,
+static void check_log(const BattleLayout *layout, const Battle *b, const EventLog *log, unsigned format, unsigned seed,
                       Position *last_user, uint16_t *last_move, int want_turn) {
     // What the panel must show: animation.c's own filter for EV_MOVE_USED.
     uint16_t expect[BC_MAX_EVENTS];
@@ -193,8 +243,16 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     // V24: each limit message the animation presents, with the move it names (0: none).
     struct { uint8_t kind; uint16_t move; } lim[BC_MAX_EVENTS];
     unsigned nl = 0;
+    // V26: the recovery messages the animation presents (the same text twice in a row is one panel).
+    static struct { char header[64], change[32]; unsigned count; const PokemonRecord *who; } rec[BC_MAX_EVENTS];
+    unsigned nr = 0, rseen = 0;
+    const bool v26 = b->request->version >= BATTLE_REQUEST_VERSION_RECOVERY;
     for (unsigned i = 0; i < log->count && i < BC_MAX_EVENTS; ++i) {
         const BattleEvent *e = &log->events[i];
+        if (v26 && battle_layout_anchor(layout, e->target) && recovery_event(e, rec[nr].header, rec[nr].change, &rec[nr].count)) {
+            ++nr;
+            continue;
+        }
         if (e->kind == EV_LIMIT_START || e->kind == EV_LIMIT_END) {
             if (battle_layout_anchor(layout, e->target)) { lim[nl].kind = (uint8_t)e->kind; lim[nl++].move = e->limit_move; }
             continue;
@@ -274,6 +332,16 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
                     else ++c_limit_moves;
                     c_limit_start += kind == EV_LIMIT_START, c_limit_end += kind == EV_LIMIT_END, c_blocked += kind == EV_MOVE_BLOCKED;
                 }
+            } else if (v26 && recovery_header(p.header)) {
+                if (rseen >= nr) FAIL("a recovery message beyond the %u in the log: '%s'", nr, p.header);
+                else {
+                    if (strcmp(p.header, rec[rseen].header) || strcmp(p.detail, rec[rseen].change))
+                        FAIL("recovery message '%s' '%s', the log says '%s' '%s'", p.header, p.detail, rec[rseen].header, rec[rseen].change);
+                    if (!p.name) FAIL("recovery message '%s' without a name", p.header);
+                    if (p.move >= 0) FAIL("move label under '%s'", p.header);
+                    if (rec[rseen].count < R_COUNT) ++c_recovery[rec[rseen].count];
+                    ++rseen;
+                }
             } else if (!move_message) {
                 if (p.move >= 0) FAIL("move label %d under \"%s\"", p.move, p.header);
             } else if (seen >= n) {
@@ -300,6 +368,8 @@ static void check_log(const BattleLayout *layout, const EventLog *log, unsigned 
     if (frame > frames_max) frames_max = frame;
     frames_total += frame;
     if (seen != n) FAIL("%u move messages for %u uses", seen, n);
+    if (rseen != nr) FAIL("%u recovery messages for %u events", rseen, nr);
+    check_hud(layout, b, format, seed);
     if (lseen != nl) FAIL("%u limit messages for %u limit events", lseen, nl);
 }
 
@@ -344,7 +414,7 @@ static void play(uint8_t version, unsigned seeds, int mode) {
             uint16_t last_move[2 * BC_MAX_ACTIVE] = {0};
             log.count = 0;
             battle_begin(&b, &log);
-            check_log(layout, &log, format, seed, last_user, last_move, 0);
+            check_log(layout, &b, &log, format, seed, last_user, last_move, 0);
             for (unsigned t = 0; t < 60 && b.outcome == OUTCOME_NONE; ++t) {
                 Position pending;
                 while (battle_pending_replacement(&b, &pending)) {
@@ -353,7 +423,7 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                     while (!(mask & (1u << pick))) ++pick;
                     log.count = 0;
                     battle_replace(&b, pending, pick, &log);
-                    check_log(layout, &log, format, seed, last_user, last_move, b.turn);
+                    check_log(layout, &b, &log, format, seed, last_user, last_move, b.turn);
                 }
                 if (b.outcome != OUTCOME_NONE) break;
                 Action actions[BC_MAX_ACTIONS];
@@ -388,7 +458,7 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                 }
                 log.count = 0;
                 battle_run_turn(&b, actions, count, &log);
-                check_log(layout, &log, format, seed, last_user, last_move, b.turn);
+                check_log(layout, &b, &log, format, seed, last_user, last_move, b.turn);
             }
         }
 }
@@ -407,7 +477,10 @@ int main(void) {
     drop_odd_move_labels = false;
     feature = F_E7;
     play(24, 60, PLAIN);                                     // V24 action limits (Rotation refuses them)
+    feature = F_E8;
+    play(26, 150, PLAIN);                                    // V26 recovery moves (Single and Double)
     feature = F_NONE;
+    play(26, 20, PLAIN);                                     // V26 without them
     printf("scene move names: %u turns (single %u, double %u, triple %u, rotation %u), %u uses shown of %u, "
            "longest turn %u frames, %lu frames in all\n", turns, per_format[1], per_format[2], per_format[3],
            per_format[4], shown, expected_total, frames_max, frames_total);
@@ -420,7 +493,13 @@ int main(void) {
            unprompted_recharge, unprompted_release, turn_frames_wrong);
     printf("  V24 limits: started %u, ended %u, moves blocked %u, with the move named %u\n", c_limit_start, c_limit_end,
            c_blocked, c_limit_moves);
-    const bool covered = c_limit_start && c_limit_end && c_blocked && c_limit_moves && unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
+    printf("  V26 recovery: Roost %u, Wish %u, Pain Split up %u down %u unchanged %u, Strength Sap %u, seed loss %u heal %u, "
+           "seed badges %u; HUD HP checked %u, wrong %u\n", c_recovery[R_ROOST], c_recovery[R_WISH], c_recovery[R_SHARE_UP],
+           c_recovery[R_SHARE_DOWN], c_recovery[R_SHARE_SAME], c_recovery[R_SAP], c_recovery[R_SEED_LOSS],
+           c_recovery[R_SEED_HEAL], c_seed_badge, c_hud, c_hud_wrong);
+    bool recovered = c_seed_badge != 0;
+    for (unsigned i = 0; i < R_COUNT; ++i) recovered &= c_recovery[i] != 0;
+    const bool covered = recovered && c_limit_start && c_limit_end && c_blocked && c_limit_moves && unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
                          c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
                          per_format[2] && per_format[3] && per_format[4] && expected_total;
     if (!covered) { puts("FAIL: a case the test must cover never happened"); ++failures; }

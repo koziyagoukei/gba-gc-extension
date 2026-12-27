@@ -113,6 +113,7 @@ typedef struct {
 static unsigned e8_patched;
 
 typedef enum { E8_STARTED, E8_NOT_ENCODED, E8_DECODE, E8_INIT } E8Start;
+static int e8_init_error;  // battle_init's last answer
 static E8Start e8_try(Battle *b, EventLog *log, const BattleRequest *r, const E8Patch *p, uint32_t seed) {
     static BattleRequest d;
     static uint8_t bytes[8192];
@@ -141,7 +142,8 @@ static E8Start e8_try(Battle *b, EventLog *log, const BattleRequest *r, const E8
     (void)p, (void)e8_bytes;
 #endif
     if (!battle_request_decode(bytes, n, &d)) return E8_DECODE;
-    if (battle_init(b, &d, seed) != BI_OK) return E8_INIT;
+    e8_init_error = battle_init(b, &d, seed);
+    if (e8_init_error != BI_OK) return E8_INIT;
     battle_begin(b, log);
     return E8_STARTED;
 }
@@ -184,6 +186,17 @@ static E8Row e8_rows[] = {
     {"Y1", 2, 1, NULL, 0, 0, 0}, {"Y2", 2, 1, NULL, 0, 0, 0},
 };
 enum { E8_ROWS = sizeof e8_rows / sizeof *e8_rows };
+
+// What a case is for (M4-B1i): a move's own rules, or the common base of the
+// HP operations (rounding, bounds, end-of-turn order, items, faints, old
+// features beside the new ones).
+static const char *const e8_common_rows[] = {"R10", "W7", "W8", "P2", "P3", "P5", "P6", "L5", "L6", "L8", "L10",
+                                             "N1", "X1", "X2", "X3", "X4"};
+static bool e8_common(const char *row) {
+    for (unsigned i = 0; i < sizeof e8_common_rows / sizeof *e8_common_rows; ++i)
+        if (!strcmp(row, e8_common_rows[i])) return true;
+    return false;
+}
 
 // The running case.
 static struct {
@@ -1779,24 +1792,26 @@ static unsigned e8_refusals[3], e8_held[3], e8_proven[3];
 // A request V26 must not accept. It holds if the battle does not start; its
 // reason is proven only if the same request with the right bytes starts (the
 // control) and the refusal comes from the stage it is meant for.
+// `why`: the core's error it must stop with (0: the decoder refuses, or the half is not implemented yet).
 static void e8_refuse(uint8_t group, const char *name, const BattleRequest *bad, const E8Patch *p, E8Start stage,
-                      const BattleRequest *good) {
+                      int why, const BattleRequest *good) {
     static V20Run run;
     const E8Patch right = {.version = E8_V26};
     ++e8_refusals[group];
 #ifdef GC_TEST_E8_BASELINE
-    (void)name, (void)bad, (void)p, (void)stage;
+    (void)name, (void)bad, (void)p, (void)stage, (void)why;
     if (e8_try(&run.b, &run.log, good, &right, 7) == E8_STARTED) ++e8_held[group];  // the control is a valid battle
     else printf("  e8 CONTROL NOT VALID %s\n", name);
 #else
     const unsigned before = e8_patched;
     const E8Start got = e8_try(&run.b, &run.log, bad, p, 7);
+    const int error = got == E8_INIT ? e8_init_error : 0;
     const bool written = e8_patched > before;
     const bool control = e8_try(&run.b, &run.log, good, &right, 7) == E8_STARTED;
     if (got != E8_STARTED && got != E8_NOT_ENCODED && written) ++e8_held[group];
     else printf("  e8 REFUSAL NOT HELD %s%s\n", name, written ? "" : " (nothing written)");
-    if (got == stage && written && control) ++e8_proven[group];
-    else if (e8_verbose()) printf("  e8 reason not proven: %s (stage %d, control %s)\n", name, got, control ? "starts" : "refused");
+    if (got == stage && error == why && written && control) ++e8_proven[group];
+    else if (e8_verbose()) printf("  e8 reason not proven: %s (stage %d, error %d, control %s)\n", name, got, error, control ? "starts" : "refused");
 #endif
 }
 
@@ -1836,7 +1851,8 @@ static void e8_refusal_cases(BattleRequest *r) {
                   400, 400, 10, wait_move());
         const E8Patch p = {.version = E8_V26, .bad = true, .kind = kind, .eff = bad[k].eff};
         // A type out of range needs the request's type count: the core's check, as BEFF_WEATHER_TYPE.
-        e8_refuse(second ? 2 : 1, bad[k].name, r, &p, bad[k].eff.b[3] == 0xfe ? E8_INIT : E8_DECODE, r);
+        e8_refuse(second ? 2 : 1, bad[k].name, r, &p, bad[k].eff.b[3] == 0xfe ? E8_INIT : E8_DECODE,
+                  bad[k].eff.b[3] == 0xfe ? BI_RECOVERY_TYPE : 0, r);
     }
     // E8 bytes in V25: refused, as V25 has no such kind. One per move.
     for (unsigned kind = E8_FIRST; kind < E8_FIRST + E8_KINDS; ++kind) {
@@ -1845,22 +1861,22 @@ static void e8_refusal_cases(BattleRequest *r) {
                   kind == E8_BEFF_PAIN_SPLIT ? e8_split() : kind == E8_BEFF_STAT_HEAL ? e8_sap() :
                   kind == E8_BEFF_SEED ? e8_seed() : kind == E8_BEFF_REST ? e8_rest() : e8_talk(2),
                   400, 400, 10, wait_move());
-        e8_refuse(kind == E8_BEFF_REST || kind == E8_BEFF_SLEEP_TALK ? 2 : 1, "an E8 kind in V25", r, &p, E8_DECODE, r);
+        e8_refuse(kind == E8_BEFF_REST || kind == E8_BEFF_SLEEP_TALK ? 2 : 1, "an E8 kind in V25", r, &p, E8_DECODE, 0, r);
     }
     const E8Patch right = {.version = E8_V26};
     // Roost without its heal; Strength Sap without its drop, or with another; two effects where one is allowed.
     e8_single(&good, 100, 400, 100, e8_roost(), 400, 400, 10, wait_move());
     *r = good;
     r->player[0].mon.moves[0].effects[0] = fx(BEFF_STAT, BWHO_TARGET, 0, BSTAT_ATK, 1, 0);
-    e8_refuse(1, "Roost without its heal", r, &right, E8_DECODE, &good);
+    e8_refuse(1, "Roost without its heal", r, &right, E8_DECODE, 0, &good);
     e8_single(&good, 100, 400, 100, e8_sap(), 400, 400, 10, wait_move());
     *r = good;
     r->player[0].mon.moves[0].effect_count = 1;
     r->player[0].mon.moves[0].effects[1] = (BattleEffect){0};
-    e8_refuse(1, "Strength Sap without its drop", r, &right, E8_DECODE, &good);
+    e8_refuse(1, "Strength Sap without its drop", r, &right, E8_DECODE, 0, &good);
     *r = good;
     r->player[0].mon.moves[0].effects[1].arg1 = -2;
-    e8_refuse(1, "Strength Sap with a drop of 2", r, &right, E8_DECODE, &good);
+    e8_refuse(1, "Strength Sap with a drop of 2", r, &right, E8_DECODE, 0, &good);
     // The wrong target class.
     static const struct { uint8_t kind, target; } cls[] = {
         {E8_BEFF_WISH, BTARGET_SINGLE}, {E8_BEFF_PAIN_SPLIT, BTARGET_ALL_FOES}, {E8_BEFF_SEED, BTARGET_ALL_FOES},
@@ -1871,7 +1887,7 @@ static void e8_refusal_cases(BattleRequest *r) {
                   kind == E8_BEFF_SEED ? e8_seed() : kind == E8_BEFF_REST ? e8_rest() : e8_talk(2), 400, 400, 10, wait_move());
         *r = good;
         r->player[0].mon.moves[0].target = cls[k].target;
-        e8_refuse(kind == E8_BEFF_REST || kind == E8_BEFF_SLEEP_TALK ? 2 : 1, "the wrong target class", r, &right, E8_DECODE, &good);
+        e8_refuse(kind == E8_BEFF_REST || kind == E8_BEFF_SLEEP_TALK ? 2 : 1, "the wrong target class", r, &right, E8_DECODE, 0, &good);
     }
     // Sleep Talk calling itself, an empty slot or a charging move: the core sees the Pokemon's moves.
     e8_single(&good, 100, 400, 100, e8_talk(2), 400, 400, 10, wait_move());
@@ -1880,7 +1896,7 @@ static void e8_refusal_cases(BattleRequest *r) {
         e8_slot(&r->player[0], 0, e8_talk(k == 0 ? 3 : k == 1 ? 10 : 2));
         if (k == 2) e8_slot(&r->player[0], 1, charge_move(80, BSEMI_NONE));
         e8_refuse(2, k == 0 ? "Sleep Talk calls itself" : k == 1 ? "Sleep Talk calls an empty slot" :
-                                                                  "Sleep Talk calls a charging move", r, &right, E8_INIT, &good);
+                                                                  "Sleep Talk calls a charging move", r, &right, E8_INIT, 0, &good);
     }
     // Triple and Rotation: no reference. The exporter writes no E8 record there, and the core takes none.
     for (unsigned k = 0; k < 4; ++k) {
@@ -1892,7 +1908,7 @@ static void e8_refusal_cases(BattleRequest *r) {
             e8_put(&r->player[i], 100, 400, (uint16_t)(50 + i), E8_NONE, i ? wait_move() : m);
             e8_put(&r->opponent[i], 400, 400, (uint16_t)(10 + i), E8_NONE, wait_move());
         }
-        e8_refuse(second ? 2 : 1, k & 1 ? "an E8 move in a Rotation" : "an E8 move in a Triple", r, &right, E8_INIT, &good);
+        e8_refuse(second ? 2 : 1, k & 1 ? "an E8 move in a Rotation" : "an E8 move in a Triple", r, &right, E8_INIT, BI_RECOVERY_FORMAT, &good);
     }
 }
 
@@ -1913,7 +1929,7 @@ static int test_v26_e8(void) {
 
     static const char *const half[] = {"", "first half (Roost, Wish, Pain Split, Strength Sap, Leech Seed)",
                                        "second half (Rest, Sleep Talk)"};
-    bool plan_kept = true, all = true, baseline = true;
+    bool plan_kept = true, all = true, baseline = true, first_done = false, second_unmet = false;
     for (uint8_t g = 1; g <= 2; ++g) {
         unsigned rows = 0, rows_passed = 0, cases = 0, passed = 0, outside = 0, vacuous = 0;
         for (unsigned i = 0; i < E8_ROWS; ++i) {
@@ -1937,6 +1953,9 @@ static int test_v26_e8(void) {
             if (w->passed > w->vacuous) printf("  e8 VACUOUS %s: %u cases pass without the feature\n", w->row, w->passed - w->vacuous);
 #endif
         }
+        unsigned common = 0, common_passed = 0;
+        for (unsigned i = 0; i < E8_ROWS; ++i)
+            if (e8_rows[i].group == g && e8_common(e8_rows[i].row)) common += e8_rows[i].cases, common_passed += e8_rows[i].passed;
         const bool done = rows_passed == rows && e8_total_done[g] == e8_total_planned[g] &&
                           e8_held[g] == e8_refusals[g] && e8_proven[g] == e8_refusals[g];
         printf("e8 %s: %s\n", half[g], done ? "COMPLETE" : "NOT COMPLETE");
@@ -1947,16 +1966,29 @@ static int test_v26_e8(void) {
 #else
         printf("   refusals held %u/%u, reason proven %u/%u\n", e8_held[g], e8_refusals[g], e8_proven[g], e8_refusals[g]);
 #endif
+        if (common) printf("   of these cases: common HP base %u/%u, the moves' own %u/%u\n", common_passed, common,
+                           passed - common_passed, cases - common);
         all = all && done;
+        if (g == 1) first_done = done;
+        // Not implemented yet: refused before any battle, so no case may pass and no reason can be shown.
+        else second_unmet = !passed && !e8_total_started[g] && e8_held[g] == e8_refusals[g] && !e8_proven[g];
         baseline = baseline && e8_total_started[g] == e8_total_battles[g] && passed == vacuous && e8_held[g] == e8_refusals[g];
     }
 #ifdef GC_TEST_E8_BASELINE
     printf("e8 baseline: %s\n", plan_kept && baseline ? "every battle is valid, no case passes without the feature (guards apart)" : "FAILED");
+    (void)first_done, (void)second_unmet;
     return plan_kept && baseline ? 0 : 1;
 #else
     (void)baseline;
+    const bool half_only = getenv("E8_HALF") && !strcmp(getenv("E8_HALF"), "1");
     if (!plan_kept) return 2;
     if (e8_held[1] != e8_refusals[1] || e8_held[2] != e8_refusals[2]) return 3;
+    if (half_only) {  // M4-B1i: V26 with its first half
+        const bool ok = first_done && second_unmet;
+        printf("e8: first half %s, second half %s\n", first_done ? "COMPLETE" : "NOT COMPLETE",
+               second_unmet ? "refused as planned" : "NOT AS PLANNED (neither refused nor complete)");
+        return ok ? 0 : 1;
+    }
     printf("e8: %s\n", all ? "COMPLETE" : "NOT COMPLETE (V26 must not be the latest version, nor the exporter's default)");
     return all ? 0 : 1;
 #endif

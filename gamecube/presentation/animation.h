@@ -35,6 +35,9 @@ typedef enum {
     // (START/END) or the blocked move; stage = turns at the start (0 = until it
     // leaves the field).
     MSG_LIMIT_START, MSG_LIMIT_END, MSG_MOVE_BLOCKED,
+    // V26 recovery moves (docs/b1i-e8-first-half.md 5): subject = the Pokemon whose
+    // HP changed, amount = by how much, stage = +1 or -1 its direction (0: none).
+    MSG_WISH_HEAL, MSG_SEED_DAMAGE, MSG_SEED_HEAL, MSG_HP_SHARE,
 } MessageKind;
 
 typedef struct {
@@ -47,6 +50,7 @@ typedef struct {
     union {
         uint16_t ability;   // MSG_ABILITY*: source ability id (game-rendered label)
         uint16_t item;      // MSG_ITEM_*: the holder's item id (game-rendered label)
+        uint16_t amount;    // MSG_HEAL and the V26 messages: the HP gained or lost
     };
     uint8_t battler;    // MSG_ABILITY_UNSUPPORTED: roster index on subject.side
 } SceneMessage;
@@ -58,8 +62,11 @@ typedef struct {
     ScreenPoint offset;
     float hp;
     uint16_t max_hp;
-    uint8_t volatiles;  // BVF_* as presented (badges, hidden while semi-invulnerable)
+    uint8_t volatiles;  // BVF_* as presented (badges, hidden while semi-invulnerable), ACTOR_SEEDED
 } ActorFrame;
+// Presentation only (never sent to the GBA, whose flags end at BVF_MASK): V26 Leech Seed.
+#define ACTOR_SEEDED 0x80u
+_Static_assert(!(ACTOR_SEEDED & BVF_MASK), "ACTOR_SEEDED is not a protocol flag");
 
 typedef enum { ANIM_MESSAGE, ANIM_WAIT, ANIM_FADE, ANIM_ENTER, ANIM_ATTACK, ANIM_HIT, ANIM_HP, ANIM_FAINT, ANIM_SHIFT, ANIM_ROTATE, ANIM_WITHDRAW, ANIM_CONDITION, ANIM_VOLATILE,
                ANIM_WEATHER, ANIM_TERRAIN } AnimationKind;
@@ -74,7 +81,8 @@ typedef struct {
     SceneMessage message;
 } AnimationStep;
 
-// The longest sequence for one core event uses three steps.
+// The longest sequence for one core event uses three steps (a seed's loss, V26, four:
+// BC_RECOVERY_TURN_EVENTS counts more events than a turn can hold).
 #define ANIMATION_STEPS (3 * BC_MAX_EVENTS + 18)
 
 typedef struct {
@@ -93,6 +101,8 @@ void animation_init(BattleAnimation *a, const Battle *battle);
 void animation_intro(BattleAnimation *a, const BattleLayout *layout);
 void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventLog *log);
 bool animation_tick(BattleAnimation *a, const BattleLayout *layout);
+// A log that has played out: the badge of a Leech Seed that took hold (no event of its own) appears.
+void animation_settle(BattleAnimation *a, const Battle *battle);
 // An item whose record can put its name in a message (MSG_ITEM_*): its name label is fetched before the battle.
 bool animation_shows_item(const BattleItem *item);
 #endif

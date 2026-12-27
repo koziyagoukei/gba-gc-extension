@@ -552,7 +552,8 @@ void bc_wish_end_turn(Battle *b, const Position *order, unsigned count, EventLog
         const Position p = order[i];
         if (!due[p.side][p.slot]) continue;
         const BattleWish *w = &b->wish[p.side][p.slot];
-        bc_restore_hp(b, (BattleEvent){.kind = EV_HEAL, .user = p, .target = p, .move_id = w->move_id}, w->amount, log);
+        bc_restore_hp(b, (BattleEvent){.kind = EV_HEAL, .user = p, .target = p, .move_id = w->move_id,
+                                        .condition = BEFF_WISH}, w->amount, log);
     }
 }
 
@@ -570,11 +571,12 @@ void bc_seed_end_turn(Battle *b, const Position *order, unsigned count, EventLog
         if (!seeder || seeder->fainted) continue;
         unsigned amount = mon->max_hp / mon->vol.seed_divisor;
         if (!amount) amount = 1;
-        bc_apply_damage(b, (BattleEvent){.kind = EV_RESIDUAL, .user = source, .target = p, .move_id = move_id},
+        bc_apply_damage(b, (BattleEvent){.kind = EV_RESIDUAL, .user = source, .target = p, .move_id = move_id,
+                                          .condition = BEFF_SEED},
                         (uint16_t)amount, log);
         bc_item_hp_check(b, p, log);
-        bc_restore_hp(b, (BattleEvent){.kind = EV_DRAIN, .user = source, .target = source, .move_id = move_id},
-                      amount, log);
+        bc_restore_hp(b, (BattleEvent){.kind = EV_DRAIN, .user = source, .target = source, .move_id = move_id,
+                                        .condition = BEFF_SEED}, amount, log);
     }
 }
 

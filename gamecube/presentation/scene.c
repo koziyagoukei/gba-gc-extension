@@ -67,7 +67,11 @@ void battle_scene_play(const EventLog *log) {
     animation_play(&scene.animation, scene.layout, log);
 }
 
-bool battle_scene_tick(void) { return animation_tick(&scene.animation, scene.layout); }
+bool battle_scene_tick(void) {
+    const bool done = animation_tick(&scene.animation, scene.layout);
+    if (done) animation_settle(&scene.animation, scene.battle);
+    return done;
+}
 unsigned battle_scene_steps(void) { return scene.animation.count; }
 
 static void rect(ScreenRect r, uint32_t color) { render_rect(r.x, r.y, r.w, r.h, color); }
@@ -138,9 +142,10 @@ static void draw_hud(Position pos, const BattlerAnchor *a, const ActorFrame *f, 
     render_text(a->hp_text.x, a->hp_text.y, 1, UI_INK, "HP %u/%u", hp, b->max_hp);
     // Volatile badges (text only; no official art).
     const uint8_t v = f->volatiles;
-    if (v & (BVF_SUBSTITUTE | BVF_CONFUSED | BVF_CHARGING))
-        render_text(a->hud.x + a->hud.w - (compact ? 116 : 150), a->hp_text.y, 0.8f, UI_ROSE, "%s%s%s",
-                    v & BVF_SUBSTITUTE ? "SUB " : "", v & BVF_CONFUSED ? "CNF " : "", v & BVF_CHARGING ? "CHG" : "");
+    if (v & (BVF_SUBSTITUTE | BVF_CONFUSED | BVF_CHARGING | ACTOR_SEEDED))
+        render_text(a->hud.x + a->hud.w - (compact ? 116 : 150), a->hp_text.y, 0.8f, UI_ROSE, "%s%s%s%s",
+                    v & BVF_SUBSTITUTE ? "SUB " : "", v & BVF_CONFUSED ? "CNF " : "", v & ACTOR_SEEDED ? "SEED " : "",
+                    v & BVF_CHARGING ? "CHG" : "");
     const bool legacy_status = scene.battle->request->version < BATTLE_REQUEST_VERSION_CONDITIONS && b->status;
     if (f->condition || legacy_status) {
         art(ART_STATUS, (ScreenRect){a->status.x, a->status.y, 12, 12}, UI_GOLD);
@@ -281,12 +286,21 @@ static const char *message_text(const SceneMessage *msg) {
     case MSG_LIMIT_START:
     case MSG_LIMIT_END:
     case MSG_MOVE_BLOCKED: return limit_text(msg);
+    case MSG_WISH_HEAL: return "The wish came true!";
+    case MSG_SEED_DAMAGE: return "Its health is sapped by the seed!";
+    case MSG_SEED_HEAL: return "Regained HP from the seed.";
+    case MSG_HP_SHARE: return "The battlers shared their pain!";
     case MSG_NONE: return "";
     }
     return "";
 }
 
 static const char *const stat_names[] = {"ATK", "DEF", "SP. ATK", "SP. DEF", "SPEED", "ACCURACY", "EVASION"};
+
+static void draw_hp_change(const SceneMessage *msg, float x, float y) {
+    if (msg->stage && msg->amount) render_text(x, y, 1, UI_MUTED, "HP %c%u", msg->stage > 0 ? '+' : '-', msg->amount);
+    else render_text(x, y, 1, UI_MUTED, "HP unchanged");
+}
 
 static void draw_message(const BattleLayout *layout) {
     ui_panel(layout->command.x, layout->command.y, layout->command.w, layout->command.h, UI_EDGE, UI_MINT);
@@ -320,6 +334,9 @@ static void draw_message(const BattleLayout *layout) {
             render_text(x + 210, y + 28, 1, UI_MUTED, "%s %s%d", stat_names[msg->stat], msg->stage > 0 ? "+" : "",
                         msg->stage);
         }
+        // V26 (a request before it keeps the message it always had): the HP a heal gave.
+        if (msg->kind == MSG_HEAL && msg->amount && scene.battle->request->version >= BATTLE_REQUEST_VERSION_RECOVERY)
+            draw_hp_change(msg, x + 210, y + 28);
         if (msg->kind == MSG_MULTI_HIT)
             render_text(x + 210, y + 28, 1, UI_MUTED, "%d hit%s", msg->stage, msg->stage == 1 ? "" : "s");
         if (msg->condition)
@@ -373,6 +390,12 @@ static void draw_message(const BattleLayout *layout) {
             if (msg->stage) render_text(x + 440, y + 28, 1, UI_MUTED, "%d TURNS", msg->stage);
             else render_text(x + 440, y + 28, 1, UI_MUTED, "UNTIL SWITCH");
         }
+    } else if (msg->kind >= MSG_WISH_HEAL && msg->kind <= MSG_HP_SHARE) {  // V26: who, and by how much
+        const Battler *b = battler_at(msg->subject);
+        CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
+        if (name) draw_label(name, x, y + 27, 190, 23);
+        else render_text(x, y + 28, 1, UI_MUTED, "%s", msg->subject.side ? "Opponent" : "Player");
+        draw_hp_change(msg, x + 210, y + 28);
     } else if (msg->kind == MSG_ITEMS_NORMALIZED) {
         render_text(x, y + 28, 1, UI_MUTED, "Rules: %d held, %u not simulated. No item is used.", msg->stage,
                     msg->battler);

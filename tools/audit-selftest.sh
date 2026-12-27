@@ -378,6 +378,36 @@ ok "E8: battles that play no turn never pass"  pass e8_rc noturn 0 "cases 0/107"
 e8_tree nowrite 'memcpy(e, p->bad' 'if (0) memcpy(e, p->bad'
 e8_nowrite() { sed -i 's/^            ++e8_patched;$//' "$out/e8-nowrite/gamecube/battle/battle_e8_test.inc"; e8_rc nowrite 3 "nothing written" ""; }
 ok "E8: a refusal whose bytes were not written" pass e8_nowrite
+# M4-B1i: E8_HALF=1 passes only with the first half complete and the second refused as a whole.
+e8_half() {  # $1 = tree, $2 = file, $3 = old text, $4 = new text, $5 = exit code, $6 = text
+    e8_tree "$1" "" ""
+    [ -z "$2" ] || python3 -I - "$out/e8-$1/$2" "$3" "$4" <<'PY' || return 1
+import sys
+p, old, new = sys.argv[1:4]
+s = open(p).read()
+if s.count(old) != 1: sys.exit("text not found once")
+open(p, "w").write(s.replace(old, new))
+PY
+    local rc=0
+    (cd "$out/e8-$1" && TMPDIR=$PWD/tmp E8_HALF=1 ./tools/e8-tests.sh) > "$out/e8.txt" 2>&1 || rc=$?
+    tail -5 "$out/e8.txt"
+    [ $rc = "$5" ] && grep -q -- "$6" "$out/e8.txt"
+}
+ok "E8 first half complete, second refused"     pass e8_half half "" "" "" 0 "second half refused as planned"
+ok "E8: Rest accepted without its rules"        pass e8_half resthalf protocol/battle_protocol.c \
+    '    default:
+        return false;
+    }
+}
+
+bool battle_move_effects_valid_for' '    default:
+        return true;
+    }
+}
+
+bool battle_move_effects_valid_for' 3 "REFUSAL NOT HELD"
+ok "E8: a refusal for another reason"           pass e8_half reason gamecube/battle/battle_core.c \
+    'if (!format) return BI_RECOVERY_FORMAT;' 'if (!format) return BI_CONDITIONS;' 1 "reason proven 29/31"
 
 echo "== ROM comparison (rom_compare.py)"
 python3 -I - "$out" <<'EOF'

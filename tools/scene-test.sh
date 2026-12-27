@@ -16,7 +16,7 @@ B=""
 for f in battle_core.c battle_effects.c battle_abilities.c battle_modifiers.c battle_field.c battle_items.c; do
     B="$B gamecube/battle/$f"
 done
-cc -std=c11 -O1 -g -Wall -Wextra -Werror -Wno-unused-function -Iprotocol -Igamecube/battle -Igamecube/presentation \
+cc -std=c11 -O1 -g -Wall -Wextra -Werror -Wno-unused-function -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle -Igamecube/presentation \
     -Igamecube/presentation/test_stub -Igamecube/companion ${SANITIZE:-} $P $B gamecube/presentation/layout.c \
     gamecube/presentation/animation.c "$scene" gamecube/presentation/scene_test.c -o "$out/scene-test"
 "$out/scene-test"

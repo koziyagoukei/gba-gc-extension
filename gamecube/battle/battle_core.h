@@ -170,6 +170,8 @@ typedef enum { EV_MOVE_USED, EV_MISS, EV_DAMAGE, EV_NO_EFFECT, EV_FAINT, EV_FORF
               EV_LIMIT_END,           // end of turn, target's limit ended (limit_move as at its start)
               EV_MOVE_BLOCKED,        // user's chosen move did not run: condition = BLIM_PP, BLIM_DISABLED or
                                       // BLIM_TAUNT (no PP paid, a charging move is cancelled)
+              // V26 also: a due Wish is EV_HEAL, a Leech Seed's loss EV_RESIDUAL and its heal EV_DRAIN, each with
+              // condition = the BEFF_* kind (no BST_* status has these numbers) and the move's id.
               // V26 (docs/b1i-e8-first-half.md 4): one side of Pain Split, the user's event first, then the
               // target's: amount = the change, stage = -1, 0 or +1 its direction, hp_after. Not damage, not a heal.
               EV_HP_SHARE

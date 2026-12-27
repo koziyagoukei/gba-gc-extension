@@ -38,6 +38,13 @@ static void volatile_step(BattleAnimation *a, Position target, uint8_t set, uint
     add(a, (AnimationStep){.kind = ANIM_VOLATILE, .target = target, .vol_set = set, .vol_clear = clear});
 }
 
+// The message, then the HP bar moves to the value the core reached (never computed here).
+static void hp_message(BattleAnimation *a, MessageKind kind, const BattleEvent *e, int8_t direction) {
+    message(a, (SceneMessage){.kind = kind, .subject = e->target, .stage = direction, .amount = e->amount}, 0);
+    add(a, (AnimationStep){.kind = ANIM_HP, .target = e->target, .hp = e->hp_after});
+    wait(a, 18);
+}
+
 static void reset_steps(BattleAnimation *a) {
     a->count = a->index = a->frame = 0;
     a->effect_visible = false;
@@ -151,6 +158,12 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
                                       .condition = e->condition}, 32);
             break;
         case EV_RESIDUAL:
+            if (e->condition == BEFF_SEED) {  // V26: Leech Seed takes its share
+                if (!battle_layout_anchor(layout, e->target)) break;
+                volatile_step(a, e->target, ACTOR_SEEDED, 0);
+                hp_message(a, MSG_SEED_DAMAGE, e, -1);
+                break;
+            }
             message(a, (SceneMessage){.kind = MSG_RESIDUAL, .subject = e->target, .condition = e->condition}, 0);
             add(a, (AnimationStep){.kind = ANIM_HP, .target = e->target, .hp = e->hp_after});
             wait(a, 18);
@@ -158,9 +171,12 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
         case EV_HEAL:
         case EV_DRAIN:
             if (!battle_layout_anchor(layout, e->target)) break;
-            message(a, (SceneMessage){.kind = e->kind == EV_HEAL ? MSG_HEAL : MSG_DRAIN, .subject = e->target}, 0);
-            add(a, (AnimationStep){.kind = ANIM_HP, .target = e->target, .hp = e->hp_after});
-            wait(a, 18);
+            hp_message(a, e->condition == BEFF_WISH ? MSG_WISH_HEAL : e->condition == BEFF_SEED ? MSG_SEED_HEAL :
+                          e->kind == EV_HEAL ? MSG_HEAL : MSG_DRAIN, e, 1);
+            break;
+        case EV_HP_SHARE:  // V26: one side of Pain Split; each has its own event, bar and message
+            if (!battle_layout_anchor(layout, e->target)) break;
+            hp_message(a, MSG_HP_SHARE, e, e->stage);
             break;
         case EV_PROTECT:
             message(a, (SceneMessage){.kind = MSG_PROTECT, .subject = e->user}, 32);
@@ -399,6 +415,16 @@ bool animation_tick(BattleAnimation *a, const BattleLayout *layout) {
         if (s->kind != ANIM_MESSAGE && s->kind != ANIM_VOLATILE) return false;
     }
     return true;
+}
+
+void animation_settle(BattleAnimation *a, const Battle *battle) {
+    if (!battle || battle->request->version < BATTLE_REQUEST_VERSION_RECOVERY) return;
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t slot = 0; slot < battle->sides[side].active_count && slot < BC_MAX_ACTIVE; ++slot) {
+            const Battler *b = battle_at(battle, (Position){side, slot});
+            if (b && !b->fainted && b->vol.seed_divisor) a->actor[side][slot].volatiles |= ACTOR_SEEDED;
+            else a->actor[side][slot].volatiles &= (uint8_t)~ACTOR_SEEDED;
+        }
 }
 
 bool animation_shows_item(const BattleItem *item) {
