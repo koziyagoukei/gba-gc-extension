@@ -44,6 +44,6 @@ if ! diff "$out/old-base.txt" "$out/old-head.txt" | head -n 20 || ! cmp -s "$out
     exit 1
 fi
 announced=$(tr -d '\r' < "$log" | sed -n 's/.*E8N_OLDREQUESTS .*count=\([0-9]*\).*/\1/p' | awk '{n += $1} END {print n + 0}')
-read=$(sed -n 's/^E8O_SUMMARY requests=\([0-9]*\).*/\1/p' "$out/old-head.txt")
+read=$(sed -n 's/^E8O_SUMMARY requests=\([0-9]*\) not_built=\([0-9]*\) .*/\1 \2/p' "$out/old-head.txt" | awk '{print $1 + $2}')
 echo "E8O V24/V25 requests, this core = $base: $(sed -n 's/^E8O_SUMMARY //p' "$out/old-head.txt") announced=$announced"
 [ "$announced" -gt 0 ] && [ "$read" -eq "$announced" ] || { echo "E8O FAIL not every announced request was read"; exit 1; }

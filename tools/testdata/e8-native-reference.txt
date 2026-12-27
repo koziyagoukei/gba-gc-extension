@@ -22,4 +22,8 @@ E8N_POS id=7453 b=0 slot=0 atk=0 def=2 seed=2 wish=0 type=1,1
 E8N_POS id=7453 b=1 slot=0 atk=0 def=2 seed=1 wish=0 type=1,1
 E8N_POS id=7453 b=2 slot=1 atk=0 def=2 seed=0 wish=0 type=1,1
 E8N_POS id=7453 b=3 slot=1 atk=0 def=3 seed=3 wish=0 type=1,1
+E8N_LIM id=7453 b=0 sel=3 calls=0 talk=-1 last=106 res=106
+E8N_LIM id=7453 b=1 sel=3 calls=0 talk=-1 last=106 res=106
+E8N_LIM id=7453 b=2 sel=3 calls=0 talk=-1 last=106 res=106
+E8N_LIM id=7453 b=3 sel=1 calls=0 talk=-1 last=106 res=106
 E8N_CASE id=7453 kind=play req=7450 turns=3 end=0 want=3 plan=201040000000.010101000000.010101000000.

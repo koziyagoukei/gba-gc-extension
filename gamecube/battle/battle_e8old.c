@@ -9,7 +9,8 @@
 //
 //   E8O id=N version=V init=E               the request was refused (battle_init)
 //   E8O id=N version=V seed=S turns=T outcome=O events=N hash=H
-//   E8O_SUMMARY requests=N refused=N battles=N turns=N
+//   E8O_SUMMARY requests=N not_built=N refused=N battles=N turns=N
+//     not_built: the exporter made none (built=0, a strict request it refuses itself)
 // Exit 1: no request, a request cut short, or no battle played.
 
 #include "battle_core.h"
@@ -23,7 +24,7 @@ enum { FIRST_ID = 30000, MAX_BYTES = 8192, SEEDS = 4, TURNS = 100 };
 static BattleRequest request;
 static Battle battle;
 static EventLog events;
-static unsigned refused, battles, turns, bad;
+static unsigned not_built, refused, battles, turns, bad;
 
 static uint32_t mix(uint32_t h, uint32_t v) {
     for (unsigned i = 0; i < 4; ++i) h = (h ^ (v >> (8 * i) & 0xff)) * 16777619u;
@@ -92,10 +93,13 @@ int main(void) {
         const char *req = strstr(line, "E8N_REQ id="), *hex = strstr(line, "E8N_HEX id=");
         if (req) {
             const char *l = strstr(req, "len=");
+            if (id >= FIRST_ID && got != len) ++bad;  // the one before was cut short
             id = (unsigned)atoi(req + 11);
             len = l ? (unsigned)atoi(l + 4) : 0;
             got = 0;
-            if (id >= FIRST_ID && (!len || len > MAX_BYTES)) ++bad;
+            if (id < FIRST_ID) continue;
+            if (strstr(req, "built=0")) ++not_built, len = 0;
+            else if (!len || len > MAX_BYTES) ++bad;
         } else if (hex && (unsigned)atoi(hex + 11) == id && id >= FIRST_ID) {
             const char *h = strstr(hex, "hex=");
             unsigned v;
@@ -103,10 +107,10 @@ int main(void) {
             if (got == len) {
                 ++requests;
                 run(id, bytes, len);
-                id = 0;
             }
         }
     }
-    printf("E8O_SUMMARY requests=%u refused=%u battles=%u turns=%u\n", requests, refused, battles, turns);
+    if (id >= FIRST_ID && got != len) ++bad;
+    printf("E8O_SUMMARY requests=%u not_built=%u refused=%u battles=%u turns=%u\n", requests, not_built, refused, battles, turns);
     return requests && battles && !bad ? 0 : 1;
 }

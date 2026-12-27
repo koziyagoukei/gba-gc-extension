@@ -436,7 +436,7 @@ ok "--identical: the same bytes"               pass rc_ "$out/rom-a" "$out/rom-a
 
 # The E8 native check on one plan of a real log: three turns in Double.
 N=tools/testdata/e8-native-reference.txt
-cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8native"
+cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8native"
 # The whole run also wants every move and the sets, so the case's own line decides.
 e8n() { sed "$1" "$N" | "$out/e8native" 1 0 > "$out/e8n.txt"; grep -q "id=7453 kind=play .*PASS" "$out/e8n.txt" && ! grep -q "duplicates=[1-9]\|bad_lines=[1-9]" "$out/e8n.txt"; }
 ok "E8 native: the plan as the game played it" pass e8n ""
@@ -454,6 +454,30 @@ ok "E8 native: another order"                  fail e8n "s/plan=2010/plan=0110/"
 ok "E8 native: the request is damaged"         fail e8n "/off=0 /s/hex=1a/hex=19/"
 ok "E8 native: part of the request is lost"    fail e8n "/off=700 /d"
 ok "E8 native: no case"                        fail e8n "/CASE/d"
+ok "E8 native: no line of the limits"          fail e8n "/LIM.*b=1/d"
+# Two turns of Sleep Talk with two candidates, locked in by a Choice item.
+T=tools/testdata/e8-native-talk.txt
+e8t() { sed "$1" "$T" | "$out/${2:-e8native}" 1 0 > "$out/e8t.txt"; grep -q "id=7892 kind=play .*PASS" "$out/e8t.txt" && ! grep -q "duplicates=[1-9]\|bad_lines=[1-9]" "$out/e8t.txt"; }
+ok "E8 native: Sleep Talk as the game played it" pass e8t ""
+ok "E8 native: it sleeps a turn longer"        fail e8t "/id=7892/s/status=1/status=2/"
+ok "E8 native: a candidate is missing"         fail e8t "/id=7892/s/calls=6/calls=2/"
+ok "E8 native: another slot can be chosen"     fail e8t "/id=7892/s/sel=1 calls=6/sel=3 calls=6/"
+ok "E8 native: the called move is the last"    fail e8t "/id=7892/s/last=214/last=106/"
+ok "E8 native: it called what it cannot"       fail e8t "/id=7892/s/last=214 res=106/last=214 res=33/"
+ok "E8 native: it called another one"          fail e8t "/id=7891/s/last=214 res=106/last=214 res=14/"
+ok "E8 native: the called move paid PP"        fail e8t "/id=7892/s/pp=8,30/pp=8,29/"
+# The same with a core that draws once too often, or once more to redraw the slot.
+for f in protocol gamecube/battle; do mkdir -p "$out/draw/$f"; cp "$f"/*.[ch] "$f"/*.inc "$out/draw/$f/" 2> /dev/null || true; done
+sed -i 's/    const uint8_t called = slots\[bc_next_random(b) % count\];/    (void)bc_next_random(b);\n&/' "$out/draw/gamecube/battle/battle_effects.c"
+cmp -s "$out/draw/gamecube/battle/battle_effects.c" gamecube/battle/battle_effects.c && { echo "the draw mutation does not apply"; exit 1; }
+(cd "$out/draw" && cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8draw")
+ok "E8 native: one draw too many"              fail e8t "" e8draw
+# The reader of older requests (battle_e8old.c); any request will do.
+cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8old.c -o "$out/e8old"
+e8o() { sed "s/id=7890/id=30001/;$1" "$T" | "$out/e8old" > "$out/e8o.txt"; }
+ok "E8 older requests: played"                 pass e8o ""
+ok "E8 older requests: cut short"              fail e8o "/off=1000 /d"
+ok "E8 older requests: none was built"         fail e8o "/HEX/d;s/built=1 len=1037/built=0 len=0/"
 
 echo "self-test: $passed as expected, $failed wrong"
 [ "$failed" = 0 ]
