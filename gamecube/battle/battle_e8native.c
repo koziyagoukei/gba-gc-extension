@@ -18,7 +18,8 @@
 //        Two things in the plans are random: whether a move lands (everything
 //        does in an Expansion battle test) and what Sleep Talk calls. So the
 //        seed is the first whose battle has no EV_MISS and calls, on every
-//        turn, the move the game called (E8N_LIM res= of that turn's case). Of
+//        turn, the move the game called (E8N_LIM res= of that turn's case; a called
+//        move that failed must have failed in the game too). Of
 //        two foes standing the game does not say which one it drew: there, and
 //        only there, a state that differs asks for another seed too. The
 //        battle is then run again: same seed, same events and same state.
@@ -342,8 +343,10 @@ static int calls_agree(const Case *c, unsigned turn, int print) {
         if (e->kind != EV_MOVE_USED || e->move_id != move_ids[TALK]) continue;
         const unsigned called = called_after(&log_, i), b = e->user.side + 2u * e->user.slot;
         const int res = t && t->lim[b].seen ? t->lim[b].res : -1;
-        // 0: another Pokemon stands there now. No call: the move itself, or 0xFFFF.
-        if (res == 0) talk_unnamed += print != 0;
+        // 0: another Pokemon stands there now. No call, or a called move that failed (Rest,
+        // asleep): the move itself, or 0xFFFF, which does not say which one it was.
+        const int fails = called && i + 2 < log_.count && log_.events[i + 2].kind == EV_FAIL;
+        if (res == 0 || (fails && res == 0xffff)) talk_unnamed += print != 0;
         else if (called ? res != (int)called : res != move_ids[TALK] && res != 0xffff) return 0;
     }
     return 1;
