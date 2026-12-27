@@ -172,6 +172,8 @@ typedef enum { EV_MOVE_USED, EV_MISS, EV_DAMAGE, EV_NO_EFFECT, EV_FAINT, EV_FORF
                                       // BLIM_TAUNT (no PP paid, a charging move is cancelled)
               // V26 also: a due Wish is EV_HEAL, a Leech Seed's loss EV_RESIDUAL and its heal EV_DRAIN, each with
               // condition = the BEFF_* kind (no BST_* status has these numbers) and the move's id.
+              // V26 EV_FAIL with condition BEFF_SLEEP_TALK (docs/b1j-e8-second-half.md 4): Sleep Talk
+              // drew a move this engine cannot run; move_id names it.
               // V26 (docs/b1i-e8-first-half.md 4): one side of Pain Split, the user's event first, then the
               // target's: amount = the change, stage = -1, 0 or +1 its direction, hp_after. Not damage, not a heal.
               EV_HP_SHARE
