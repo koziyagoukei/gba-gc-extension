@@ -237,9 +237,19 @@ static int plan_action(unsigned id, unsigned turn, unsigned b, unsigned act, Act
             a->target.pos = (Position){(uint8_t)((k ^ b ^ 1u) & 1), (uint8_t)(k >> 1)};
     }
     if (battle_validate_action(&battle, a)) return 1;
-    printf("E8N id=%u turn=%u battler=%u act=%02x refused by the GC command check (the game accepted it)\n", id, turn, b,
+    printf("E8N id=%u turn=%u battler=%u act=%02x FAIL the GC command check refused it (the game accepted it)\n", id, turn, b,
            act);
     return 0;
+}
+
+// The log just written: the HP it shows, the five moves in it, the hash; whether a move missed.
+static int follow(const Case *c, Shown *shown, Seen *seen, Play *r) {
+    int missed = 0;
+    for (unsigned i = 0; i < log_.count; ++i) missed |= log_.events[i].kind == EV_MISS;
+    r->ok &= shown_ok(shown, &log_, &battle, seen, c->id);
+    count_events(&log_, seen);
+    r->hash = hash_events(r->hash, &log_);
+    return missed;
 }
 
 static Play play(const Case *c, uint32_t seed, int quiet) {
@@ -271,17 +281,18 @@ static Play play(const Case *c, uint32_t seed, int quiet) {
         }
         log_.count = 0;
         battle_run_turn(&battle, actions, n, &log_);
+        // battle_replace starts the log again: each part is followed apart.
+        r.missed |= follow(c, &shown, &seen, &r);
         for (unsigned b = 0; b < 4; ++b) {
             const int who = hexval(p[8 + b]);
-            if (who > 0 && !battle_replace(&battle, (Position){(uint8_t)(b & 1), (uint8_t)(b >> 1)}, (uint8_t)who, &log_)) {
+            if (who <= 0) continue;
+            if (!battle_replace(&battle, (Position){(uint8_t)(b & 1), (uint8_t)(b >> 1)}, (uint8_t)who, &log_)) {
                 printf("E8N id=%u turn=%u battler=%u FAIL the replacement %d was refused\n", c->id, turns + 1, b, who);
                 r.ok = 0;
+                continue;
             }
+            follow(c, &shown, &seen, &r);
         }
-        for (unsigned i = 0; i < log_.count; ++i) r.missed |= log_.events[i].kind == EV_MISS;
-        r.ok &= shown_ok(&shown, &log_, &battle, &seen, c->id);
-        count_events(&log_, &seen);
-        r.hash = hash_events(r.hash, &log_);
         if (battle_pending_replacement(&battle, NULL) && battle.outcome == OUTCOME_NONE) {
             printf("E8N id=%u turn=%u FAIL the GC waits for a replacement the game did not ask for\n", c->id, turns + 1);
             r.ok = 0;
