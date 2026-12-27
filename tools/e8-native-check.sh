@@ -7,7 +7,7 @@
 # beside them; the battles of the newly strict sets are played by the GC's AI
 # and checked for consistency and reproducibility.
 #   tools/e8-native-check.sh LOG [MIN_CASES [MIN_SET_REQUESTS [BASE]]]
-#   (default: 374 = 172 turns of the 53 plans of the first half, 193 turns of
+#   (default: 375 = 172 turns of the 53 plans of the first half, 194 turns of
 #   the 52 plans of Rest and Sleep Talk, 8 refusals and 1 draw count; 59 set requests)
 # With BASE (a commit), the V24 and V25 requests in LOG of sets with recovery
 # moves are also played by this core and by BASE's, and must come out the same.
@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$1
-min=${2:-374}
+min=${2:-375}
 sets=${3:-59}
 base=${4:-}
 out=${TMPDIR:-/tmp}/gcx-e8-native
