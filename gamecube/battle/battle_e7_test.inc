@@ -858,8 +858,8 @@ static int test_v24_e7(void) {
     }
     // R6. A version the GC does not know.
     e7_single(&r, 100, none, 30, none, e7_limit_move(E7_LIMIT_TAUNT));
-    p = e7_patch(), p.version = BATTLE_REQUEST_VERSION_LATEST + 1;
-    e7_refuse("the version after the latest", &r, &p);
+    p = e7_patch(), p.version = BATTLE_REQUEST_VERSION_ACCEPTED + 1;
+    e7_refuse("the version after the accepted ones", &r, &p);
     // R7. The V24 move flag bit 7 under V23.
     e7_single(&r, 100, none, 30, none, wait_move());
     e7_slot3(&r, e7_limit_move(E7_LIMIT_ENCORE), 5);

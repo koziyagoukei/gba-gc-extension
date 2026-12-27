@@ -38,6 +38,9 @@ typedef enum {
     // V26 recovery moves (docs/b1i-e8-first-half.md 5): subject = the Pokemon whose
     // HP changed, amount = by how much, stage = +1 or -1 its direction (0: none).
     MSG_WISH_HEAL, MSG_SEED_DAMAGE, MSG_SEED_HEAL, MSG_HP_SHARE,
+    // V26 Sleep Talk (docs/b1j-e8-second-half.md 4): subject drew `move`, which
+    // the core cannot run. Only in a battle without strict moves.
+    MSG_CALL_UNSUPPORTED,
 } MessageKind;
 
 typedef struct {

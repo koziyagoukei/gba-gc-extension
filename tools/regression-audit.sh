@@ -12,8 +12,8 @@
 #     started and completed battles, the compared count, the feature's events
 #     (in total and per format), missing, duplicated or foreign lines, an
 #     early stop, the request version, and byte equality with BASE.
-#     V24, V25 and V26 (development build) relabelled corpora, the e7 and the e8
-#     corpus follow the same rules.
+#     V24, V25 and V26 (development build) relabelled corpora, the e7, the e8 and
+#     the e8sleep corpus follow the same rules.
 #  2. battle_test: the default suite must exit 0 and print each item suite's
 #     summary with the case and refusal counts below (a suite that runs fewer
 #     cases, or none, fails here even if it reports 0 failures).
@@ -110,6 +110,19 @@ for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitst
         $([ "$feature" = e7 ] && echo --refused-format 4) || fail=1
 done
 
+# The same two versions against BASE's own V24 and V25 (M4-B1j).
+echo "== V24 and V25 of BASE"
+for v in 24 25; do
+    if ! "$out/trace-base" "$v" 1 > /dev/null 2>&1; then echo "BASE has no V$v: not compared"; continue; fi
+    for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitstat e7; do
+        label=b$v-${feature:-default}
+        run "$label" ${feature:+-feature $feature} "$v"
+        python3 -I tools/trace_check.py "$out/head-$label.txt" "$out/base-$label.txt" --exit "$(cat "$out/head-$label.rc")" \
+            --base-exit "$(cat "$out/base-$label.rc")" --version "$v" ${feature:+--feature "$feature"} \
+            $([ "$feature" = e7 ] && echo --refused-format 4) || fail=1
+    done
+done
+
 # 1d. V26 (M4-B1i, in development): the build above is an ordinary one and must
 # refuse it; a development build plays every corpus relabelled V26 exactly as
 # V25. The e8 corpus (recovery moves beside the HP items) starts in Single and
@@ -139,6 +152,26 @@ set -e
 python3 -I tools/trace_check.py "$out/head-e8.txt" "$out/base-e8.txt" --exit "$(cat "$out/head-e8.rc")" \
     --base-exit "$(cat "$out/base-e8.rc")" --version 26 --feature e8 --refused-format 3,4 || fail=1
 if "$out/trace-dev" -feature e8 25 > /dev/null 2>&1; then echo "e8: V25 was not refused"; fail=1; fi
+# M4-B1j: Rest and Sleep Talk beside the action limits (e8sleep); and the first
+# half's corpus against BASE, if BASE can play it.
+set +e
+"$out/trace-dev" -feature e8sleep 26 > "$out/head-e8s.txt" 2>&1; echo $? > "$out/head-e8s.rc"
+"$out/trace-dev" -feature e8sleep 26 > "$out/base-e8s.txt" 2>&1; echo $? > "$out/base-e8s.rc"
+set -e
+python3 -I tools/trace_check.py "$out/head-e8s.txt" "$out/base-e8s.txt" --exit "$(cat "$out/head-e8s.rc")" \
+    --base-exit "$(cat "$out/base-e8s.rc")" --version 26 --feature e8sleep --refused-format 3,4 || fail=1
+if "$out/trace-dev" -feature e8sleep 25 > /dev/null 2>&1; then echo "e8sleep: V25 was not refused"; fail=1; fi
+if grep -q 'case BEFF_SEED:' "$out/base/protocol/battle_protocol.c"; then
+    cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -I"$out/base/protocol" -I"$out/base/gamecube/battle" \
+        $(for f in $P; do echo "$out/base/$f"; done) $(for f in $B; do echo "$out/base/gamecube/battle/$f"; done) \
+        "$out/base/gamecube/battle/battle_trace.c" -o "$out/trace-dev-base"
+    set +e
+    "$out/trace-dev-base" -feature e8 26 > "$out/base-e8b.txt" 2>&1; echo $? > "$out/base-e8b.rc"
+    set -e
+    printf 'first half as BASE: '
+    python3 -I tools/trace_check.py "$out/head-e8.txt" "$out/base-e8b.txt" --exit "$(cat "$out/head-e8.rc")" \
+        --base-exit "$(cat "$out/base-e8b.rc")" --version 26 --feature e8 --refused-format 3,4 || fail=1
+else echo "BASE has no recovery move: its V26 corpus is not compared"; fi
 
 gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Iprotocol -Igamecube/battle -Igamecube/presentation $P \
     $(for f in $B; do echo gamecube/battle/$f; done) gamecube/battle/battle_test.c -o "$out/battle_test"
@@ -165,6 +198,9 @@ fi
 if E7_VERSION=25 tools/e7-tests.sh > "$out/e7-25.txt" 2>&1 && grep -qF "121 cases, 121 started" "$out/e7-25.txt" &&
    grep -qF "28 refusals, 28 held" "$out/e7-25.txt"; then echo "at V25: $(tail -1 "$out/e7-25.txt")"
 else tail -3 "$out/e7-25.txt"; echo "e7 tests at V25: FAIL"; fail=1; fi
+if E7_VERSION=26 tools/e7-tests.sh > "$out/e7-26.txt" 2>&1 && grep -qF "121 cases, 121 started" "$out/e7-26.txt" &&
+   grep -qF "28 refusals, 28 held" "$out/e7-26.txt"; then echo "at V26 (development build): $(tail -1 "$out/e7-26.txt")"
+else tail -3 "$out/e7-26.txt"; echo "e7 tests at V26: FAIL"; fail=1; fi
 # 3. the checkers themselves: each must refuse a damaged run (tools/audit-selftest.sh)
 if tools/audit-selftest.sh > "$out/selftest.txt" 2>&1; then tail -1 "$out/selftest.txt"
 else cat "$out/selftest.txt"; echo "audit self-test: FAIL"; fail=1; fi

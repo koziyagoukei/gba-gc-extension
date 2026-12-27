@@ -371,10 +371,10 @@ static void add_weather(BattleRequest *r, uint32_t seed) {
 #endif
 
 // ------------------------------------------------------------- feature corpora
-enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_E7, F_E8, F_COUNT };
+enum { F_NONE, F_TERRAIN, F_ITEMS17, F_ITEMS18, F_ITEMS19, F_LIFE_ORB, F_SHELL_BELL, F_HELMET, F_HIT_STAT, F_E7, F_E8, F_E8_SLEEP, F_COUNT };
 static const struct { const char *name; uint8_t since; } features[F_COUNT] = {
     {"none", 11}, {"terrain", 16}, {"items17", 17}, {"items18", 18}, {"items19", 19},
-    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23}, {"e7", 24}, {"e8", 26},
+    {"lifeorb", 20}, {"shellbell", 21}, {"helmet", 22}, {"hitstat", 23}, {"e7", 24}, {"e8", 26}, {"e8sleep", 26},
 };
 static unsigned feature;
 
@@ -541,6 +541,13 @@ static BattleItem feature_item(unsigned which) {
         feature = F_E8;
         break;
     }
+    case F_E8_SLEEP: {  // V26: the action-limit items and the HP items beside Rest and Sleep Talk
+        static const uint8_t from[] = {F_E7, F_ITEMS18, F_ITEMS19, F_E7};
+        feature = from[rnd(4)];
+        it = feature_item(which);
+        feature = F_E8_SLEEP;
+        break;
+    }
 #endif
     default:
         it.cls = BICLASS_NONE;
@@ -640,6 +647,52 @@ static void add_recovery(BattleRequest *r) {
         }
     }
 }
+
+// V26 (second half): Rest and Sleep Talk as the exporter writes them
+// (docs/b1j-e8-second-half.md 3), beside the limits of V24 and a recovery move.
+static const uint16_t sleep_ids[] = {156, 214};
+static void add_sleep(BattleRequest *r) {
+    add_limits(r);
+    for (unsigned side = 0; side < 2; ++side) {
+        BattleEntry *e = side ? r->opponent : r->player;
+        const unsigned count = side ? r->opponent_count : r->player_count;
+        for (unsigned i = 0; i < count; ++i) {
+            const unsigned talk = rnd(4), rest = (talk + 1 + rnd(3)) % 4, third = rnd(4), which = rnd(5);
+            if (third != talk && third != rest) {
+                e[i].mon.moves[third] = recovery_move(which);
+                e[i].record.moves[third] = recovery_ids[which];
+            }
+            // A move the core cannot run stays a candidate (not under strict moves).
+            else if (rnd(3) == 0 && !(r->rules & RULE_STRICT_MOVES)) {
+                unsigned s = 0;
+                while (s == talk || s == rest) ++s;
+                e[i].mon.moves[s].unsupported = 1;
+            }
+            BattleMove m;
+            memset(&m, 0, sizeof m);
+            m.category = BCAT_STATUS;
+            m.target = BTARGET_SELF;
+            m.type = T_NORMAL;
+            m.effect_count = 1;
+            m.effects[0] = fx(BEFF_REST, BWHO_USER, 0, 0, 0, 3);
+            e[i].mon.moves[rest] = m;
+            e[i].record.moves[rest] = sleep_ids[0];
+            uint8_t mask = 0;
+            for (unsigned s = 0; s < 4; ++s) {
+                bool charge = false;
+                for (unsigned k = 0; k < e[i].mon.moves[s].effect_count; ++k) charge |= e[i].mon.moves[s].effects[k].kind == BEFF_CHARGE;
+                if (s != talk && !charge) mask |= (uint8_t)(1u << s);
+            }
+            m.move_flags = BMF_NO_ENCORE;
+            m.effects[0] = fx(BEFF_SLEEP_TALK, BWHO_USER, 0, mask, 0, 0);
+            e[i].mon.moves[talk] = m;
+            e[i].record.moves[talk] = sleep_ids[1];
+            assert(battle_move_effects_valid_for(&e[i].mon.moves[rest], BATTLE_REQUEST_VERSION_RECOVERY) &&
+                   battle_move_effects_valid_for(&m, BATTLE_REQUEST_VERSION_RECOVERY));
+            if (rnd(2) == 0) e[i].record.status = BATTLE_CONDITION(BST_SLEEP, 1 + rnd(4));
+        }
+    }
+}
 #endif
 
 static void add_feature(BattleRequest *r, uint32_t seed) {
@@ -655,6 +708,7 @@ static void add_feature(BattleRequest *r, uint32_t seed) {
 #endif
 #if defined(BATTLE_REQUEST_VERSION_RECOVERY)
     if (feature == F_E8) add_recovery(r);
+    if (feature == F_E8_SLEEP) add_sleep(r);
 #endif
 }
 
@@ -715,6 +769,10 @@ static unsigned feature_events(const Battle *b, const BattleRequest *r, const Ev
                  (e->kind == EV_DRAIN && e->condition == BEFF_SEED) ||
                  (e->kind == EV_RESIDUAL && e->condition == BEFF_SEED) ||
                  (e->kind == EV_HEAL && (e->move_id == recovery_ids[0] || e->move_id == recovery_ids[3]));
+            break;
+        case F_E8_SLEEP:  // a sleep of Rest, a move called by Sleep Talk
+            n += (e->kind == EV_STATUS && e->move_id == sleep_ids[0]) ||
+                 (e->kind == EV_MOVE_USED && i && e[-1].kind == EV_MOVE_USED && e[-1].move_id == sleep_ids[1]);
             break;
 #endif
         default:

@@ -318,5 +318,30 @@ int main(void) {
     versioned.version = BATTLE_REQUEST_VERSION_SWITCH_ORDER;
     animation_settle(&anim, &seeded);
     assert(!anim.actor[0][0].volatiles);
+    // V26 (M4-B1j): Sleep Talk and the move it calls are two move messages; one the core cannot run is
+    // named, not "it failed"; Rest shows the sleep and then the heal.
+    const EventLog sleep = {{
+        {.kind = EV_MOVE_USED, .user = {0, 0}, .target = {0, 0}, .move_id = 214},
+        {.kind = EV_MOVE_USED, .user = {0, 0}, .target = {1, 0}, .move_id = 33},
+        {.kind = EV_MOVE_USED, .user = {1, 0}, .target = {1, 0}, .move_id = 214},
+        {.kind = EV_MOVE_USED, .user = {1, 0}, .target = {1, 0}, .move_id = 118},
+        {.kind = EV_FAIL, .user = {1, 0}, .target = {1, 0}, .move_id = 118, .condition = BEFF_SLEEP_TALK},
+        {.kind = EV_FAIL, .user = {0, 0}, .target = {0, 0}, .move_id = 214},
+        {.kind = EV_STATUS, .user = {0, 0}, .target = {0, 0}, .move_id = 156, .condition = BST_SLEEP},
+        {.kind = EV_HEAL, .user = {0, 0}, .target = {0, 0}, .move_id = 156, .amount = 30, .hp_after = 60},
+    }, 8};
+    static const struct { MessageKind kind; uint8_t side; uint16_t move; } order[] = {
+        {MSG_MOVE, 0, 214}, {MSG_MOVE, 0, 33}, {MSG_MOVE, 1, 214}, {MSG_MOVE, 1, 118}, {MSG_CALL_UNSUPPORTED, 1, 118},
+        {MSG_FAIL, 0, 0}, {MSG_STATUS, 0, 0}, {MSG_HEAL, 0, 0}};
+    animation_play(&anim, single, &sleep);
+    at = 0;
+    for (unsigned i = 0; i < 900; ++i) {
+        const bool done = animation_tick(&anim, single);
+        const SceneMessage *m = &anim.message;
+        if (at + 1 < 8 && m->kind == order[at + 1].kind && m->move == order[at + 1].move && m->subject.side == order[at + 1].side) ++at;
+        assert(m->kind == order[at].kind && m->subject.side == order[at].side && m->move == order[at].move);
+        if (done) break;
+    }
+    assert(at == 7 && anim.actor[0][0].hp == 60);
     puts("presentation-test OK");
 }

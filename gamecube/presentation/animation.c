@@ -185,7 +185,11 @@ void animation_play(BattleAnimation *a, const BattleLayout *layout, const EventL
             message(a, (SceneMessage){.kind = MSG_PROTECTED, .subject = e->target}, 32);
             break;
         case EV_FAIL:
-            message(a, (SceneMessage){.kind = MSG_FAIL, .subject = e->user}, 32);
+            // V26: Sleep Talk drew a move the core cannot run: say so, with the move, not "it failed".
+            if (e->condition == BEFF_SLEEP_TALK)
+                message(a, (SceneMessage){.kind = MSG_CALL_UNSUPPORTED, .subject = e->user, .move = e->move_id}, 48);
+            else
+                message(a, (SceneMessage){.kind = MSG_FAIL, .subject = e->user}, 32);
             break;
         case EV_MULTI_HIT:
             message(a, (SceneMessage){.kind = MSG_MULTI_HIT, .subject = e->target, .stage = (int8_t)e->amount}, 30);

@@ -251,6 +251,7 @@ static const char *message_text(const SceneMessage *msg) {
     case MSG_PROTECT: return "Protected itself!";
     case MSG_PROTECTED: return "The attack was blocked!";
     case MSG_FAIL: return "But it failed!";
+    case MSG_CALL_UNSUPPORTED: return "This move is not simulated!";
     case MSG_MULTI_HIT: return "Hit multiple times!";
     case MSG_FLINCH: return "Flinched and couldn't move!";
     case MSG_CONFUSE: return "Became confused!";
@@ -396,6 +397,14 @@ static void draw_message(const BattleLayout *layout) {
         if (name) draw_label(name, x, y + 27, 190, 23);
         else render_text(x, y + 28, 1, UI_MUTED, "%s", msg->subject.side ? "Opponent" : "Player");
         draw_hp_change(msg, x + 210, y + 28);
+    } else if (msg->kind == MSG_CALL_UNSUPPORTED) {  // V26: who, and the move Sleep Talk drew
+        const Battler *b = battler_at(msg->subject);
+        CacheEntry *name = b ? battle_label(scene.build, &b->entry->record) : NULL;
+        if (name) draw_label(name, x, y + 27, 190, 23);
+        else render_text(x, y + 28, 1, UI_MUTED, "%s", msg->subject.side ? "Opponent" : "Player");
+        CacheEntry *move = battle_move_label(scene.build, msg->move);
+        if (move) draw_label(move, x + 210, y + 27, 220, 23);
+        else render_text(x + 210, y + 28, 1, UI_MUTED, "Move #%u", msg->move);
     } else if (msg->kind == MSG_ITEMS_NORMALIZED) {
         render_text(x, y + 28, 1, UI_MUTED, "Rules: %d held, %u not simulated. No item is used.", msg->stage,
                     msg->battler);

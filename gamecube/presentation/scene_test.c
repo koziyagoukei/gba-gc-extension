@@ -167,8 +167,10 @@ static bool limit_header(const char *h) {
 }
 static unsigned per_format[5];
 // V26 (M4-B1i): the recovery moves' messages shown, and the HP the HUD ends each log with.
-enum { R_ROOST, R_WISH, R_SHARE_UP, R_SHARE_DOWN, R_SHARE_SAME, R_SAP, R_SEED_LOSS, R_SEED_HEAL, R_COUNT };
+enum { R_ROOST, R_WISH, R_SHARE_UP, R_SHARE_DOWN, R_SHARE_SAME, R_SAP, R_SEED_LOSS, R_SEED_HEAL, R_REST, R_COUNT };
 static unsigned c_recovery[R_COUNT], c_hud, c_hud_wrong, c_seed_badge;
+// V26 (M4-B1j): moves called by Sleep Talk shown after it, and the drawn ones the core cannot run.
+static unsigned c_called, c_call_unsupported, c_talk_failed;
 
 #define FAIL(...) do { if (failures++ < 20) { printf("FAIL f=%u s=%u: ", format, seed); printf(__VA_ARGS__); puts(""); } } while (0)
 
@@ -195,7 +197,7 @@ static bool recovery_event(const BattleEvent *e, char header[64], char change[32
     } else if (e->kind == EV_HEAL && e->condition == BEFF_WISH) h = "The wish came true!", *count = R_WISH;
     else if (e->kind == EV_RESIDUAL && e->condition == BEFF_SEED) h = "Its health is sapped by the seed!", sign = -1, *count = R_SEED_LOSS;
     else if (e->kind == EV_DRAIN && e->condition == BEFF_SEED) h = "Regained HP from the seed.", *count = R_SEED_HEAL;
-    else if (e->kind == EV_HEAL) h = "HP was restored.", *count = e->move_id == recovery_ids[0] ? R_ROOST : e->move_id == recovery_ids[3] ? R_SAP : R_COUNT;
+    else if (e->kind == EV_HEAL) h = "HP was restored.", *count = e->move_id == recovery_ids[0] ? R_ROOST : e->move_id == recovery_ids[3] ? R_SAP : e->move_id == sleep_ids[0] ? R_REST : R_COUNT;
     else return false;
     snprintf(header, 64, "%s", h);
     if (sign && e->amount) snprintf(change, 32, "HP %c%u", sign > 0 ? '+' : '-', e->amount);
@@ -246,6 +248,9 @@ static void check_log(const BattleLayout *layout, const Battle *b, const EventLo
     // V26: the recovery messages the animation presents (the same text twice in a row is one panel).
     static struct { char header[64], change[32]; unsigned count; const PokemonRecord *who; } rec[BC_MAX_EVENTS];
     unsigned nr = 0, rseen = 0;
+    // V26: the moves Sleep Talk drew that the core cannot run.
+    uint16_t called[BC_MAX_EVENTS];
+    unsigned nc = 0, cseen = 0;
     const bool v26 = b->request->version >= BATTLE_REQUEST_VERSION_RECOVERY;
     for (unsigned i = 0; i < log->count && i < BC_MAX_EVENTS; ++i) {
         const BattleEvent *e = &log->events[i];
@@ -261,11 +266,14 @@ static void check_log(const BattleLayout *layout, const Battle *b, const EventLo
             if (battle_layout_anchor(layout, e->user)) { lim[nl].kind = (uint8_t)e->kind; lim[nl++].move = e->move_id; }
             continue;
         }
+        if (e->kind == EV_FAIL && e->condition == BEFF_SLEEP_TALK) called[nc++] = e->move_id;
         if (e->kind != EV_MOVE_USED) {
             if (e->kind == EV_FLINCH || e->kind == EV_RECHARGE || e->kind == EV_STATUS_BLOCK) ++c_no_move;
             continue;
         }
         if (!battle_layout_anchor(layout, e->target) || !battle_layout_anchor(layout, e->user)) continue;
+        if (v26 && i && e[-1].kind == EV_MOVE_USED && e[-1].move_id == sleep_ids[1]) ++c_called;
+        if (v26 && e->move_id == sleep_ids[1] && i + 1 < log->count && e[1].kind == EV_FAIL) ++c_talk_failed;
         expect[n++] = e->move_id;
         // what follows this use, up to the next one
         unsigned damage = 0;
@@ -342,6 +350,12 @@ static void check_log(const BattleLayout *layout, const Battle *b, const EventLo
                     if (rec[rseen].count < R_COUNT) ++c_recovery[rec[rseen].count];
                     ++rseen;
                 }
+            } else if (!strcmp(p.header, "This move is not simulated!")) {
+                if (cseen >= nc) FAIL("a drawn move not simulated beyond the %u in the log", nc);
+                else if (p.move != called[cseen]) FAIL("drawn move %u shown as label %d", called[cseen], p.move);
+                else if (!p.name || !knows(p.name, called[cseen])) FAIL("drawn move %u next to a Pokemon that does not know it", called[cseen]);
+                else ++c_call_unsupported;
+                ++cseen;
             } else if (!move_message) {
                 if (p.move >= 0) FAIL("move label %d under \"%s\"", p.move, p.header);
             } else if (seen >= n) {
@@ -369,6 +383,7 @@ static void check_log(const BattleLayout *layout, const Battle *b, const EventLo
     frames_total += frame;
     if (seen != n) FAIL("%u move messages for %u uses", seen, n);
     if (rseen != nr) FAIL("%u recovery messages for %u events", rseen, nr);
+    if (cseen != nc) FAIL("%u messages for %u drawn moves not simulated", cseen, nc);
     check_hud(layout, b, format, seed);
     if (lseen != nl) FAIL("%u limit messages for %u limit events", lseen, nl);
 }
@@ -458,7 +473,8 @@ static void play(uint8_t version, unsigned seeds, int mode) {
                 }
                 log.count = 0;
                 battle_run_turn(&b, actions, count, &log);
-                check_log(layout, &b, &log, format, seed, last_user, last_move, b.turn);
+                // A turn that ends the battle for want of a move the core can run is shown, never completed.
+                check_log(layout, &b, &log, format, seed, last_user, last_move, b.turn + (b.outcome == OUTCOME_UNSUPPORTED));
             }
         }
 }
@@ -479,6 +495,8 @@ int main(void) {
     play(24, 60, PLAIN);                                     // V24 action limits (Rotation refuses them)
     feature = F_E8;
     play(26, 150, PLAIN);                                    // V26 recovery moves (Single and Double)
+    feature = F_E8_SLEEP;
+    play(26, 150, PLAIN);                                    // V26 Rest and Sleep Talk beside the action limits
     feature = F_NONE;
     play(26, 20, PLAIN);                                     // V26 without them
     printf("scene move names: %u turns (single %u, double %u, triple %u, rotation %u), %u uses shown of %u, "
@@ -497,7 +515,9 @@ int main(void) {
            "seed badges %u; HUD HP checked %u, wrong %u\n", c_recovery[R_ROOST], c_recovery[R_WISH], c_recovery[R_SHARE_UP],
            c_recovery[R_SHARE_DOWN], c_recovery[R_SHARE_SAME], c_recovery[R_SAP], c_recovery[R_SEED_LOSS],
            c_recovery[R_SEED_HEAL], c_seed_badge, c_hud, c_hud_wrong);
-    bool recovered = c_seed_badge != 0;
+    printf("  V26 sleep: Rest %u, moves called by Sleep Talk %u, drawn but not simulated %u, Sleep Talk failed %u\n",
+           c_recovery[R_REST], c_called, c_call_unsupported, c_talk_failed);
+    bool recovered = c_seed_badge && c_called && c_call_unsupported && c_talk_failed;
     for (unsigned i = 0; i < R_COUNT; ++i) recovered &= c_recovery[i] != 0;
     const bool covered = recovered && c_limit_start && c_limit_end && c_blocked && c_limit_moves && unprompted_recharge && unprompted_release && c_miss && c_immune && c_multi && c_spread && c_fail && c_status && c_struggle && c_no_move &&
                          c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
