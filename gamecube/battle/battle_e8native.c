@@ -282,7 +282,11 @@ static Play play(const Case *c, uint32_t seed, int quiet) {
         log_.count = 0;
         battle_run_turn(&battle, actions, n, &log_);
         // battle_replace starts the log again: each part is followed apart.
-        r.missed |= follow(c, &shown, &seen, &r);
+        // A miss: not the battle the game played, nothing after it says anything.
+        if (follow(c, &shown, &seen, &r)) {
+            r.missed = 1;
+            return r;
+        }
         for (unsigned b = 0; b < 4; ++b) {
             const int who = hexval(p[8 + b]);
             if (who <= 0) continue;
