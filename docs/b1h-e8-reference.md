@@ -1,5 +1,7 @@
 # M4-B1h：E8の参照試験、GC失敗先行試験、V26の設計確定
 
+> 前半5技は実装済みです。結果は [M4-B1i](b1i-e8-first-half.md)。
+
 **E8の本体は実装していません。** 戦闘エンジン、Exporter本体、Request形式、APPの版は変えていません。
 GCは今もV25までのRequestしか受理せず、Exporterの既定の世代は3です。
 

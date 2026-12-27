@@ -13,7 +13,8 @@ param([Parameter(Mandatory)][string]$Out, [string]$Commit = 'HEAD', [int]$Builds
 $ErrorActionPreference = 'Stop'
 if ($Builds -lt 2) { throw 'at least 2 builds are compared' }
 $root = Split-Path $PSScriptRoot
-$id = (git -C $root rev-parse "$Commit^{commit}")
+# Not rev-parse "...^{commit}": the braces do not reach a msys2 git (devkitPro's) from PowerShell.
+$id = (git -C $root rev-list -n 1 $Commit)
 if ($LASTEXITCODE -ne 0) { throw "no such commit: $Commit" }
 $dirty = [bool](git -C $root status --porcelain --untracked-files=no)
 if ($dirty -and -not $IgnoreDirty) { throw 'uncommitted changes: commit them first (a changed tree is not a reproducible artifact)' }

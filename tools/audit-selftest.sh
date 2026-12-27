@@ -27,7 +27,9 @@
 # planned, a limit that never shows, no PP change, or a runner FAIL/INVALID
 # (e7_lab_expected.py). The E8 cases (M4-B1h): a group that is not run, a case
 # that plays no turn or compares less than planned, a refusal that writes
-# nothing, a case that passes without the feature (e8-tests.sh). ROM
+# nothing, a case that passes without the feature (e8-tests.sh). The E8 native
+# check (M4-B1i): a state, a turn count, a request or a plan that differs, a
+# state line missing or twice, no case at all (battle_e8native.c). ROM
 # comparison (rom_compare.py): a byte outside the build stamp, two stamps or
 # none, a stamp elsewhere than its symbol, another length.
 set -uo pipefail
@@ -436,6 +438,27 @@ ok "the stamp is not where sBuildStamp is"     fail rc_ "$out/rom-a" "$out/rom-b
 ok "another length"                            fail rc_ "$out/rom-a" "$out/rom-short"
 ok "--identical: stamps differ"                fail rc_ "$out/rom-a" "$out/rom-b" --identical
 ok "--identical: the same bytes"               pass rc_ "$out/rom-a" "$out/rom-a" --identical
+
+# The E8 native check on one plan of a real log: three turns in Double.
+N=tools/testdata/e8-native-reference.txt
+cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8native"
+# The whole run also wants every move and the sets, so the case's own line decides.
+e8n() { sed "$1" "$N" | "$out/e8native" 1 0 > "$out/e8n.txt"; grep -q "id=7453 kind=play .*PASS" "$out/e8n.txt" && ! grep -q "duplicates=[1-9]\|bad_lines=[1-9]" "$out/e8n.txt"; }
+ok "E8 native: the plan as the game played it" pass e8n ""
+ok "E8 native: another HP"                     fail e8n "s/hp=380/hp=379/"
+ok "E8 native: another PP"                     fail e8n "s/pp=27,0/pp=26,0/"
+ok "E8 native: another stat stage"             fail e8n "s/def=3 seed=3/def=2 seed=3/"
+ok "E8 native: the seed feeds another"         fail e8n "s/def=3 seed=3/def=3 seed=1/"
+ok "E8 native: a Wish pending"                 fail e8n "s/b=2 slot=1 atk=0 def=2 seed=0 wish=0/b=2 slot=1 atk=0 def=2 seed=0 wish=1/"
+ok "E8 native: another type"                   fail e8n "/b=1 /s/type=1,1/type=1,3/"
+ok "E8 native: a state line is missing"        fail e8n "/MON.*side=1 slot=1/d"
+ok "E8 native: a state line twice"             fail e8n "/POS.*b=3/p"
+ok "E8 native: no turn was played"             fail e8n "s/turns=3 end/turns=0 end/"
+ok "E8 native: a turn is missing"              fail e8n "s/turns=3 end=0 want=3/turns=2 end=0 want=2/"
+ok "E8 native: another order"                  fail e8n "s/plan=2010/plan=0110/"
+ok "E8 native: the request is damaged"         fail e8n "/off=0 /s/hex=1a/hex=19/"
+ok "E8 native: part of the request is lost"    fail e8n "/off=700 /d"
+ok "E8 native: no case"                        fail e8n "/CASE/d"
 
 echo "self-test: $passed as expected, $failed wrong"
 [ "$failed" = 0 ]

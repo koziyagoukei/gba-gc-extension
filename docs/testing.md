@@ -710,14 +710,37 @@ characters) into the ROM. Two builds of one source differ there only.
    not part of the date.** If the addresses of A and B differ, the code differs.
 4. Record both hashes: the file's and the masked one.
 
-With a fixed date the ROM is reproducible, without a source change:
+For verification and distribution, build the commit with its own date
+([M4-B1i, section 9](b1i-e8-first-half.md)): Frontier
+`tools/gc_reproducible_build.sh`, GC `tools/reproducible-dol.ps1`. By hand:
 
 ```sh
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) make -j8
 tools/rom_compare.py A.gba B.gba --identical      # every byte, for two such builds
 ```
 
-`make` does not see the variable change: delete
-`build/emerald/src/gc_companion_pokemon.o` first, or build from a clean object
-folder. Checked with arm-none-eabi-gcc 14.2.1 (WSL) only, two partial builds
+Since M4-B1i `make` recompiles the stamp when the variable changes; in older
+commits delete `build/emerald/src/gc_companion_pokemon.o` first. Checked with arm-none-eabi-gcc 14.2.1 (WSL) only, two partial builds
 and one from a clean object folder; another compiler may give other code.
+
+## M4-B1i: E8, first half ([results](b1i-e8-first-half.md))
+
+V26 is in development: these scripts build with `-DBATTLE_DEVELOPMENT`.
+
+```sh
+E8_HALF=1 tools/e8-tests.sh            # exit 0: the first half is complete, the second refused as planned
+SANITIZE=1 E8_HALF=1 tools/e8-tests.sh
+tools/e8-mutations.sh                  # 24 of 24 caught
+tools/regression-audit.sh 5948aa4      # V11-V25 unchanged; an ordinary build refuses V26; the e8 corpus
+tools/scene-test.sh                    # HP bars, messages and the SEED mark at V26
+tools/audit-selftest.sh                # 129 cases, 15 of them for the native check
+
+# Frontier (the test ELF needs baserom.gba)
+make check TESTS="GC E8 export"
+make check TESTS="GC E8 coverage"      # COVER26SET / COVER26 lines
+make check TESTS="GC E8 native" > native.txt
+tools/e8-native-check.sh native.txt    # GC, also with SANITIZE=1
+```
+
+`e8-tests.sh` without `E8_HALF=1` still exits 1 until Rest and Sleep Talk are
+done.

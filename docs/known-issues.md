@@ -481,11 +481,22 @@
 - Both sides switching by choice in one turn is confirmed in GC Native. The
   GC's AI never chooses to switch today, so it does not happen in play. AI
   switching is not part of this milestone.
-- Request V26 and the seven E8 moves (Roost, Wish, Pain Split, Strength Sap,
-  Leech Seed, Rest, Sleep Talk) are specified and tested failing first
-  ([E8 reference](b1h-e8-reference.md)), not implemented: the GC refuses V26
-  and the exporter sends these moves as unsupported.
-- Pain Split can target an ally in Expansion. The GC's command screen offers
-  no ally for any single-target move, so that use will not be available.
+- Request V26 is in development ([M4-B1i](b1i-e8-first-half.md)): Roost, Wish,
+  Pain Split, Strength Sap and Leech Seed run in Single and Double, but only in
+  a `BATTLE_DEVELOPMENT` or test build. Rest and Sleep Talk are not
+  implemented. An ordinary build refuses V26, and battles export V12 or less.
+- Pain Split, Strength Sap and Leech Seed can target an ally in Expansion. The
+  GC offers and accepts no ally for a single-target move, so that use is not
+  available.
+- No own message for "was seeded" or "made a wish" (the move's name is shown),
+  and the type Roost takes away is not shown. The SEED mark appears once the
+  turn's log has been played.
+- Expansion keeps one hit's damage in an s16: above 32,767 it wraps around. The
+  GC does not copy this. It takes stats no real set has (Attack 999 against
+  Defense 1).
+- Six Battle Frontier sets name no ability (114-116 Gengar, 174-176 Eevee): the
+  game draws one each time. Set 114 is fully strict with Levitate and not with
+  Cursed Body, so the count of 223 assumes Levitate.
 - The release ROM holds its build time (20 bytes). Compare ROMs with
-  `tools/rom_compare.py`, or build with `SOURCE_DATE_EPOCH` (testing.md).
+  `tools/rom_compare.py`, or build with Frontier's
+  `tools/gc_reproducible_build.sh` (testing.md).
