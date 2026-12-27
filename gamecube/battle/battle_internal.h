@@ -6,6 +6,9 @@
 
 #include "battle_core.h"
 
+#ifdef BATTLE_TRACE_RNG
+void battle_rng_drawn(const Battle *battle, uint32_t value);  // the test's: called at every draw
+#endif
 uint32_t bc_next_random(Battle *battle);
 bool bc_conditions_enabled(const Battle *battle);
 bool bc_has_type(const Battler *mon, uint8_t type);
@@ -49,6 +52,8 @@ unsigned bc_restore_hp(Battle *battle, BattleEvent event, unsigned amount, Event
 void bc_share_hp(Battle *battle, BattleEvent event, unsigned hp, EventLog *log);
 // V26 end of turn: the due Wishes, then (after the item block) the Leech Seeds, in `order`.
 bool bc_recovery_enabled(const Battle *battle);
+// V26 Sleep Talk: the slots of its record (BEFF_SLEEP_TALK) that may be called now.
+uint8_t bc_callable_slots(const Battle *battle, const Battler *mon, const BattleEffect *talk);
 void bc_wish_end_turn(Battle *battle, const Position *order, unsigned count, EventLog *log);
 void bc_seed_end_turn(Battle *battle, const Position *order, unsigned count, EventLog *log);
 uint8_t bc_first_target(uint8_t mask);

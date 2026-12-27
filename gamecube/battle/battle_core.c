@@ -7,6 +7,9 @@ uint32_t bc_next_random(Battle *b) {
     x ^= x << 13;
     x ^= x >> 17;
     x ^= x << 5;
+#ifdef BATTLE_TRACE_RNG  // test builds: how many draws, and between which events (tools/e8-tests.sh, e8-native-check.sh)
+    battle_rng_drawn(b, x);
+#endif
     return b->rng = x;
 }
 
@@ -28,6 +31,7 @@ const char *battle_init_error_name(int error) {
     case BI_ROTATION_LIMITS: return "V24: an action limit in a Rotation battle";
     case BI_RECOVERY_FORMAT: return "V26: a recovery move in a Triple or Rotation battle";
     case BI_RECOVERY_TYPE: return "V26: a recovery move's type out of range";
+    case BI_CALLED_SLOTS: return "V26: Sleep Talk may call itself, an empty slot or a charging move";
     }
     return "unknown";
 }
@@ -299,6 +303,28 @@ uint8_t battle_usable_moves(const Battle *b, const Battler *x) {
 
 bool bc_recovery_enabled(const Battle *b) { return b->request->version >= BATTLE_REQUEST_VERSION_RECOVERY; }
 
+// V26 Sleep Talk: the slots it may call, as the reference draws them
+// (GetSleepTalkMove): those of the record without the ones a limit forbids now.
+// PP and a Choice lock do not count.
+uint8_t bc_callable_slots(const Battle *b, const Battler *x, const BattleEffect *talk) {
+    const uint8_t item_limit = bc_item_move_limit(b, x);
+    uint8_t mask = 0;
+    for (unsigned i = 0; i < 4; ++i)
+        if ((talk->arg0 & (1u << i)) && !(slot_limits(b, x, i, item_limit) & ~(BLIM_PP | BLIM_CHOICE)))
+            mask |= (uint8_t)(1u << i);
+    return mask;
+}
+
+// Every slot Sleep Talk may call holds a move that is neither Sleep Talk nor a
+// charging move (the reference calls none, so the engine never has to).
+static bool called_slots_valid(const Battler *x, uint8_t slots) {
+    for (unsigned i = 0; i < 4; ++i)
+        if ((slots & (1u << i)) && (!x->move_ids[i] || bc_move_has_effect(&x->moves[i], BEFF_SLEEP_TALK) ||
+                                    bc_move_has_effect(&x->moves[i], BEFF_CHARGE)))
+            return false;
+    return true;
+}
+
 // V26: the recovery moves have a reference in Single and Double only, and
 // name types the decoder cannot check (it checks the bytes of one move).
 static int recovery_check(const Battle *b) {
@@ -316,6 +342,8 @@ static int recovery_check(const Battle *b) {
                     if (((e->kind == BEFF_ROOST || e->kind == BEFF_SEED) && e->arg0 >= r->type_count) ||
                         (e->kind == BEFF_ROOST && e->arg2 >= r->type_count))
                         return BI_RECOVERY_TYPE;
+                    if (e->kind == BEFF_SLEEP_TALK && !called_slots_valid(&b->sides[side].battlers[i], e->arg0))
+                        return BI_CALLED_SLOTS;
                 }
             }
     return BI_OK;
@@ -827,7 +855,9 @@ void bc_cure_status(Battler *mon, BattleEvent ev, EventLog *log) {
 }
 
 // paralysis: false for the sleep/freeze check, true for the paralysis check.
-static bool blocked_by_status(Battle *b, Position user, bool paralysis, EventLog *log) {
+// asleep_too: the move also runs asleep (V26 Sleep Talk): the counter goes down
+// all the same, and a user it wakes is awake for the move.
+static bool blocked_by_status(Battle *b, Position user, bool paralysis, bool asleep_too, EventLog *log) {
     Battler *mon = bc_mutable_at(b, user);
     const uint8_t kind = bc_status_kind(b, mon);
     if (paralysis != (kind == BST_PARALYSIS)) return false;
@@ -840,6 +870,7 @@ static bool blocked_by_status(Battle *b, Position user, bool paralysis, EventLog
             bc_cure_status(mon, ev, log);
             return false;
         }
+        if (asleep_too) return false;
     } else if (kind == BST_FREEZE) {
         if (bc_next_random(b) % 100u < rules->thaw_percent) {
             bc_cure_status(mon, ev, log);
@@ -1201,16 +1232,17 @@ static void continue_turn(Battle *b, EventLog *log) {
         Position target = action->action.target.pos;
         const bool limits = battle_limits_enabled(b) && action->action.kind == ACT_MOVE;
         if (limits) encore_redirect(b, user, &slot, &target);
+        const bool asleep_too = limits && bc_recovery_enabled(b) && bc_move_has_effect(&mon->moves[slot], BEFF_SLEEP_TALK);
         if (mon->vol.recharge) {
             bc_emit(log, (BattleEvent){.kind = EV_RECHARGE, .user = user, .target = user});
             // ACT-002: BattleScript_MoveUsedMustRecharge ends with moveendall (V19).
             bc_items_after_action(b, user, false, NULL, log);
-        } else if (blocked_by_status(b, user, false, log) ||
+        } else if (blocked_by_status(b, user, false, asleep_too, log) ||
                    (limits && move_blocked(b, user, slot, BLIM_PP, log)) ||
                    (mon->vol.flinched && (bc_emit(log, (BattleEvent){.kind = EV_FLINCH, .user = user, .target = user}), true)) ||
                    (limits && (move_blocked(b, user, slot, BLIM_DISABLED, log) ||
                                move_blocked(b, user, slot, BLIM_TAUNT, log))) ||
-                   bc_confusion_check(b, user, log) || blocked_by_status(b, user, true, log)) {
+                   bc_confusion_check(b, user, log) || blocked_by_status(b, user, true, false, log)) {
             // A lost action breaks a Protect chain and cancels a charging move.
             mon->vol.protect_uses = 0;
             bc_cancel_charge(b, user, log);

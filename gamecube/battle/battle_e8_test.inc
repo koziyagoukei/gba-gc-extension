@@ -3,9 +3,9 @@
 // ---------------------------------------------------------------- M4-B1h: E8 recovery and sleep (failing first)
 //
 // Included by battle_test.c under GC_TEST_E8 only (tools/e8-tests.sh); the
-// default suite is unchanged. Request V26 (docs/b1h-e8-reference.md) does not
-// exist yet, so today every case is refused at its start: that is what M4-B1h
-// records. The expected values are the Expansion's, measured by the Frontier
+// default suite is unchanged. Written before request V26 existed
+// (docs/b1h-e8-reference.md); M4-B1i made the first half run, M4-B1j the
+// second. The expected values are the Expansion's, measured by the Frontier
 // tests test/battle/gc_e8_recovery_reference.c and gc_e8_sleep_reference.c; the
 // row names (R1 .. Z14, N1 .. N6) are theirs, and X rows are combinations with
 // what the GC already runs.
@@ -23,13 +23,14 @@
 // that is skipped, compares nothing or never uses its move is a failure.
 //
 // GC_TEST_E8_BASELINE plays the stand-ins themselves (V25, nothing patched):
-// every battle must start, which shows that the refusals of today are about
-// V26 and not about a bad request, and no case may pass there unless it is
+// every battle must start, and no case may pass there unless it is
 // marked as a guard, which shows that the comparisons need the feature.
 //
 // The first half (group 1: Roost, Wish, Pain Split, Strength Sap, Leech Seed)
-// and the second (group 2: Rest, Sleep Talk) finish separately; E8 is complete
-// only with both (exit status 0 of the whole run).
+// and the second (group 2: Rest, Sleep Talk) finish separately. Group 3 (C rows)
+// was added with the second half (M4-B1j): Sleep Talk calling the first half's
+// moves, a candidate the GC cannot run, the E7 limits, and the random numbers.
+// E8 is complete only with all three (exit status 0 of the whole run).
 
 enum {
     E8_V26 = 26,
@@ -184,6 +185,9 @@ static E8Row e8_rows[] = {
     {"Z13", 2, 10, NULL, 0, 0, 0}, {"Z14", 2, 5, NULL, 0, 0, 0},
     {"N4", 2, 1, NULL, 0, 0, 0}, {"N5", 2, 1, NULL, 0, 0, 0}, {"N6", 2, 1, NULL, 0, 0, 0},
     {"Y1", 2, 1, NULL, 0, 0, 0}, {"Y2", 2, 1, NULL, 0, 0, 0},
+    {"C1", 3, 5, NULL, 0, 0, 0}, {"C2", 3, 3, NULL, 0, 0, 0}, {"C3", 3, 2, NULL, 0, 0, 0}, {"C4", 3, 10, NULL, 0, 0, 0},
+    {"C5", 3, 8, NULL, 0, 0, 0}, {"C6", 3, 4, NULL, 0, 0, 0}, {"C7", 3, 2, NULL, 0, 0, 0}, {"C8", 3, 3, NULL, 0, 0, 0},
+    {"C9", 3, 1, NULL, 0, 0, 0},
 };
 enum { E8_ROWS = sizeof e8_rows / sizeof *e8_rows };
 
@@ -210,7 +214,7 @@ static struct {
     unsigned hidden;              // HP changes the event log does not show
     bool guard;                   // what it checks holds without the feature too
 } e8;
-static unsigned e8_total_planned[3], e8_total_done[3], e8_total_started[3], e8_total_battles[3];
+static unsigned e8_total_planned[4], e8_total_done[4], e8_total_started[4], e8_total_battles[4];
 static bool e8_verbose(void) { return getenv("E8_DEBUG") != NULL; }
 
 static bool e8_check_(const char *text, long got, long want) {
@@ -248,6 +252,12 @@ static void e8_end(unsigned checks, unsigned uses) {
 }
 
 static V20Run e8_run;
+// Every random number drawn in the last turn, by the number of events before it.
+static unsigned e8_drawn[256], e8_draws;
+void battle_rng_drawn(const Battle *b, uint32_t value) {
+    (void)value;
+    if (b == &e8_run.b && e8_draws < sizeof e8_drawn / sizeof *e8_drawn) e8_drawn[e8_draws++] = e8_run.log.count;
+}
 static bool e8_go_seed(const BattleRequest *r, uint32_t seed) {
     const E8Patch p = {.version = E8_V26};
     const unsigned before = e8_patched;
@@ -310,6 +320,7 @@ static void e8_turn_n(const Action *a, unsigned n) {
         Action forced;
         if (!battle_forced_action(b, a[i].user, &forced) && !battle_validate_action(b, &a[i])) ++e8.rejected;
     }
+    e8_draws = 0;
     battle_run_turn(b, a, n, &e8_run.log);
     e8_watch(before);
     if (b->turn == turn + 1 || battle_pending_pivot(b, NULL)) ++e8.advanced;
@@ -1785,14 +1796,335 @@ static void e8_second_combined(BattleRequest *r) {
     }
 }
 
+
+// The random numbers drawn right after Sleep Talk's own event and before the
+// next one: the slot, and the foe of a single-target move.
+static unsigned e8_talk_draws(void) {
+    unsigned n = 0, at = 0;
+    for (unsigned i = 0; i < e8_run.log.count && !at; ++i)
+        if (e8_run.log.events[i].kind == EV_MOVE_USED && e8_run.log.events[i].move_id == E8_TALK) at = i + 1;
+    for (unsigned i = 0; at && i < e8_draws; ++i) n += e8_drawn[i] == at;
+    return n;
+}
+static BattleItem e8_limit_item(unsigned kind) {  // Choice Band, Specs, Scarf, Assault Vest
+    BattleItem it = e8_band();
+    if (kind == 1) it.records[0].mod.stage = ST(BMOD_ATTACK, BCAT_SPECIAL);
+    if (kind == 2) it.records[0].mod.stage = ST(BMOD_SPEED, 0);
+    if (kind == 3) it.records[0].mod.stage = ST(BMOD_DEFENSE, BCAT_SPECIAL) | BMODF_DEFENDER, it.records[1].arg0 = BIML_NO_STATUS_MOVES;
+    return it;
+}
+static unsigned e8_candidates(void) {
+    const Battler *mon = e8_mon(0, 0);
+    for (unsigned i = 0; i < mon->moves[0].effect_count; ++i)
+        if (mon->moves[0].effects[i].kind == E8_BEFF_SLEEP_TALK)
+            return bc_callable_slots(&e8_run.b, mon, &mon->moves[0].effects[i]);
+    return 0xff;
+}
+// The AI, the menu and the command check on slot 0 of the player: 3 = all allow it, 0 = none does.
+static unsigned e8_talk_allowed(void) {
+    Action a;
+    bool ai = false;
+    for (unsigned i = 0; i < 64 && !ai; ++i) {
+        battle_choose_at(&e8_run.b, E8_P, &a);
+        ai = a.kind == ACT_MOVE && a.move_slot == 0;
+        if (!battle_validate_action(&e8_run.b, &a)) return 9;  // the AI's own choice must always be a legal one
+    }
+    a = e8_use(0, 0);
+    return (e8_sel(0, 0) & 1) + (battle_validate_action(&e8_run.b, &a) ? 2 : 0) + (ai ? 4 : 0);
+}
+
+static void e8_combinations(BattleRequest *r) {
+    const BattleMove scratch = e8_hit(40, R_NORMAL);
+    // C1: the first half's moves called: the effect is the move's own, only Sleep Talk pays, once.
+    for (unsigned k = 0; k < 5; ++k) {
+        e8_case("C1");
+        e8_talker(r, 4, k == 0 ? e8_wish() : k == 1 ? e8_split() : k == 2 ? e8_sap() : k == 3 ? e8_seed() : e8_roost(),
+                  k == 4 ? e8_hit(40, R_GROUND) : wait_move());
+        if (k == 4) e8_types(&r->player[0], R_FLYING, R_FLYING);
+        e8_slot(&r->player[0], 3, wait_move());
+        r->opponent[0].record.attack = 100;
+        if (e8_go(r)) {
+            e8_turn(e8_use(0, 0), k == 4 ? e8_use(1, 0) : e8_wait(1));
+            const unsigned hp = e8_hp(0, 0);  // Roost: on the ground for the slower Ground move
+            E8_OK(k == 4 ? hp > 100 && hp < 260 : hp == (k == 0 ? 100u : k == 1 ? 300u : k == 2 ? 200u : 162u));
+            E8_EQ(e8_hp(1, 0), k == 1 ? 300 : k == 3 ? 438 : 500);
+            E8_EQ(e8_mon(1, 0)->stat_stages[BSTAT_ATK], k == 2 ? -1 : 0);
+            E8_EQ(e8_mon(0, 0)->pp[0], 9);
+            E8_EQ(e8_mon(0, 0)->pp[1], 10);
+            E8_EQ(e8_mon(0, 0)->vol.last_move, E8_TALK);
+            if (k == 0) {  // the Wish comes at the end of the next turn; a second one called meanwhile fails
+                e8_turn(e8_use(0, 0), e8_wait(1));
+                E8_EQ(e8_events(EV_FAIL, E8_WISH), 1);
+                E8_EQ(e8_hp(0, 0), 260);
+                e8_turn(e8_use(0, 0), e8_wait(1));  // a new one: the last turn asleep
+                E8_EQ(e8_events(EV_FAIL, 0), 0);
+                E8_EQ(e8_hp(0, 0), 260);
+                e8_turn(e8_use(0, 3), e8_wait(1));
+                E8_EQ(e8_hp(0, 0), 320);
+                E8_EQ(e8_mon(0, 0)->pp[0], 7);
+                E8_EQ(e8_mon(0, 0)->pp[1], 10);
+            } else if (k == 3) {  // seeded already: the called seed fails, the drain goes on
+                e8_turn(e8_use(0, 0), e8_wait(1));
+                E8_EQ(e8_hp(1, 0), 376);
+                E8_EQ(e8_hp(0, 0), 224);
+            }
+        }
+        e8_end(k == 0 ? 13 : k == 3 ? 8 : 6, k == 0 ? 6 : k == 3 ? 4 : 2);
+    }
+    // C2: a move the GC cannot run stays in the draw (non-strict): as often as the others, both names, then a
+    // failure that names its reason. Alone, it is drawn every time. Strict moves refuse the Pokemon.
+    for (unsigned k = 0; k < 2; ++k) {
+        e8_case("C2");
+        unsigned bad = 0, ran = 0, marked = 0, pp = 0, draws = 0;
+        for (uint32_t seed = 1; seed <= E8_SEEDS; ++seed) {
+            e8_single(r, 100, 320, 100, e8_talk(k ? 2 : 6), 500, 500, 10, wait_move());
+            e8_status(&r->player[0], BST_SLEEP, 4);
+            e8_slot(&r->player[0], 1, scratch);
+            r->player[0].mon.moves[1].unsupported = 1;
+            if (!k) e8_slot(&r->player[0], 2, scratch);
+            r->rules &= (uint16_t)~RULE_STRICT_MOVES;
+            if (!e8_go_seed(r, seed * 7919)) continue;
+            e8_turn(e8_use(0, 0), e8_wait(1));
+            bad += e8_ran(0, 0, 1) == E8_HIT + 1 && e8_hp(1, 0) == 500;
+            ran += e8_ran(0, 0, 1) == E8_HIT + 2 && e8_hp(1, 0) < 500;
+            for (unsigned i = 0; i < e8_run.log.count; ++i)
+                marked += e8_run.log.events[i].kind == EV_FAIL && e8_run.log.events[i].move_id == E8_HIT + 1 &&
+                          e8_run.log.events[i].condition == E8_BEFF_SLEEP_TALK;
+            pp += e8_mon(0, 0)->pp[0] == 9 && e8_mon(0, 0)->pp[1] == 10;
+            draws += e8_talk_draws() == 1;
+        }
+        if (e8.started) {
+            E8_OK(k ? bad == E8_SEEDS : bad > 96 && ran > 96);
+            E8_EQ(bad + ran, E8_SEEDS);
+            E8_EQ(marked, bad);
+            E8_EQ(pp, E8_SEEDS);
+            E8_EQ(draws, E8_SEEDS);
+        }
+        e8_end(5, E8_SEEDS);
+    }
+    e8_case("C2");
+    e8_talker(r, 4, scratch, wait_move());
+    r->rules |= RULE_STRICT_MOVES;
+    if (e8_go(r)) {  // the control starts; the same with the candidate unsupported does not
+        static V20Run other;
+        const E8Patch p = {.version = E8_V26};
+        r->player[0].mon.moves[1].unsupported = 1;
+        E8_EQ(e8_try(&other.b, &other.log, r, &p, 7), E8_INIT);
+        E8_EQ(e8_init_error, BI_UNSUPPORTED_MOVE);
+        e8_turn(e8_use(0, 0), e8_wait(1));
+        E8_EQ(e8_ran(0, 0, 1), E8_HIT + 1);
+    }
+    e8_end(3, 1);
+    // C3: Protect called turn after turn: the called move keeps the count; a Sleep Talk that fails ends it.
+    for (unsigned k = 0; k < 2; ++k) {
+        e8_case("C3");
+        e8_talker(r, k ? 2 : 4, e8_guard_move(BEFF_PROTECT), scratch);
+        if (e8_go(r)) {
+            e8_turn(e8_use(0, 0), e8_use(1, 0));
+            E8_EQ(e8_events(EV_PROTECTED, 0), 1);
+            E8_EQ(e8_mon(0, 0)->vol.protect_uses, 1);
+            if (k) {
+                e8_turn(e8_use(0, 0), e8_use(1, 0));  // it wakes up: Sleep Talk fails
+                E8_EQ(e8_mon(0, 0)->vol.protect_uses, 0);
+            } else {
+                e8_mon(0, 0)->vol.protect_uses = 0;  // so that the second one surely works
+                e8_turn(e8_use(0, 0), e8_use(1, 0));
+                E8_EQ(e8_mon(0, 0)->vol.protect_uses, 1);
+            }
+        }
+        e8_end(3, 2);
+    }
+    // C4: the eight E7 limits on a sleeping Pokemon (Sleep Talk; an attack; a status move). Apart: whether Sleep Talk can
+    // be chosen (`sel`: every slot of the menu), which slots it may call, and which it did call. The AI, the menu and the
+    // command check agree on Sleep Talk (7 = all three allow it, 0 = none).
+    static const struct { uint8_t item, sel, calls, uses; } c4[10] = {
+        {1, 7, 6, 1}, {2, 7, 6, 1}, {3, 7, 6, 1},  // Choice Band, Specs, Scarf: free before a move
+        {4, 2, 2, 0},                              // Assault Vest: no status move, called ones included
+        {0, 2, 2, 0},                              // Taunt: as above
+        {0, 2, 2, 0},                              // Encore into the attack
+        {0, 5, 4, 1},                              // Disable on the attack
+        {0, 5, 4, 1},                              // Torment after the attack
+        {0, 6, 6, 0},                              // Disable on Sleep Talk
+        {1, 2, 6, 0},                              // Choice Band locked into the attack: the lock is not asked of a called move
+    };
+    for (unsigned k = 0; k < 10; ++k) {
+        e8_case("C4");
+        e8_single(r, 100, 320, 100, e8_talk(6), 500, 500, 10, wait_move());
+        e8_status(&r->player[0], BST_SLEEP, 4);
+        e8_slot(&r->player[0], 1, scratch);
+        e8_slot(&r->player[0], 2, wait_move());
+        if (c4[k].item) hold(&r->player[0], e8_limit_item(c4[k].item - 1u));
+        if (e8_go(r)) {
+            BattlerVolatiles *v = &e8_mon(0, 0)->vol;
+            if (k == 4) v->taunt_turns = 3;
+            if (k == 5) v->encore_turns = 3, v->encore_move = E8_HIT + 1;
+            if (k == 6) v->disable_turns = 3, v->disable_move = E8_HIT + 1;
+            if (k == 7) v->torment = true, v->last_move = E8_HIT + 1;
+            if (k == 8) v->disable_turns = 3, v->disable_move = E8_TALK;
+            if (k == 9) v->choice_move = E8_HIT + 1;
+            E8_EQ(e8_sel(0, 0), c4[k].sel);
+            E8_EQ(e8_candidates(), c4[k].calls);
+            E8_EQ(e8_talk_allowed(), c4[k].uses ? 7 : 0);
+            const Action other = e8_use(0, c4[k].sel & 2 ? 1 : 2);
+            e8_turn(c4[k].uses ? e8_use(0, 0) : other, e8_wait(1));
+            const unsigned called = e8_ran(0, 0, 1);
+            E8_EQ(called >= E8_HIT + 1 && called <= E8_HIT + 2 && (c4[k].calls >> (called - E8_HIT) & 1), c4[k].uses);
+            E8_EQ(e8_mon(0, 0)->pp[0], 10 - c4[k].uses);
+            E8_EQ(e8_slp(0), 3);
+        }
+        e8_end(6, c4[k].uses);
+    }
+    // C5: the random numbers of Sleep Talk: one for the slot (whatever the number of candidates), one more for the foe
+    // of a single-target move with two standing, none when it fails; then the called move draws as when it is chosen.
+    static const struct { uint8_t mask, left, foes, draws; bool spread; } c5[8] = {
+        {2, 4, 1, 1, false}, {14, 4, 1, 1, false}, {2, 0, 1, 0, false}, {0, 4, 1, 0, false},
+        {2, 4, 2, 2, false}, {2, 4, 2, 1, true}, {14, 4, 2, 2, false}, {2, 1, 1, 0, false}};
+    for (unsigned k = 0; k < 8; ++k) {
+        e8_case("C5");
+        e8.guard = c5[k].left < 2 && c5[k].mask;  // awake: any move draws as little
+        unsigned draws[2] = {0, 0};
+        for (unsigned direct = 0; direct < 2; ++direct) {
+            const BattleMove m = c5[k].spread ? v19_spread(40) : scratch;
+            if (c5[k].foes == 2) {
+                static const uint16_t v[4][3] = {{320, 320, 100}, {500, 500, 10}, {500, 500, 50}, {500, 500, 5}};
+                e8_double(r, v, (BattleMove[]){e8_talk(c5[k].mask), wait_move(), wait_move(), wait_move()});
+            } else {
+                e8_single(r, 100, 320, 100, e8_talk(c5[k].mask), 500, 500, 10, wait_move());
+            }
+            for (unsigned s = 1; s < 4; ++s) e8_slot(&r->player[0], s, m);
+            if (!direct && c5[k].left) e8_status(&r->player[0], BST_SLEEP, c5[k].left);
+            if (!e8_go(r)) continue;
+            const Action a[] = {e8_use(0, direct ? 1 : 0), v19_wait(1, 0), v19_wait(0, 1), v19_wait(1, 1)};
+            e8_turn_n(a, c5[k].foes == 2 ? 4 : 2);
+            draws[direct] = e8_draws;
+            if (!direct) E8_EQ(e8_talk_draws(), c5[k].draws);
+        }
+        // The rest of the turn draws as much as with the same move chosen awake (nothing at all if Sleep Talk failed).
+        const unsigned order = c5[k].foes == 2 ? 4 : 2;
+        E8_EQ(draws[0], c5[k].draws ? draws[1] + c5[k].draws : order);
+        E8_OK(draws[1] > order);
+        e8_end(3, 1);
+    }
+    // C6: Rest with several reasons to fail: the first one in the reference's order says why. Full HP before the
+    // ability; the ability before the terrain; called while asleep before all; nothing ever changes.
+    for (unsigned k = 0; k < 4; ++k) {
+        e8_case("C6");
+        e8_single(r, k == 0 || k == 3 ? 320 : 100, 320, 10, k == 3 ? e8_talk(2) : e8_rest(), 500, 500, 100, terrain_move(BTERRAIN_ELECTRIC));
+        if (k < 2) {
+            const BattleAbilityHook h = hk(BABIL_STATUS_IMMUNE, 1u << BST_SLEEP, 0, 0, 0, 0, 0, 0);
+            give(&r->player[0], hooks(15, 1, &h));
+        }
+        if (k == 2) e8_status(&r->player[0], BST_BURN, 0);
+        if (k == 3) e8_slot(&r->player[0], 1, e8_rest()), e8_status(&r->player[0], BST_SLEEP, 3);
+        if (e8_go(r)) {
+            e8_turn(e8_use(0, 0), e8_use(1, 0));
+            E8_EQ(e8_events(EV_FAIL, E8_REST), k == 0 || k == 3);
+            E8_EQ(e8_events(EV_ABILITY_BLOCK, 0), k == 1);
+            E8_EQ(e8_events(EV_TERRAIN_BLOCK, 0), k == 2);
+            E8_EQ(e8_hp(0, 0), k == 0 || k == 3 ? 320 : k == 1 ? 100 : 80);
+            E8_EQ(BATTLE_CONDITION_KIND(e8_mon(0, 0)->status), k == 2 ? BST_BURN : k == 3 ? BST_SLEEP : BST_NONE);
+        }
+        e8_end(5, k == 3 ? 2 : 1);
+    }
+    // C7: the sleep of another cause and Rest's are one state: the same counter, kept on the bench, down by one at each
+    // turn the Pokemon would act; what differs is only where the counter starts.
+    for (unsigned k = 0; k < 2; ++k) {
+        e8_case("C7");
+        e8.guard = k;  // no E8 move: the sleep the GC always had
+        e8_single(r, 100, 320, 100, e8_rest(), 500, 500, 10, wait_move());
+        e8_reserve(r, 0, 300, 300);
+        if (k) e8_status(&r->player[0], BST_SLEEP, 3);
+        if (e8_go(r)) {
+            e8_turn(k ? e8_switch(0, 0, 1) : e8_use(0, 0), e8_wait(1));
+            e8_turn(k ? e8_switch(0, 0, 0) : e8_switch(0, 0, 1), e8_wait(1));
+            if (!k) e8_turn(e8_switch(0, 0, 0), e8_wait(1));
+            E8_EQ(e8_slp(0), 3);
+            static const uint8_t slp[] = {2, 1, 0, 0};
+            for (unsigned t = 0; t < 4; ++t) {
+                e8_turn(e8_wait(0), e8_wait(1));
+                E8_EQ(e8_slp(0), slp[t]);
+                E8_EQ(e8_ran(0, 0, 0), t >= 2 ? 151 : 0);
+                E8_EQ(e8_mon(0, 0)->pp[1], t >= 2 ? 41 - (int)t : 40);
+            }
+            E8_EQ(e8_hp(0, 0), k ? 100 : 320);
+        }
+        e8_end(14, k ? 0 : 1);
+    }
+    // C8: a sleeper with nothing it may choose: Struggle is offered, sleep stops it, and every turn ends.
+    for (unsigned k = 0; k < 3; ++k) {
+        e8_case("C8");
+        e8.guard = true;
+        e8_single(r, 100, 320, 100, e8_talk(0), 500, 500, 10, wait_move());
+        e8_slot(&r->player[0], 1, e8_rest());
+        e8_status(&r->player[0], BST_SLEEP, 4);
+        if (k == 1) hold(&r->player[0], e8_limit_item(3));
+        if (e8_go(r)) {
+            if (k == 0) e8_mon(0, 0)->vol.taunt_turns = 5;
+            if (k == 2) e8_mon(0, 0)->pp[0] = e8_mon(0, 0)->pp[1] = 0;
+            E8_EQ(e8_sel(0, 0), 0);
+            E8_OK(battle_can_struggle(&e8_run.b, E8_P));
+            for (unsigned t = 0; t < 4; ++t) {
+                Action a;
+                battle_choose_at(&e8_run.b, E8_P, &a);
+                e8_turn(a, e8_wait(1));
+                E8_EQ(a.kind, ACT_STRUGGLE);
+                E8_EQ(e8_hp(1, 0) < 500, t == 3);
+            }
+        }
+        e8_end(10, 0);
+    }
+    // C9: no call within a call: in the AI's battles every Sleep Talk runs at most one other move, never itself, and
+    // pays one PP; the moves it calls pay none.
+    e8_case("C9");
+    {
+        unsigned talks = 0, deeper = 0, wrong_pp = 0, called = 0;
+        for (uint32_t seed = 1; seed <= 64; ++seed) {
+            e8_single(r, 120, 320, 100, e8_talk(14), 500, 500, 10, e8_talk(12));
+            e8_slot(&r->player[0], 1, e8_rest());
+            e8_slot(&r->player[0], 2, scratch);
+            e8_slot(&r->player[0], 3, e8_wish());
+            e8_slot(&r->opponent[0], 1, e8_rest());
+            e8_slot(&r->opponent[0], 2, scratch);
+            e8_slot(&r->opponent[0], 3, e8_split());
+            if (!e8_go_seed(r, seed)) continue;
+            for (unsigned t = 0; t < 30 && e8_run.b.outcome == OUTCOME_NONE; ++t) {
+                Action a[2];
+                unsigned pp[2];
+                for (uint8_t side = 0; side < 2; ++side) {
+                    battle_choose_at(&e8_run.b, (Position){side, 0}, &a[side]);
+                    pp[side] = 0;
+                    for (unsigned s = 0; s < 4; ++s) pp[side] += e8_mon(side, 0)->pp[s];
+                }
+                e8_turn(a[0], a[1]);
+                for (uint8_t side = 0; side < 2; ++side) {
+                    if (!e8_mon(side, 0) || !e8_ran(side, 0, 0)) continue;
+                    unsigned left = 0;
+                    for (unsigned s = 0; s < 4; ++s) left += e8_mon(side, 0)->pp[s];
+                    if (a[side].kind == ACT_MOVE) wrong_pp += left + 1 != pp[side];
+                    const bool talk = e8_ran(side, 0, 0) == E8_TALK;
+                    talks += talk;
+                    called += talk && e8_ran(side, 0, 1);
+                    deeper += e8_ran(side, 0, 1) == E8_TALK || e8_ran(side, 0, talk ? 2 : 1) != 0;
+                }
+            }
+        }
+        if (e8.started) {
+            E8_OK(talks > 200 && called > 50);
+            E8_EQ(deeper, 0);
+            E8_EQ(wrong_pp, 0);
+        }
+        e8_end(3, e8.uses);
+    }
+}
+
 // ============================================================== refusals
 
-static unsigned e8_refusals[3], e8_held[3], e8_proven[3];
+static unsigned e8_refusals[4], e8_held[4], e8_proven[4];
 
 // A request V26 must not accept. It holds if the battle does not start; its
 // reason is proven only if the same request with the right bytes starts (the
 // control) and the refusal comes from the stage it is meant for.
-// `why`: the core's error it must stop with (0: the decoder refuses, or the half is not implemented yet).
+// `why`: the core's error it must stop with (0: the decoder refuses).
 static void e8_refuse(uint8_t group, const char *name, const BattleRequest *bad, const E8Patch *p, E8Start stage,
                       int why, const BattleRequest *good) {
     static V20Run run;
@@ -1896,7 +2228,7 @@ static void e8_refusal_cases(BattleRequest *r) {
         e8_slot(&r->player[0], 0, e8_talk(k == 0 ? 3 : k == 1 ? 10 : 2));
         if (k == 2) e8_slot(&r->player[0], 1, charge_move(80, BSEMI_NONE));
         e8_refuse(2, k == 0 ? "Sleep Talk calls itself" : k == 1 ? "Sleep Talk calls an empty slot" :
-                                                                  "Sleep Talk calls a charging move", r, &right, E8_INIT, 0, &good);
+                                                                  "Sleep Talk calls a charging move", r, &right, E8_INIT, BI_CALLED_SLOTS, &good);
     }
     // Triple and Rotation: no reference. The exporter writes no E8 record there, and the core takes none.
     for (unsigned k = 0; k < 4; ++k) {
@@ -1925,12 +2257,13 @@ static int test_v26_e8(void) {
     e8_rest_cases(&r);
     e8_talk_cases(&r);
     e8_second_combined(&r);
+    e8_combinations(&r);
     e8_refusal_cases(&r);
 
     static const char *const half[] = {"", "first half (Roost, Wish, Pain Split, Strength Sap, Leech Seed)",
-                                       "second half (Rest, Sleep Talk)"};
-    bool plan_kept = true, all = true, baseline = true, first_done = false, second_unmet = false;
-    for (uint8_t g = 1; g <= 2; ++g) {
+                                       "second half (Rest, Sleep Talk)", "combinations (both halves, E7, random numbers)"};
+    bool plan_kept = true, all = true, baseline = true;
+    for (uint8_t g = 1; g <= 3; ++g) {
         unsigned rows = 0, rows_passed = 0, cases = 0, passed = 0, outside = 0, vacuous = 0;
         for (unsigned i = 0; i < E8_ROWS; ++i) {
             const E8Row *w = &e8_rows[i];
@@ -1969,26 +2302,15 @@ static int test_v26_e8(void) {
         if (common) printf("   of these cases: common HP base %u/%u, the moves' own %u/%u\n", common_passed, common,
                            passed - common_passed, cases - common);
         all = all && done;
-        if (g == 1) first_done = done;
-        // Not implemented yet: refused before any battle, so no case may pass and no reason can be shown.
-        else second_unmet = !passed && !e8_total_started[g] && e8_held[g] == e8_refusals[g] && !e8_proven[g];
         baseline = baseline && e8_total_started[g] == e8_total_battles[g] && passed == vacuous && e8_held[g] == e8_refusals[g];
     }
 #ifdef GC_TEST_E8_BASELINE
     printf("e8 baseline: %s\n", plan_kept && baseline ? "every battle is valid, no case passes without the feature (guards apart)" : "FAILED");
-    (void)first_done, (void)second_unmet;
     return plan_kept && baseline ? 0 : 1;
 #else
     (void)baseline;
-    const bool half_only = getenv("E8_HALF") && !strcmp(getenv("E8_HALF"), "1");
     if (!plan_kept) return 2;
     if (e8_held[1] != e8_refusals[1] || e8_held[2] != e8_refusals[2]) return 3;
-    if (half_only) {  // M4-B1i: V26 with its first half
-        const bool ok = first_done && second_unmet;
-        printf("e8: first half %s, second half %s\n", first_done ? "COMPLETE" : "NOT COMPLETE",
-               second_unmet ? "refused as planned" : "NOT AS PLANNED (neither refused nor complete)");
-        return ok ? 0 : 1;
-    }
     printf("e8: %s\n", all ? "COMPLETE" : "NOT COMPLETE (V26 must not be the latest version, nor the exporter's default)");
     return all ? 0 : 1;
 #endif

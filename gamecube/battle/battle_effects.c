@@ -492,6 +492,31 @@ static bool apply_roost(MoveContext *c, const BattleEffect *e, Position target) 
     return true;
 }
 
+// V26 Rest. The reference's order: already asleep (only when Sleep Talk calls
+// it), full HP, the user's own ability, then Electric and Misty Terrain; a
+// failure changes nothing. Then sleep in place of any other status, nothing
+// drawn, and the heal. The holder's status berry acts in the move's end.
+static bool apply_rest(MoveContext *c, const BattleEffect *e) {
+    Battler *mon = bc_mutable_at(c->b, c->user);
+    const BattleAbilityHook *a;
+    uint8_t terrain;
+    if (bc_status_kind(c->b, mon) == BST_SLEEP || mon->hp >= mon->max_hp) {
+        fail(c, c->user);
+    } else if ((a = bc_ability_status_immunity(c->b, c->user, BST_SLEEP))) {
+        bc_ability_block(c->b, c->log, c->user, c->user, a);
+    } else if ((terrain = bc_terrain_prevents(c->b, mon, BTKF_NO_SLEEP)) ||
+               (terrain = bc_terrain_prevents(c->b, mon, BTKF_NO_STATUS))) {
+        terrain_blocked(c, e, c->user, terrain);
+    } else {
+        mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2);
+        mon->sleep_start = e->arg2;
+        bc_emit(c->log, (BattleEvent){.kind = EV_STATUS, .user = c->user, .target = c->user, .move_id = c->id,
+                                      .condition = BST_SLEEP});
+        restore(c, c->user, mon->max_hp, EV_HEAL);
+    }
+    return true;
+}
+
 // V26 Wish: for the user's position. One at a time: a second fails until the first is due.
 static bool apply_wish(MoveContext *c, const BattleEffect *e) {
     BattleWish *w = &c->b->wish[c->user.side][c->user.slot];
@@ -599,6 +624,7 @@ static bool apply(MoveContext *c, const BattleEffect *e, Position target) {
     case BEFF_TERRAIN: return apply_terrain(c, e);
     case BEFF_LIMIT: return apply_limit(c, e, who);
     case BEFF_ROOST: return apply_roost(c, e, who);
+    case BEFF_REST: return apply_rest(c, e);
     case BEFF_WISH: return apply_wish(c, e);
     case BEFF_PAIN_SPLIT: return apply_pain_split(c, target);
     case BEFF_STAT_HEAL: return apply_stat_heal(c, e, target);
@@ -996,8 +1022,10 @@ bool bc_struggle_strike(Battle *b, Position user, Position target, const BattleM
     return landed;
 }
 
-static bool execute_move(Battle *b, Position user, uint8_t slot, Position selected, EventLog *log, bool *checked,
-                         BcMoveEnd *end) {
+// `caller`: V26 Sleep Talk, which called this move (NULL: chosen). A called move
+// pays no PP, is not the last move, and has the priority of its caller.
+static bool execute_move(Battle *b, Position user, uint8_t slot, const BattleMove *caller, Position selected,
+                         EventLog *log, bool *checked, BcMoveEnd *end) {
     Battler *a = bc_mutable_at(b, user);
     const BattleMove *m = &a->moves[slot];
     // V15: a move whose type follows the weather (Weather Ball) is that type for
@@ -1007,6 +1035,11 @@ static bool execute_move(Battle *b, Position user, uint8_t slot, Position select
     if (type != m->type) {
         typed = *m;
         typed.type = type;
+        m = &typed;
+    }
+    if (caller && m->priority != caller->priority) {
+        if (m != &typed) typed = *m;
+        typed.priority = caller->priority;
         m = &typed;
     }
     const uint16_t id = a->move_ids[slot];
@@ -1031,9 +1064,9 @@ static bool execute_move(Battle *b, Position user, uint8_t slot, Position select
         for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s)
             if (targets[side] & (1u << s))
                 if (count++ == 0) first = (Position){side, s};
-    if (!releasing) --a->pp[slot];
+    if (!releasing && !caller) --a->pp[slot];
     bc_emit(log, (BattleEvent){.kind = EV_MOVE_USED, .user = user, .target = first, .move_id = id});
-    if (battle_limits_enabled(b)) a->vol.last_move = id;  // V24: recorded with the PP (gLastMoves)
+    if (battle_limits_enabled(b) && !caller) a->vol.last_move = id;  // V24: recorded with the PP (gLastMoves)
     // First turn: charge (and maybe leave the field), unless the weather lets the
     // move act at once (V15: Solar Beam in sun).
     if (charge && !releasing && !bc_weather_skips_charge(b, charge)) {
@@ -1107,12 +1140,62 @@ static bool execute_move(Battle *b, Position user, uint8_t slot, Position select
     return c.pivot;
 }
 
+// V26 Sleep Talk (CancelerCallSubmove, GetSleepTalkMove). Its own part: the PP
+// and the last move are its own; awake, or with nothing to call, it fails.
+// Otherwise one draw picks the slot (each as likely) and, for a single-target
+// move with two foes to take, a second one the foe; then the called move runs
+// once, as any move. Which slots may be called is asked before Sleep Talk is
+// the last move (Torment looks at the move before it). A move this engine
+// cannot run stays in the draw, as in the reference: drawn, it fails, and the
+// event says why (EV_FAIL, condition BEFF_SLEEP_TALK). Strict moves refuse such
+// a Pokemon before the battle.
+static bool sleep_talk(Battle *b, Position user, uint8_t slot, const BattleEffect *talk, EventLog *log, bool *checked,
+                       BcMoveEnd *end) {
+    Battler *a = bc_mutable_at(b, user);
+    const uint8_t mask = bc_status_kind(b, a) == BST_SLEEP ? bc_callable_slots(b, a, talk) : 0;
+    const uint16_t id = a->move_ids[slot];
+    --a->pp[slot];
+    bc_emit(log, (BattleEvent){.kind = EV_MOVE_USED, .user = user, .target = user, .move_id = id});
+    a->vol.last_move = id;
+    if (!mask) {
+        a->vol.protect_uses = 0;
+        bc_emit(log, (BattleEvent){.kind = EV_FAIL, .user = user, .target = user, .move_id = id});
+        return false;
+    }
+    uint8_t slots[4];
+    unsigned count = 0;
+    for (uint8_t i = 0; i < 4; ++i)
+        if (mask & (1u << i)) slots[count++] = i;
+    const uint8_t called = slots[bc_next_random(b) % count];
+    const BattleMove *m = &a->moves[called];
+    if (!battle_move_supported(b->request, m)) {
+        a->vol.protect_uses = 0;
+        bc_emit(log, (BattleEvent){.kind = EV_MOVE_USED, .user = user, .target = user, .move_id = a->move_ids[called]});
+        bc_emit(log, (BattleEvent){.kind = EV_FAIL, .user = user, .target = user, .move_id = a->move_ids[called],
+                                   .condition = BEFF_SLEEP_TALK});
+        return false;
+    }
+    const uint8_t foe = 1 - user.side;
+    Position target = {foe, 0};
+    if ((m->target & BTARGET_CLASS_MASK) == BTARGET_SINGLE) {
+        const uint8_t foes = battle_target_mask(b, user, m, foe);
+        uint8_t stand[BC_MAX_ACTIVE];
+        count = 0;
+        for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s)
+            if (foes & (1u << s)) stand[count++] = s;
+        if (count) target.slot = stand[count > 1 ? bc_next_random(b) % count : 0];
+    }
+    return execute_move(b, user, called, &a->moves[slot], target, log, checked, end);
+}
+
 // Every path of a move ends with the reference's move end (V19 item checks;
 // nothing earlier).
 bool bc_execute_move(Battle *b, Position user, uint8_t slot, Position selected, EventLog *log) {
     bool checked = false;
     BcMoveEnd end = {0};  // no origin: the move ended early (charge, Protect, no target ...)
-    const bool pivot = execute_move(b, user, slot, selected, log, &checked, &end);
+    const BattleEffect *talk = find_effect(&battle_at(b, user)->moves[slot], BEFF_SLEEP_TALK);
+    const bool pivot = talk ? sleep_talk(b, user, slot, talk, log, &checked, &end) :
+                              execute_move(b, user, slot, NULL, selected, log, &checked, &end);
     bc_items_after_action(b, user, checked, &end, log);  // before the pivot's switch
     return pivot;
 }

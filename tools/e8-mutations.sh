@@ -1,8 +1,7 @@
 #!/bin/bash
-# Mutation check of the V26 recovery moves, first half (M4-B1i,
-# docs/b1i-e8-first-half.md): each mutation breaks one rule in a copy of the
-# tree, and `E8_HALF=1 tools/e8-tests.sh` must then FAIL after running its
-# cases. One it still passes, one that does not build, or one whose text is
+# Mutation check of the V26 recovery moves (M4-B1i and M4-B1j,
+# docs/b1j-e8-second-half.md 7): each mutation breaks one rule in a copy of the
+# tree, and tools/e8-tests.sh must then FAIL after running its cases. One it still passes, one that does not build, or one whose text is
 # not found (the code moved) fails this script.
 #
 #   tools/e8-mutations.sh
@@ -23,9 +22,9 @@ if s.count(old) != 1:
 open(p, "w").write(s.replace(old, new))
 PY
     then echo "NOT APPLIED $1 (text not found once)"; return; fi
-    if (cd "$tree" && TMPDIR="$tree/tmp" E8_HALF=1 E8_DEBUG=1 ./tools/e8-tests.sh > "$out/$1.txt" 2>&1); then echo "MISSED $1"
-    elif ! grep -q '^e8 first half' "$out/$1.txt"; then echo "DID NOT RUN $1"
-    else echo "caught $1: $(grep -oE '^  e8 ([RWPSLX][0-9]+|N[123])#|REFUSAL NOT HELD.*' "$out/$1.txt" | sort -u | tr -d '\n' | cut -c1-90)"; fi
+    if (cd "$tree" && TMPDIR="$tree/tmp" E8_DEBUG=1 ./tools/e8-tests.sh > "$out/$1.txt" 2>&1); then echo "MISSED $1"
+    elif ! grep -q '^e8 combinations' "$out/$1.txt"; then echo "DID NOT RUN $1"
+    else echo "caught $1: $(grep -oE '^  e8 [A-Z][0-9]+#|REFUSAL NOT HELD.*' "$out/$1.txt" | sort -u | tr -d '\n' | cut -c1-90)"; fi
     rm -rf "$tree"
 }
 job() { planned=$((planned + 1)); mutate "$@" & [ $((planned % 4)) = 0 ] && wait; }
@@ -89,7 +88,62 @@ job seed-no-berry $E '        bc_item_hp_check(b, p, log);
 job seed-no-seeder $E '        if (!seeder || seeder->fainted) continue;' '        if (!seeder) continue;'
 job seed-order $C '    if (bc_recovery_enabled(b)) bc_seed_end_turn(b, order, count, log);  // V26 (ENDTURN_LEECH_SEED)
 ' ''
-# V26 in an older version, and the half that does not exist yet.
+# Rest: the reasons to fail in another order or left out; the sleep a turn off; the status or the heal lost.
+job rest-ability-first $E '    if (bc_status_kind(c->b, mon) == BST_SLEEP || mon->hp >= mon->max_hp) {
+        fail(c, c->user);
+    } else if ((a = bc_ability_status_immunity(c->b, c->user, BST_SLEEP))) {
+        bc_ability_block(c->b, c->log, c->user, c->user, a);
+    }' '    if ((a = bc_ability_status_immunity(c->b, c->user, BST_SLEEP))) {
+        bc_ability_block(c->b, c->log, c->user, c->user, a);
+    } else if (bc_status_kind(c->b, mon) == BST_SLEEP || mon->hp >= mon->max_hp) {
+        fail(c, c->user);
+    }'
+job rest-asleep $E 'if (bc_status_kind(c->b, mon) == BST_SLEEP || mon->hp >= mon->max_hp) {' 'if (mon->hp >= mon->max_hp) {'
+job rest-full-hp $E 'if (bc_status_kind(c->b, mon) == BST_SLEEP || mon->hp >= mon->max_hp) {' 'if (bc_status_kind(c->b, mon) == BST_SLEEP) {'
+job rest-misty $E '    } else if ((terrain = bc_terrain_prevents(c->b, mon, BTKF_NO_SLEEP)) ||
+               (terrain = bc_terrain_prevents(c->b, mon, BTKF_NO_STATUS))) {' \
+    '    } else if ((terrain = bc_terrain_prevents(c->b, mon, BTKF_NO_SLEEP))) {'
+job rest-one-short $E 'mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2);' 'mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2 - 1);'
+job rest-one-long $E 'mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2);' 'mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2 + 1);'
+job rest-random $E 'mon->status = BATTLE_CONDITION(BST_SLEEP, e->arg2);' 'mon->status = BATTLE_CONDITION(BST_SLEEP, 2 + bc_next_random(c->b) % 3u);'
+job rest-heal-first $E '                                      .condition = BST_SLEEP});
+        restore(c, c->user, mon->max_hp, EV_HEAL);' '                                      .condition = BST_SLEEP});
+        const BattleEvent slept = c->log->events[--c->log->count];
+        restore(c, c->user, mon->max_hp, EV_HEAL);
+        bc_emit(c->log, slept);'
+# Sleep Talk: a candidate lost (one the GC cannot run, any), a draw too many, before it or for a lone foe; the PP
+# paid twice or by the called move; the counter one turn off, awake use, no tick; the last move the called one.
+job talk-drops-unsupported $C '        if ((talk->arg0 & (1u << i)) && !(slot_limits' \
+    '        if ((talk->arg0 & (1u << i)) && battle_move_supported(b->request, &x->moves[i]) && !(slot_limits'
+job talk-drops-last $E 'const uint8_t called = slots[bc_next_random(b) % count];' 'const uint8_t called = slots[bc_next_random(b) % (count > 1 ? count - 1 : 1)];'
+job talk-extra-draw $E 'const uint8_t called = slots[bc_next_random(b) % count];' 'bc_next_random(b);
+    const uint8_t called = slots[bc_next_random(b) % count];'
+job talk-no-draw-alone $E 'const uint8_t called = slots[bc_next_random(b) % count];' 'const uint8_t called = slots[count > 1 ? bc_next_random(b) % count : 0];'
+job talk-draw-late $E 'const uint8_t called = slots[bc_next_random(b) % count];' 'bc_emit(log, (BattleEvent){.kind = EV_FLINCH, .user = user, .target = user});
+    const uint8_t called = slots[bc_next_random(b) % count];'
+job talk-draws-one-foe $E 'stand[count > 1 ? bc_next_random(b) % count : 0]' 'stand[bc_next_random(b) % count]'
+job talk-first-foe $E 'stand[count > 1 ? bc_next_random(b) % count : 0]' 'stand[0]'
+job talk-double-pp $E '    const uint8_t foe = 1 - user.side;
+    Position target = {foe, 0};' '    --a->pp[slot];
+    const uint8_t foe = 1 - user.side;
+    Position target = {foe, 0};'
+job talk-called-pp $E 'if (!releasing && !caller) --a->pp[slot];' 'if (!releasing && a->pp[slot]) --a->pp[slot];'
+job talk-wakes-late $C '        if (asleep_too) return false;
+    } else if (kind == BST_FREEZE)' '        if (asleep_too) { mon->status = BATTLE_CONDITION(BST_SLEEP, BATTLE_CONDITION_COUNTER(mon->status) + 1u); return false; }
+    } else if (kind == BST_FREEZE)'
+job talk-awake $E 'bc_status_kind(b, a) == BST_SLEEP ? bc_callable_slots(b, a, talk) : 0;' 'bc_callable_slots(b, a, talk);'
+job talk-last-is-called $E 'if (battle_limits_enabled(b) && !caller) a->vol.last_move' 'if (battle_limits_enabled(b)) a->vol.last_move'
+job talk-own-priority $E 'if (caller && m->priority != caller->priority) {' 'if (0) {'
+job talk-asks-pp $C '& ~(BLIM_PP | BLIM_CHOICE)))' '& ~BLIM_CHOICE))'
+job talk-asks-choice $C '& ~(BLIM_PP | BLIM_CHOICE)))' '& ~BLIM_PP))'
+job talk-ignores-limits $C '& ~(BLIM_PP | BLIM_CHOICE)))' '& 0))'
+job talk-torment-late $E '    const uint8_t mask = bc_status_kind(b, a) == BST_SLEEP ?' '    a->vol.last_move = a->move_ids[slot];
+    const uint8_t mask = bc_status_kind(b, a) == BST_SLEEP ?'
+job talk-silent-failure $E '                                   .condition = BEFF_SLEEP_TALK});' '                                   });'
+job talk-keeps-protect $E '    if (!mask) {
+        a->vol.protect_uses = 0;' '    if (!mask) {'
+job talk-charging $C 'bc_move_has_effect(&x->moves[i], BEFF_CHARGE)))' '0))'
+# V26 in an older version, and a format without a reference.
 job leak-v25 $P 'if (version < BATTLE_REQUEST_VERSION_RECOVERY || !recovery_valid(m, i)) return false;' \
     'if (!recovery_valid(m, i)) return false;'
 job rotation-gate $C 'if (!format) return BI_RECOVERY_FORMAT;' '(void)format;'

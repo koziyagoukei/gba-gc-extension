@@ -380,8 +380,8 @@ ok "E8: battles that play no turn never pass"  pass e8_rc noturn 0 "cases 0/107"
 e8_tree nowrite 'memcpy(e, p->bad' 'if (0) memcpy(e, p->bad'
 e8_nowrite() { sed -i 's/^            ++e8_patched;$//' "$out/e8-nowrite/gamecube/battle/battle_e8_test.inc"; e8_rc nowrite 3 "nothing written" ""; }
 ok "E8: a refusal whose bytes were not written" pass e8_nowrite
-# M4-B1i: E8_HALF=1 passes only with the first half complete and the second refused as a whole.
-e8_half() {  # $1 = tree, $2 = file, $3 = old text, $4 = new text, $5 = exit code, $6 = text
+# M4-B1j: the whole run passes, and only with every rule of both halves in place.
+e8_engine() {  # $1 = tree, $2 = file, $3 = old text, $4 = new text, $5 = exit code, $6 = text
     e8_tree "$1" "" ""
     [ -z "$2" ] || python3 -I - "$out/e8-$1/$2" "$3" "$4" <<'PY' || return 1
 import sys
@@ -390,26 +390,21 @@ s = open(p).read()
 if s.count(old) != 1: sys.exit("text not found once")
 open(p, "w").write(s.replace(old, new))
 PY
-    local rc=0
-    (cd "$out/e8-$1" && TMPDIR=$PWD/tmp E8_HALF=1 ./tools/e8-tests.sh) > "$out/e8.txt" 2>&1 || rc=$?
-    tail -5 "$out/e8.txt"
-    [ $rc = "$5" ] && grep -q -- "$6" "$out/e8.txt"
+    e8_rc "$1" "$5" "$6" ""
 }
-ok "E8 first half complete, second refused"     pass e8_half half "" "" "" 0 "second half refused as planned"
-ok "E8: Rest accepted without its rules"        pass e8_half resthalf protocol/battle_protocol.c \
-    '    default:
-        return false;
-    }
-}
-
-bool battle_move_effects_valid_for' '    default:
-        return true;
-    }
-}
-
-bool battle_move_effects_valid_for' 3 "REFUSAL NOT HELD"
-ok "E8: a refusal for another reason"           pass e8_half reason gamecube/battle/battle_core.c \
+ok "E8: both halves and the combinations"       pass e8_engine whole "" "" "" 0 "^e8: COMPLETE"
+ok "E8: any bytes for Rest accepted"            pass e8_engine anyrest protocol/battle_protocol.c \
+    '!e->arg0 && !e->arg1 && e->arg2 == 3;' '!e->arg0 && !e->arg1;' 3 "REFUSAL NOT HELD Rest: 2 turns"
+ok "E8: a refusal for another reason"           pass e8_engine reason gamecube/battle/battle_core.c \
     'if (!format) return BI_RECOVERY_FORMAT;' 'if (!format) return BI_CONDITIONS;' 1 "reason proven 29/31"
+ok "E8: Sleep Talk's slots refused for another" pass e8_engine slots gamecube/battle/battle_core.c \
+    'return BI_CALLED_SLOTS;' 'return BI_CONDITIONS;' 1 "reason proven 11/14"
+ok "E8: a combination that runs no battle"      pass e8_engine nocombi gamecube/battle/battle_e8_test.inc \
+    '        if (!e8_go_seed(r, seed * 7919)) continue;
+            e8_turn(e8_use(0, 0), e8_wait(1));
+            bad +=' '        if (seed) continue;
+            e8_turn(e8_use(0, 0), e8_wait(1));
+            bad +=' 1 "e8 C2 .*1/3 cases pass"
 
 echo "== ROM comparison (rom_compare.py)"
 python3 -I - "$out" <<'EOF'

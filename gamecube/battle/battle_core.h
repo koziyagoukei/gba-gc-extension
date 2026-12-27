@@ -209,6 +209,7 @@ enum BattleInitError {
     BI_ROTATION_LIMITS,      // V24: an action limit in a Rotation battle (no reference: design 5.3 option A)
     BI_RECOVERY_FORMAT,      // V26: a recovery move in a Triple or Rotation battle (no reference)
     BI_RECOVERY_TYPE,        // V26: a recovery move names a type the request does not have
+    BI_CALLED_SLOTS,         // V26: Sleep Talk may call itself, an empty slot or a charging move
 };
 
 // V24: why a move slot cannot be selected (docs/b1d-e7-design.md 3.1), in
