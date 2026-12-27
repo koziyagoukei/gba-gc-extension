@@ -1,5 +1,9 @@
 param([ValidateSet(0,2,3,4)][int]$Auto = 4, [switch]$Faults, [ValidateSet(50,100,160,250)][int]$Interval = 160,
-      [int]$Release = 0)
+      [int]$Release = 0, [switch]$Development)
+# -Development also builds build/companion-dev.dol, which accepts requests in
+# development (V26, BATTLE_DEVELOPMENT). It is for tests only, never a release;
+# companion.dol is the same with and without the switch.
+if ($Development -and $Release -ne 0) { throw '-Development is not for a release: leave -Release at 0' }
 $ErrorActionPreference = 'Stop'
 $onWindows = $PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows
 $kit = if ($env:DEVKITPRO) { $env:DEVKITPRO } elseif ($onWindows) { 'C:/devkitPro' } else { '/opt/devkitpro' }
@@ -26,4 +30,8 @@ try {
     $companion = @('gamecube/companion/main.c','gamecube/companion/party_view.c','gamecube/companion/host.c','gamecube/companion/diag.c','gamecube/companion/asset_check.c','gamecube/companion/cache.c','gamecube/companion/render.c','gamecube/companion/battle_view.c','gamecube/presentation/layout.c','gamecube/presentation/assets.c','gamecube/presentation/animation.c','gamecube/presentation/scene.c','gamecube/battle/battle_core.c','gamecube/battle/battle_effects.c','gamecube/battle/battle_abilities.c','gamecube/battle/battle_modifiers.c','gamecube/battle/battle_field.c','gamecube/battle/battle_items.c','gamecube/joybus.c','gamecube/raw_link.c','gamecube/session.c','protocol/wire.c','protocol/message.c','protocol/pkmn_protocol.c','protocol/battle_protocol.c')
     Invoke-Tool devkitPPC/bin/powerpc-eabi-gcc ($ppc + @('-Igamecube',"-DCOMPANION_INTERVAL=$Interval","-DGCX_RELEASE=$Release",'-std=gnu11','-Wl,--gc-sections,-Map,build/companion.map') + $companion + @("-L$kit/libogc/lib/cube",'-logc','-lm','-o','build/companion.elf'))
     Invoke-Tool tools/bin/elf2dol @('build/companion.elf','build/companion.dol')
+    if ($Development) {
+        Invoke-Tool devkitPPC/bin/powerpc-eabi-gcc ($ppc + @('-Igamecube','-DBATTLE_DEVELOPMENT',"-DCOMPANION_INTERVAL=$Interval",'-DGCX_RELEASE=0','-std=gnu11','-Wl,--gc-sections,-Map,build/companion-dev.map') + $companion + @("-L$kit/libogc/lib/cube",'-logc','-lm','-o','build/companion-dev.elf'))
+        Invoke-Tool tools/bin/elf2dol @('build/companion-dev.elf','build/companion-dev.dol')
+    }
 } finally { Pop-Location }
