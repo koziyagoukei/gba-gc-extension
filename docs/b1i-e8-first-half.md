@@ -213,7 +213,7 @@ tools/reproducible-dol.ps1 -Out DIR [-Release N] [-Development]
 
 版どうしを比べるとき：同じ `--epoch` で両方を作れば、残る差はすべて実装の差です。日時の違うROMは `tools/rom_compare.py` で日時の20バイトだけを除いて比べます。
 
-確かめた結果（arm-none-eabi-gcc 14.2.1、WSL。どれも空のフォルダからのclean build）：
+確かめた結果（arm-none-eabi-gcc 14.2.1、WSL。差分ビルドの行のほかは、空のフォルダからのclean build）：
 
 | 作り方 | ビルド | ROMのSHA-256 |
 |---|---|---|
@@ -225,14 +225,14 @@ tools/reproducible-dol.ps1 -Out DIR [-Release N] [-Development]
 - 日時は 1798353995（2026-12-27 06:46:35 UTC）。別のコンパイラでは確かめていない。1回に約7分かかる。
 - **日時による差**：B1hのROMどうしは、日時を変えても、日時の20バイトを除いたハッシュが以前と同じ 8b5aa09b…。差は日時だけ。
 - **実装による差**：同じ日時のB1hとB1iの差。ROMが852バイト増え、その後ろの配置がずれる。
-- 変更を1行加えた作業ツリーでは、スクリプトは終了コード1で止まった。
+- 未コミットの変更がある作業ツリーでは、スクリプトは終了コード1で止まった。
 
-| DOL（2回とも同じ） | サイズ | SHA-256 |
+| DOL（2回とも同じ） | サイズ | SHA-256（「…」は先頭8桁だけの記録） |
 |---|---|---|
 | `companion.dol`（Release 13） | 383,232 | 98e9ff70666f930f43a806078c2d8b80d406e65743060604c1de10d4a9dc3023 |
-| `companion.dol`（Release 0） | 383,168 | 5d914ba69b86f089faa795eb20290a6d9f459b718c0d4fbc87ceff4b0e6b6b3b |
-| `companion-dev.dol`（V26を通す） | 383,168 | 64a55a0c700fb5ec996f2c75cfd680376f40d4704264f120c103198eaef08ba0 |
-| `host.dol` | 198,496 | 19c094fcd0dd780f9266df7b4ac949097f7359308ba3edd012999c2701374494 |
+| `companion.dol`（Release 0） | 383,168 | 5d914ba6… |
+| `companion-dev.dol`（V26を通す） | 383,168 | 64a55a0c… |
+| `host.dol` | 198,496 | 19c094fc… |
 
 DOLのソースはビルド日時を使いません。
 
