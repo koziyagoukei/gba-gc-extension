@@ -1,7 +1,7 @@
 # M4-B1i：E8前半（回復5技）の実装
 
 はねやすめ、ねがいごと、いたみわけ、ちからをすいとる、やどりぎのタネを、GCの戦闘処理とExporterに入れました。
-仕様は [M4-B1hの参照結果](b1h-e8-reference.md) の実測値です。ねむるとねごとはこの段では実装していません。
+仕様は [M4-B1hの参照結果](b1h-e8-reference.md) の実測値です。ねむるとねごとはこの段では実装していません（[M4-B1j](b1j-e8-second-half.md) で実装）。
 
 - GC：`milestone4b1i`（`milestone4b1h` 5948aa4 から）
 - Frontier：`frontier-gc-m4b1i`（`frontier-gc-m4b1h` aa02f164e6 から）

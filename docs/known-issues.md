@@ -481,13 +481,20 @@
 - Both sides switching by choice in one turn is confirmed in GC Native. The
   GC's AI never chooses to switch today, so it does not happen in play. AI
   switching is not part of this milestone.
-- Request V26 is in development ([M4-B1i](b1i-e8-first-half.md)): Roost, Wish,
-  Pain Split, Strength Sap and Leech Seed run in Single and Double, but only in
-  a `BATTLE_DEVELOPMENT` or test build. Rest and Sleep Talk are not
-  implemented. An ordinary build refuses V26, and battles export V12 or less.
+- Request V26 is in development ([first half](b1i-e8-first-half.md),
+  [second half](b1j-e8-second-half.md)): Roost, Wish, Pain Split, Strength Sap,
+  Leech Seed, Rest and Sleep Talk run in Single and Double, but only in a
+  `BATTLE_DEVELOPMENT` or test build. An ordinary build refuses V26, and
+  battles export V12 or less. Not checked on Dolphin or hardware.
 - Pain Split, Strength Sap and Leech Seed can target an ally in Expansion. The
   GC offers and accepts no ally for a single-target move, so that use is not
-  available.
+  available. The other four E8 moves are not affected; Sleep Talk never aims
+  the move it calls at an ally in Expansion either.
+- Sleep Talk draws once among its candidates; Expansion draws again until it
+  hits one. The odds are the same, the number of random numbers used is not.
+- Not strict: a move the GC cannot run stays among Sleep Talk's candidates, as
+  in Expansion. Drawn, it does nothing and the screen says so. Strict moves
+  refuse such a Pokemon before the battle.
 - No own message for "was seeded" or "made a wish" (the move's name is shown),
   and the type Roost takes away is not shown. The SEED mark appears once the
   turn's log has been played.
@@ -496,7 +503,8 @@
   Defense 1).
 - Six Battle Frontier sets name no ability (114-116 Gengar, 174-176 Eevee): the
   game draws one each time. Set 114 is fully strict with Levitate and not with
-  Cursed Body, so the count of 223 assumes Levitate.
+  Cursed Body, so the counts of 223 (V25) and 273
+  (V26) assume Levitate: 222 and 272 with every ability the game may draw.
 - The release ROM holds its build time (20 bytes). Compare ROMs with
   `tools/rom_compare.py`, or build with Frontier's
   `tools/gc_reproducible_build.sh` (testing.md).

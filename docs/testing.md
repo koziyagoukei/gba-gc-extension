@@ -742,5 +742,23 @@ make check TESTS="GC E8 native" > native.txt
 tools/e8-native-check.sh native.txt    # GC, also with SANITIZE=1
 ```
 
-`e8-tests.sh` without `E8_HALF=1` still exits 1 until Rest and Sleep Talk are
-done.
+(`E8_HALF` is gone since M4-B1j: both halves are implemented.)
+
+## M4-B1j: E8, second half ([results](b1j-e8-second-half.md))
+
+```sh
+tools/e8-tests.sh                      # 162 cases, 45 refusals, 38 combinations; also with SANITIZE=1
+tools/e8-mutations.sh                  # 52 of 52 caught
+tools/regression-audit.sh 6d58238      # V11-V25 against BASE's own, both E8 corpora
+tools/audit-selftest.sh                # 144 cases
+
+# Frontier
+make check TESTS="GC E8"               # references (Z, Y, N), export, coverage, native
+make check TESTS="GC E8 native" > native.txt
+tools/e8-native-check.sh native.txt 375 59 6d58238   # also with SANITIZE=1
+```
+
+The native check prints one `E8N_DRAW` line for every Sleep Talk of the plans
+(candidates, slot, number drawn, how many draws, which draw of the turn). With
+a commit as the last argument it also plays the V24 and V25 requests of sets
+with recovery moves on that commit's core and wants the same battles.
