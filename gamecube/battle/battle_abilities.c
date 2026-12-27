@@ -140,11 +140,8 @@ bool bc_ability_blocks_move(Battle *b, Position user, Position target, const Bat
             return true;
         }
         bc_ability_event(b, log, target, target, x);
-        unsigned amount = scaled(mon->max_hp, x->percent);
-        if (amount > (unsigned)(mon->max_hp - mon->hp)) amount = mon->max_hp - mon->hp;
-        mon->hp = (uint16_t)(mon->hp + amount);
-        bc_emit(log, (BattleEvent){.kind = EV_HEAL, .user = target, .target = target, .move_id = move_id,
-                                   .amount = (uint16_t)amount, .hp_after = mon->hp});
+        bc_restore_hp(b, (BattleEvent){.kind = EV_HEAL, .user = target, .target = target, .move_id = move_id},
+                      scaled(mon->max_hp, x->percent), log);
         return true;
     }
     // Flash Fire: absorbed (also when already boosted), and the holder's state is set.

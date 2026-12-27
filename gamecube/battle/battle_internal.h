@@ -35,7 +35,22 @@ void bc_cure_status(Battler *mon, BattleEvent event, EventLog *log);
 bool bc_immune_to_status(const BattleConditionRules *rules, const Battler *mon, uint8_t kind);
 // Sets a major status (sleep counter rolled from the rules) and emits EV_STATUS.
 void bc_set_status(Battle *battle, Position source, Position target, uint8_t kind, uint16_t move_id, EventLog *log);
+// The HP operations (docs/b1i-e8-first-half.md 2). HP changes nowhere else but
+// for paying for a substitute. `event` names the cause (kind, user, target,
+// move, item ...); amount and hp_after are filled in.
+//   bc_apply_damage  a loss (a hit, a residual, a recoil): faints at 0
+//   bc_restore_hp    a gain of `amount` (at least 1), up to the max HP; returns
+//                    what was gained: 0, without an event, at full HP or fainted
+//   bc_share_hp      V26 Pain Split's side: HP becomes `hp` (at most the max
+//                    HP), whichever way that is; never faints
+// None runs an item check or an ability: the caller does, where the reference does.
 void bc_apply_damage(Battle *battle, BattleEvent event, uint16_t damage, EventLog *log);
+unsigned bc_restore_hp(Battle *battle, BattleEvent event, unsigned amount, EventLog *log);
+void bc_share_hp(Battle *battle, BattleEvent event, unsigned hp, EventLog *log);
+// V26 end of turn: the due Wishes, then (after the item block) the Leech Seeds, in `order`.
+bool bc_recovery_enabled(const Battle *battle);
+void bc_wish_end_turn(Battle *battle, const Position *order, unsigned count, EventLog *log);
+void bc_seed_end_turn(Battle *battle, const Position *order, unsigned count, EventLog *log);
 uint8_t bc_first_target(uint8_t mask);
 
 // Move effect engine (battle_effects.c).

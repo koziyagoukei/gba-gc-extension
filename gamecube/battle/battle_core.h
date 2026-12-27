@@ -32,9 +32,11 @@
 #define BC_ENTRY_EVENTS (7 + BC_MAX_ACTIVE)
 #define BC_WEATHER_TURN_EVENTS (1 + 3 * BC_MAX_ACTIONS)
 #define BC_TERRAIN_TURN_EVENTS (1 + BC_MAX_ACTIONS)
+// V26: per Pokemon a Wish, and a Leech Seed's loss, faint, item (2) and heal.
+#define BC_RECOVERY_TURN_EVENTS (6 * BC_MAX_ACTIONS)
 #define BC_MAX_EVENTS (BC_MAX_ACTIONS * (8 + 2 * BC_ENTRY_EVENTS + BC_MAX_ACTIVE * BC_EVENTS_PER_TARGET) + \
                        5 * BC_MAX_ACTIONS + 10 + 2 * BATTLE_MAX_PER_SIDE + BC_WEATHER_TURN_EVENTS + \
-                       BC_TERRAIN_TURN_EVENTS)
+                       BC_TERRAIN_TURN_EVENTS + BC_RECOVERY_TURN_EVENTS)
 
 typedef struct { uint8_t side, slot; } Position;   // side 0 = player, 1 = opponent; slot = active position
 typedef struct { Position pos; } Target;
@@ -50,12 +52,17 @@ typedef struct { Position pos; } Target;
 //   flinch               clear        clear           keep    keep    clear
 //   Protect this turn   (turn start)  clear           keep    keep    clear
 //   V24 action limits     keep(*2)     clear           keep     (*3)   clear
+//   V26 Roost            clear(*4)     clear            --      --     clear
+//   V26 Leech Seed        keep         clear            --      --     clear
 // (*) a charging or recharging FRONT has a forced action and cannot rotate
 // (Gen 5: no action selection). A Gen 5 rotation does not run the
 // switch-out reset, so wings keep their volatiles.
 // (*2) Taunt, Encore and Disable count down at the end of the turn
 // (bc_limits_end_turn); Torment, the Choice lock and the last move stay.
 // (*3) a Rotation request with an action limit is refused (BI_ROTATION_LIMITS).
+// (*4) at the very end of the turn; the types come back with it (restore_types).
+// The V26 moves run in Single and Double only (BI_RECOVERY_FORMAT). A pending
+// Wish belongs to a position, not to a Pokemon (Battle.wish).
 typedef struct {
     uint8_t confusion;          // remaining counter; 0 = not confused
     uint16_t substitute_hp;     // 0 = no substitute
@@ -78,11 +85,16 @@ typedef struct {
     uint8_t disable_turns;
     uint8_t taunt_turns;        // Taunt: turns left (0 = none)
     bool torment;               // Torment: until the Pokemon leaves the field (the target build sets no timer)
+    // V26 recovery moves (docs/b1i-e8-first-half.md 3).
+    bool roosted;               // Battler.types is not the Pokemon's own: Roost took a type for this turn
+    uint8_t seed_divisor;       // Leech Seed: the part of max HP lost each turn end (0 = not seeded)
+    Position seed_source;       // ... and the position (not the Pokemon) that regains it
+    uint16_t seed_move;         // ... and the move, for the events
 } BattlerVolatiles;
 
 typedef struct {
     const BattleEntry *entry;
-    uint8_t party_slot, level, type_count, types[2];
+    uint8_t party_slot, level, type_count, types[2];  // the types now (V26 Roost); its own are entry->mon's
     uint16_t hp, max_hp, attack, defense, sp_attack, sp_defense, speed;
     uint32_t status;
     uint8_t sleep_start;
@@ -156,8 +168,11 @@ typedef enum { EV_MOVE_USED, EV_MISS, EV_DAMAGE, EV_NO_EFFECT, EV_FAINT, EV_FORF
               EV_LIMIT_START,         // user's move put the limit on target (amount = turns, 0 = until it
                                       // leaves the field; limit_move = the encored or disabled move)
               EV_LIMIT_END,           // end of turn, target's limit ended (limit_move as at its start)
-              EV_MOVE_BLOCKED         // user's chosen move did not run: condition = BLIM_PP, BLIM_DISABLED or
+              EV_MOVE_BLOCKED,        // user's chosen move did not run: condition = BLIM_PP, BLIM_DISABLED or
                                       // BLIM_TAUNT (no PP paid, a charging move is cancelled)
+              // V26 (docs/b1i-e8-first-half.md 4): one side of Pain Split, the user's event first, then the
+              // target's: amount = the change, stage = -1, 0 or +1 its direction, hp_after. Not damage, not a heal.
+              EV_HP_SHARE
 } EventKind;
 #define BATTLE_CURED_CONFUSION 0xffu  // EV_ITEM_CURE: confusion, not a major status
 typedef struct {
@@ -190,6 +205,8 @@ enum BattleInitError {
     BI_UNSUPPORTED_ITEM,     // V17: an item the core cannot run, and the request does not normalise items
     BI_ITEMS_NORMALIZED,     // V17 RULE_STRICT_ITEMS with RULE_IGNORE_ITEMS while an item has an effect
     BI_ROTATION_LIMITS,      // V24: an action limit in a Rotation battle (no reference: design 5.3 option A)
+    BI_RECOVERY_FORMAT,      // V26: a recovery move in a Triple or Rotation battle (no reference)
+    BI_RECOVERY_TYPE,        // V26: a recovery move names a type the request does not have
 };
 
 // V24: why a move slot cannot be selected (docs/b1d-e7-design.md 3.1), in
@@ -245,6 +262,14 @@ typedef struct {
     FieldEffect terrain; // V16: kind is BTERRAIN_*, independent of the weather
 } BattleField;
 
+// V26 Wish: made for a position; the amount is fixed when it is made. It stays
+// through switches and faints, and is used up when due, whoever stands there.
+typedef struct {
+    uint8_t turns;     // turn ends left, 0 = none
+    uint16_t amount;
+    uint16_t move_id;  // for the event
+} BattleWish;
+
 typedef struct {
     const BattleRequest *request;
     Side sides[2];
@@ -255,6 +280,7 @@ typedef struct {
     bool ability_mirroring;  // a Synchronize status is being given back (no second reflection)
     BattleField field;       // V15
     uint8_t entry_pending[2];  // V15: field slots replaced this round whose entry abilities wait
+    BattleWish wish[2][BC_MAX_ACTIVE];  // V26: the Wish pending at each position
 } Battle;
 
 const char *battle_init_error_name(int error);

@@ -148,11 +148,8 @@ static void item_hp(Battle *b, Position p, uint8_t timing, const BcMoveEnd *end,
             use_up(b, p, mon, x, timing, log);
             return;
         }
-        if (mon->hp >= mon->max_hp) return;
-        if (amount > (unsigned)(mon->max_hp - mon->hp)) amount = mon->max_hp - mon->hp;
-        mon->hp = (uint16_t)(mon->hp + amount);
-        bc_emit(log, (BattleEvent){.kind = EV_ITEM_HEAL, .user = p, .target = p, .amount = (uint16_t)amount,
-                                   .hp_after = mon->hp, .item = item});
+        if (!bc_restore_hp(b, (BattleEvent){.kind = EV_ITEM_HEAL, .user = p, .target = p, .item = item}, amount, log))
+            return;
         use_up(b, p, mon, x, timing, log);
         return;
     }
@@ -275,11 +272,8 @@ bool bc_item_hp_check(Battle *b, Position p, EventLog *log) {
     while ((x = bc_item_next(b, mon, BITEM_HP, x))) {
         if (x->hp.timing != BITIME_HP_THRESHOLD || !holder_predicate(mon, x->hp.pred)) continue;
         unsigned amount = x->hp.op == BIHP_HEAL_FIXED ? x->hp.divisor : mon->max_hp / x->hp.divisor;
-        if (!amount) amount = 1;
-        if (amount > (unsigned)(mon->max_hp - mon->hp)) amount = mon->max_hp - mon->hp;
-        mon->hp = (uint16_t)(mon->hp + amount);
-        bc_emit(log, (BattleEvent){.kind = EV_ITEM_HEAL, .user = p, .target = p, .amount = (uint16_t)amount,
-                                   .hp_after = mon->hp, .item = battle_held_item(mon)});
+        bc_restore_hp(b, (BattleEvent){.kind = EV_ITEM_HEAL, .user = p, .target = p, .item = battle_held_item(mon)},
+                      amount, log);
         use_up(b, p, mon, x, BITIME_HP_THRESHOLD, log);
         return true;
     }

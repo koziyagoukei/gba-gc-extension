@@ -124,6 +124,16 @@ bool bc_effects_supported(const BattleRequest *r, const BattleMove *m) {
 
 // ------------------------------------------------------------- volatile lifetime
 
+// V26 Roost: the Pokemon's own types again. Everything reads Battler.types, so
+// giving them back here ends every effect of the change at once.
+static void restore_types(Battler *mon) {
+    if (!mon->vol.roosted) return;
+    mon->vol.roosted = false;
+    mon->type_count = mon->entry->mon.type_count;
+    mon->types[0] = mon->entry->mon.types[0];
+    mon->types[1] = mon->entry->mon.types[1];
+}
+
 void bc_volatiles_on(Battler *mon, VolatileEvent event) {
     BattlerVolatiles *v = &mon->vol;
     switch (event) {
@@ -135,9 +145,11 @@ void bc_volatiles_on(Battler *mon, VolatileEvent event) {
     case VOL_TURN_END:
         v->flinched = false;
         if (v->recharge) --v->recharge;
+        restore_types(mon);
         break;
     case VOL_SWITCH_OUT:  // normal switch, drag and pivot: everything leaves with the battler
     case VOL_FAINT:
+        restore_types(mon);
         memset(v, 0, sizeof(*v));
         v->charge_slot = BATTLE_SLOT_NONE;
         break;
@@ -215,6 +227,8 @@ typedef struct {
     uint8_t struck[2];  // roster indices whose Pokemon (not substitute) this move hit
     bool per_use_done;  // BETIME_PER_USE effects already ran for this use
     bool typeless;      // Struggle: no type chart, no thaw
+    bool healed;        // V26: BEFF_HEAL gained HP (Roost changes the type only then)
+    unsigned stat_heal; // V26 Strength Sap: what the user regains after the drop (0: nothing)
     bool deferred;      // V19 single-hit spread move: every target is hit first, results after
     bool recoil_first;  // V22 Struggle: its recoil comes with the hit, before the contact step
     bool recoiled;      // ... and has come
@@ -311,15 +325,8 @@ static bool apply_cure(MoveContext *c, const BattleEffect *e, Position target) {
 }
 
 static bool restore(MoveContext *c, Position target, unsigned amount, EventKind kind) {
-    Battler *mon = bc_mutable_at(c->b, target);
-    if (mon->fainted || mon->hp >= mon->max_hp) return false;
-    if (!amount) amount = 1;
-    const unsigned room = mon->max_hp - mon->hp;
-    if (amount > room) amount = room;
-    mon->hp = (uint16_t)(mon->hp + amount);
-    bc_emit(c->log, (BattleEvent){.kind = kind, .user = c->user, .target = target, .move_id = c->id,
-                                  .amount = (uint16_t)amount, .hp_after = mon->hp});
-    return true;
+    return bc_restore_hp(c->b, (BattleEvent){.kind = kind, .user = c->user, .target = target, .move_id = c->id},
+                         amount, c->log) != 0;
 }
 
 static void fail(MoveContext *c, Position target) {
@@ -330,7 +337,8 @@ static bool apply_heal(MoveContext *c, const BattleEffect *e, Position target) {
     const Battler *mon = battle_at(c->b, target);
     unsigned num = e->arg0, den = e->arg2;
     bc_weather_heal_fraction(c->b, c->move, &num, &den);  // V15 (Moonlight in sun)
-    if (!restore(c, target, (unsigned)mon->max_hp * num / den, EV_HEAL)) fail(c, target);
+    c->healed = restore(c, target, (unsigned)mon->max_hp * num / den, EV_HEAL);
+    if (!c->healed) fail(c, target);
     return true;  // a failure message is the result
 }
 
@@ -470,6 +478,106 @@ void bc_limits_end_turn(Battle *b, const Position *order, unsigned count, EventL
     }
 }
 
+// V26 Roost: after its heal the user is without type arg0 until the end of the
+// turn; a Pokemon of that type alone becomes type arg2.
+static bool apply_roost(MoveContext *c, const BattleEffect *e, Position target) {
+    Battler *mon = bc_mutable_at(c->b, target);
+    if (!c->healed || !bc_has_type(mon, e->arg0)) return false;
+    uint8_t left = e->arg2;
+    for (unsigned i = 0; i < mon->type_count; ++i)
+        if (mon->types[i] != e->arg0) left = mon->types[i];
+    mon->types[0] = mon->types[1] = left;
+    mon->type_count = 1;
+    mon->vol.roosted = true;
+    return true;
+}
+
+// V26 Wish: for the user's position. One at a time: a second fails until the first is due.
+static bool apply_wish(MoveContext *c, const BattleEffect *e) {
+    BattleWish *w = &c->b->wish[c->user.side][c->user.slot];
+    if (w->turns) {
+        fail(c, c->user);
+        return true;
+    }
+    *w = (BattleWish){.turns = (uint8_t)e->arg1, .move_id = c->id,
+                      .amount = (uint16_t)((unsigned)battle_at(c->b, c->user)->max_hp * e->arg0 / e->arg2)};
+    return true;
+}
+
+// V26 Pain Split: both get the average, rounded down (each up to its max HP).
+// Not a hit: nothing that answers one is told of it; the move end's HP berry
+// checks run as after any move.
+static bool apply_pain_split(MoveContext *c, Position target) {
+    const unsigned average = ((unsigned)battle_at(c->b, c->user)->hp + battle_at(c->b, target)->hp) / 2u;
+    bc_share_hp(c->b, (BattleEvent){.kind = EV_HP_SHARE, .user = c->user, .target = c->user, .move_id = c->id},
+                average, c->log);
+    bc_share_hp(c->b, (BattleEvent){.kind = EV_HP_SHARE, .user = c->user, .target = target, .move_id = c->id},
+                average, c->log);
+    return true;
+}
+
+// V26 Strength Sap, before its drop: the stat itself with its stage, without
+// status, items or abilities. At the lowest stage the move fails (the drop
+// then changes nothing). The heal follows the drop (status_target), whether or
+// not an ability kept the stat.
+static bool apply_stat_heal(MoveContext *c, const BattleEffect *e, Position target) {
+    const Battler *mon = battle_at(c->b, target);
+    if (mon->stat_stages[e->arg0] <= -6) fail(c, target);
+    else c->stat_heal = bc_stage_scale(mon->attack, mon->stat_stages[e->arg0], 2);
+    return true;
+}
+
+// V26 Leech Seed: not on type arg0 (no effect), not twice (fails).
+static bool apply_seed(MoveContext *c, const BattleEffect *e, Position target) {
+    Battler *mon = bc_mutable_at(c->b, target);
+    if (bc_has_type(mon, e->arg0)) return false;
+    if (mon->vol.seed_divisor) {
+        fail(c, target);
+        return true;
+    }
+    mon->vol.seed_divisor = e->arg2;
+    mon->vol.seed_source = c->user;
+    mon->vol.seed_move = c->id;
+    return true;
+}
+
+// Every position's Wish counts down; a due one is used up and heals whoever
+// stands there, in Speed order (an empty position gets nothing).
+void bc_wish_end_turn(Battle *b, const Position *order, unsigned count, EventLog *log) {
+    bool due[2][BC_MAX_ACTIVE] = {{false}};
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t slot = 0; slot < BC_MAX_ACTIVE; ++slot)
+            due[side][slot] = b->wish[side][slot].turns && --b->wish[side][slot].turns == 0;
+    for (unsigned i = 0; i < count; ++i) {
+        const Position p = order[i];
+        if (!due[p.side][p.slot]) continue;
+        const BattleWish *w = &b->wish[p.side][p.slot];
+        bc_restore_hp(b, (BattleEvent){.kind = EV_HEAL, .user = p, .target = p, .move_id = w->move_id}, w->amount, log);
+    }
+}
+
+// Each seeded Pokemon in Speed order: its loss (it may faint), its HP berry,
+// then the heal of whoever stands in the seeder's position, by the whole part
+// even if less HP was left. Nobody there: nothing happens this turn.
+void bc_seed_end_turn(Battle *b, const Position *order, unsigned count, EventLog *log) {
+    for (unsigned i = 0; i < count; ++i) {
+        const Position p = order[i];
+        const Battler *mon = battle_at(b, p);
+        if (!mon || mon->fainted || !mon->vol.seed_divisor) continue;
+        const Position source = mon->vol.seed_source;
+        const uint16_t move_id = mon->vol.seed_move;  // a faint clears them
+        const Battler *seeder = battle_at(b, source);
+        if (!seeder || seeder->fainted) continue;
+        unsigned amount = mon->max_hp / mon->vol.seed_divisor;
+        if (!amount) amount = 1;
+        bc_apply_damage(b, (BattleEvent){.kind = EV_RESIDUAL, .user = source, .target = p, .move_id = move_id},
+                        (uint16_t)amount, log);
+        bc_item_hp_check(b, p, log);
+        bc_restore_hp(b, (BattleEvent){.kind = EV_DRAIN, .user = source, .target = source, .move_id = move_id},
+                      amount, log);
+    }
+}
+
 // One effect of a status move or a secondary effect of a landed hit.
 static bool apply(MoveContext *c, const BattleEffect *e, Position target) {
     const Position who = subject(c, e, target);
@@ -488,6 +596,11 @@ static bool apply(MoveContext *c, const BattleEffect *e, Position target) {
     case BEFF_WEATHER: return apply_weather(c, e);
     case BEFF_TERRAIN: return apply_terrain(c, e);
     case BEFF_LIMIT: return apply_limit(c, e, who);
+    case BEFF_ROOST: return apply_roost(c, e, who);
+    case BEFF_WISH: return apply_wish(c, e);
+    case BEFF_PAIN_SPLIT: return apply_pain_split(c, target);
+    case BEFF_STAT_HEAL: return apply_stat_heal(c, e, target);
+    case BEFF_SEED: return apply_seed(c, e, who);
     default: return false;  // passive kinds (modifiers, weather rules) act elsewhere
     }
 }
@@ -813,6 +926,7 @@ static void status_target(MoveContext *c, Position target) {
     }
     bool applied = false;
     for (unsigned i = 0; i < c->move->effect_count; ++i) applied |= apply(c, &c->move->effects[i], target);
+    if (c->stat_heal) restore(c, c->user, c->stat_heal, EV_HEAL);
     if (!applied) bc_emit(c->log, ev);
     // V19, the target's move end: its status (confusion), then the user's checks.
     if (bc_items_consumable(c->b)) {

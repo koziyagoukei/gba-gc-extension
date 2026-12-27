@@ -26,6 +26,8 @@ const char *battle_init_error_name(int error) {
     case BI_ITEMS_NORMALIZED: return "strict rules: held items would be normalised";
     case BI_FAINTED_LEAD: return "a lead Pokemon has no HP";
     case BI_ROTATION_LIMITS: return "V24: an action limit in a Rotation battle";
+    case BI_RECOVERY_FORMAT: return "V26: a recovery move in a Triple or Rotation battle";
+    case BI_RECOVERY_TYPE: return "V26: a recovery move's type out of range";
     }
     return "unknown";
 }
@@ -295,13 +297,37 @@ uint8_t battle_usable_moves(const Battle *b, const Battler *x) {
     return battle_move_choice(b, x).runnable;
 }
 
+bool bc_recovery_enabled(const Battle *b) { return b->request->version >= BATTLE_REQUEST_VERSION_RECOVERY; }
+
+// V26: the recovery moves have a reference in Single and Double only, and
+// name types the decoder cannot check (it checks the bytes of one move).
+static int recovery_check(const Battle *b) {
+    const BattleRequest *r = b->request;
+    const bool format = r->format == BATTLE_FORMAT_SINGLE || r->format == BATTLE_FORMAT_DOUBLE;
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t i = 0; i < b->sides[side].count; ++i)
+            for (unsigned m = 0; m < 4; ++m) {
+                const BattleMove *move = &b->sides[side].battlers[i].moves[m];
+                if (move->unsupported) continue;
+                for (unsigned k = 0; k < move->effect_count; ++k) {
+                    const BattleEffect *e = &move->effects[k];
+                    if (e->kind <= BEFF_V24_LAST) continue;
+                    if (!format) return BI_RECOVERY_FORMAT;
+                    if (((e->kind == BEFF_ROOST || e->kind == BEFF_SEED) && e->arg0 >= r->type_count) ||
+                        (e->kind == BEFF_ROOST && e->arg2 >= r->type_count))
+                        return BI_RECOVERY_TYPE;
+                }
+            }
+    return BI_OK;
+}
+
 int battle_init(Battle *b, const BattleRequest *r, uint32_t seed) {
     memset(b, 0, sizeof(*b));
     b->request = r;
     b->rng = seed ? seed : 0x9e3779b9u;
     const unsigned active = battle_formation_size(r->format);
     if (!active || r->active_per_side != active ||
-        r->version > BATTLE_REQUEST_VERSION_LATEST)
+        r->version > BATTLE_REQUEST_VERSION_ACCEPTED)
         return BI_FORMAT;
     if (r->version >= BATTLE_REQUEST_VERSION_VOLATILES && !battle_volatile_rules_valid(&r->volatiles))
         return BI_CONDITIONS;
@@ -389,7 +415,7 @@ int battle_init(Battle *b, const BattleRequest *r, uint32_t seed) {
                         bc_move_has_effect(&x->moves[m], BEFF_LIMIT))
                         return BI_ROTATION_LIMITS;
             }
-    return BI_OK;
+    return bc_recovery_enabled(b) ? recovery_check(b) : BI_OK;
 }
 
 static const BattleMove struggle_target = {.target = BTARGET_SINGLE};
@@ -852,6 +878,29 @@ void bc_apply_damage(Battle *b, BattleEvent ev, uint16_t damage, EventLog *log) 
     }
 }
 
+unsigned bc_restore_hp(Battle *b, BattleEvent ev, unsigned amount, EventLog *log) {
+    Battler *mon = bc_mutable_at(b, ev.target);
+    if (mon->fainted || mon->hp >= mon->max_hp) return 0;
+    const unsigned room = mon->max_hp - mon->hp;
+    if (!amount) amount = 1;
+    if (amount > room) amount = room;
+    mon->hp = (uint16_t)(mon->hp + amount);
+    ev.amount = (uint16_t)amount;
+    ev.hp_after = mon->hp;
+    bc_emit(log, ev);
+    return amount;
+}
+
+void bc_share_hp(Battle *b, BattleEvent ev, unsigned hp, EventLog *log) {
+    Battler *mon = bc_mutable_at(b, ev.target);
+    const uint16_t before = mon->hp;
+    mon->hp = hp > mon->max_hp ? mon->max_hp : hp ? (uint16_t)hp : 1;
+    ev.stage = mon->hp > before ? 1 : mon->hp < before ? -1 : 0;
+    ev.amount = mon->hp > before ? mon->hp - before : before - mon->hp;
+    ev.hp_after = mon->hp;
+    bc_emit(log, ev);
+}
+
 void bc_struggle_recoil(Battle *b, Position user, EventLog *log) {
     const unsigned max_hp = battle_at(b, user)->max_hp;
     const unsigned rounding = b->request->struggle_recoil == BSTRUGGLE_MAX_HP_NEAREST ? 2 : 0;
@@ -1048,6 +1097,7 @@ static void resolve_end_of_turn(Battle *b, EventLog *log) {
 
     // V15: the weather first (countdown, then each Pokemon's weather residual).
     bc_weather_end_turn(b, order, count, log);
+    if (bc_recovery_enabled(b)) bc_wish_end_turn(b, order, count, log);  // V26 (ENDTURN_WISH)
     // The reference's first block, Pokemon by Pokemon: its terrain heal (V16),
     // its status cure (Shed Skin), then its item (V18: Leftovers, Black
     // Sludge), all before the next Pokemon and before any status damage.
@@ -1056,6 +1106,7 @@ static void resolve_end_of_turn(Battle *b, EventLog *log) {
         bc_ability_end_turn_cure(b, order[i], log);
         bc_item_hp(b, order[i], BITIME_END_TURN, log);
     }
+    if (bc_recovery_enabled(b)) bc_seed_end_turn(b, order, count, log);  // V26 (ENDTURN_LEECH_SEED)
     // Each effect group processes eligible battlers in speed order. Replacement
     // happens after the whole phase, including simultaneous losses on both sides.
     static const uint8_t groups[] = {BST_POISON, BST_BURN, BST_FROSTBITE};

@@ -14,5 +14,5 @@ set -e
 cd "$(dirname "$0")/.."
 B="protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c gamecube/battle/battle_core.c gamecube/battle/battle_effects.c gamecube/battle/battle_abilities.c gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c"
 out=${TMPDIR:-/tmp}/battle_test_e8${E8_BASELINE:+_baseline}
-gcc -std=c11 -O1 -g -Wall -Wextra -Werror -DGC_TEST_E8 ${E8_BASELINE:+-DGC_TEST_E8_BASELINE} ${SANITIZE:+-fsanitize=address,undefined -fno-sanitize-recover=all} -Iprotocol -Igamecube/battle -Igamecube/presentation $B gamecube/battle/battle_test.c -o "$out"
+gcc -std=c11 -O1 -g -Wall -Wextra -Werror -DGC_TEST_E8 -DBATTLE_DEVELOPMENT ${E8_BASELINE:+-DGC_TEST_E8_BASELINE} ${SANITIZE:+-fsanitize=address,undefined -fno-sanitize-recover=all} -Iprotocol -Igamecube/battle -Igamecube/presentation $B gamecube/battle/battle_test.c -o "$out"
 "$out"

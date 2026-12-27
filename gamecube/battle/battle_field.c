@@ -95,11 +95,8 @@ static void residual(Battle *b, Position p, uint8_t kind, EventLog *log) {
         const uint16_t ability = mon->entry->mon.ability.source;
         if (h->arg1 > 0) {
             if (mon->hp >= mon->max_hp) return;
-            if (amount > (unsigned)(mon->max_hp - mon->hp)) amount = mon->max_hp - mon->hp;
             bc_ability_event(b, log, p, p, h);
-            mon->hp = (uint16_t)(mon->hp + amount);
-            bc_emit(log, (BattleEvent){.kind = EV_HEAL, .user = p, .target = p, .amount = (uint16_t)amount,
-                                       .hp_after = mon->hp, .ability = ability});
+            bc_restore_hp(b, (BattleEvent){.kind = EV_HEAL, .user = p, .target = p, .ability = ability}, amount, log);
         } else {
             bc_ability_event(b, log, p, p, h);
             bc_apply_damage(b, (BattleEvent){.kind = EV_ABILITY_DAMAGE, .user = p, .target = p, .ability = ability},
@@ -254,12 +251,8 @@ void bc_terrain_heal(Battle *b, Position p, EventLog *log) {
     if (kind == BTERRAIN_NONE || !mon || mon->fainted || mon->hp >= mon->max_hp) return;
     const unsigned divisor = b->request->terrain.terrain[kind - 1].heal_divisor;
     if (!divisor || !bc_on_terrain(b, mon, BTERRAIN_BIT(kind))) return;
-    unsigned amount = mon->max_hp / divisor;
-    if (!amount) amount = 1;
-    if (amount > (unsigned)(mon->max_hp - mon->hp)) amount = mon->max_hp - mon->hp;
-    mon->hp = (uint16_t)(mon->hp + amount);
-    bc_emit(log, (BattleEvent){.kind = EV_TERRAIN_HEAL, .user = p, .target = p, .amount = (uint16_t)amount,
-                               .hp_after = mon->hp, .condition = kind});
+    bc_restore_hp(b, (BattleEvent){.kind = EV_TERRAIN_HEAL, .user = p, .target = p, .condition = kind},
+                  mon->max_hp / divisor, log);
 }
 
 void bc_terrain_end_turn(Battle *b, EventLog *log) {
