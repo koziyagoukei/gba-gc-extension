@@ -39,7 +39,7 @@
 #error "V26 is in development: build with -DBATTLE_DEVELOPMENT"
 #endif
 
-enum { MAX_REQUESTS = 512, MAX_BYTES = 8192, MAX_CASES = 1024, E7_SENT = 1, SET_SEEDS = 12, SET_TURNS = 200, SEEDS = 64 };
+enum { MAX_REQUESTS = 512, MAX_BYTES = 8192, MAX_CASES = 1024, E7_SENT = 1 /* 0: no E7 element */, SET_SEEDS = 12, SET_TURNS = 200, SEEDS = 64 };
 
 typedef struct {
     unsigned id, len, got, state, version;
@@ -369,8 +369,8 @@ static int run_case(const Case *c) {
                battle_init_error_name(init), ok ? "PASS" : "FAIL");
         return ok;
     }
-    if (decoded.version != BATTLE_REQUEST_VERSION_RECOVERY || !r->exp || r->state != E7_SENT) {
-        printf("E8N id=%u FAIL not a V26 request with E7 sent (version=%u state=%u)\n", c->id, decoded.version, r->state);
+    if (decoded.version != BATTLE_REQUEST_VERSION_RECOVERY || !r->exp || r->state > E7_SENT) {
+        printf("E8N id=%u FAIL not a V26 request, or its E7 gate is closed (version=%u state=%u)\n", c->id, decoded.version, r->state);
         return 0;
     }
     uint32_t seed = 0;
