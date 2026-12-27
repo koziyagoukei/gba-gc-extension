@@ -1,5 +1,6 @@
-// M4-B1i GC Native check (docs/b1i-e8-first-half.md 7): runs, on this GC core
-// built with BATTLE_DEVELOPMENT, the V26 requests the GBA exporter built
+// M4-B1i and M4-B1j GC Native check (docs/b1i-e8-first-half.md 7,
+// b1j-e8-second-half.md 6): runs, on this GC core built with
+// BATTLE_DEVELOPMENT and BATTLE_TRACE_RNG, the V26 requests the GBA exporter built
 // (generation 4, strict) for the Frontier test test/battle/gc_e8_native.c. A
 // test tool: no battle code changes. tools/e8-native-check.sh builds it.
 //
@@ -10,12 +11,26 @@
 //        battle_validate_action), against the Expansion state after the last
 //        of them: HP, major status, held item and PP of every Pokemon; and, of
 //        every position, who stands there, its Attack and Defense stages, whom
-//        its Leech Seed feeds, its pending Wish and its types. A plan of T
-//        turns comes as T cases (1, 2, .. T turns), so every turn is compared.
-//        Everything lands in an Expansion battle test, so the seed is the
-//        first of 1..64 whose battle has no EV_MISS; nothing else in the plans
-//        is random. The battle is then run again: same seed, same events and
-//        same state.
+//        its Leech Seed feeds, its pending Wish, its types, how long it still
+//        sleeps, its last move, the slots it may choose and the slots its Sleep
+//        Talk may call. A plan of T turns comes as T cases (1, 2, .. T turns),
+//        so every turn is compared.
+//        Two things in the plans are random: whether a move lands (everything
+//        does in an Expansion battle test) and what Sleep Talk calls. So the
+//        seed is the first whose battle has no EV_MISS and calls, on every
+//        turn, the move the game called (E8N_LIM res= of that turn's case). Of
+//        two foes standing the game does not say which one it drew: there, and
+//        only there, a state that differs asks for another seed too. The
+//        battle is then run again: same seed, same events and same state.
+//        Every Sleep Talk is written down (E8N_DRAW): the candidates when it
+//        was used, the slot and move called, the number drawn, how many draws
+//        it took, and which draw of the turn the first one was. The slot must
+//        be the drawn number's, and the draws 1 (2 with a foe to pick), or 0
+//        when it fails.
+// draw   A request that is not strict, with a move the GC cannot run among the
+//        candidates: over many seeds each candidate is drawn equally often, the
+//        move the GC cannot run fails (EV_FAIL, condition BEFF_SLEEP_TALK), and
+//        the battle goes on.
 // refuse The strict request must not start (battle_init != BI_OK), and every
 //        such request must be refused for its moves.
 // sets   Requests of newly strict Battle Frontier sets, played by the GC's own
@@ -26,10 +41,10 @@
 // Exit 1 on any mismatch, a case without its request or without its full set
 // of state lines, a case or request twice, a turn count other than the plan's,
 // fewer cases, plans' turns or set requests than asked, a request count other
-// than announced, a move of the five without an effect in either half, or a
+// than announced, a move of the seven without an effect in either half, or a
 // test runner result line of a "GC E8 native" test that is not PASS.
 
-#include "battle_core.h"
+#include "battle_internal.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,8 +53,12 @@
 #ifndef BATTLE_DEVELOPMENT
 #error "V26 is in development: build with -DBATTLE_DEVELOPMENT"
 #endif
+#ifndef BATTLE_TRACE_RNG
+#error "build with -DBATTLE_TRACE_RNG: the draws of Sleep Talk are checked"
+#endif
 
-enum { MAX_REQUESTS = 512, MAX_BYTES = 8192, MAX_CASES = 1024, E7_SENT = 1 /* 0: no E7 element */, SET_SEEDS = 12, SET_TURNS = 200, SEEDS = 64 };
+enum { MAX_REQUESTS = 1024, MAX_BYTES = 8192, MAX_CASES = 1024, E7_SENT = 1 /* 0: no E7 element */, SET_SEEDS = 12, SET_TURNS = 200, SEEDS = 50000,
+       OLD_IDS = 30000 /* V24 and V25 requests: battle_e8old.c */, DRAW_SEEDS = 4000 };
 
 typedef struct {
     unsigned id, len, got, state, version;
@@ -51,12 +70,14 @@ static unsigned request_count;
 
 typedef struct { int seen, hp, status, item, pp[4]; } MonState;
 typedef struct { int seen, slot, atk, def, seed, wish, type[2]; } PosState;
+typedef struct { int seen, sel, calls, talk, last, res; } LimState;
 typedef struct {
-    unsigned id, req, turns, end, want;
-    int kind;  // 0 = only state lines so far, 1 = play, 2 = refuse
+    unsigned id, req, turns, end, want, calls, bad;
+    int kind;  // 0 = only state lines so far, 1 = play, 2 = refuse, 3 = draw
     char plan[128];
     MonState mon[2][BATTLE_MAX_PER_SIDE];
     PosState pos[4];
+    LimState lim[4];
 } Case;
 static Case cases[MAX_CASES];
 static unsigned case_count;
@@ -68,9 +89,14 @@ static Request *find(unsigned id, int create) {
     requests[request_count].id = id;
     return &requests[request_count++];
 }
-static Case *find_case(unsigned id) {
+static Case *known_case(unsigned id) {
     for (unsigned i = 0; i < case_count; ++i)
         if (cases[i].id == id) return &cases[i];
+    return NULL;
+}
+static Case *find_case(unsigned id) {
+    Case *c = known_case(id);
+    if (c) return c;
     if (case_count == MAX_CASES) return NULL;
     cases[case_count].id = id;
     return &cases[case_count++];
@@ -92,13 +118,19 @@ static int hexval(int c) {
     return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
 }
 
-// ------------------------------------------------------------- the five moves
+// ------------------------------------------------------------- the seven moves
 
-enum { ROOST, WISH, SPLIT, SAP, SEED, MOVES };
-static const char *const names[MOVES] = {"roost", "wish", "pain_split", "strength_sap", "leech_seed"};
-static const uint16_t move_ids[MOVES] = {355, 273, 220, 631, 73};
+enum { ROOST, WISH, SPLIT, SAP, SEED, REST, TALK, MOVES };
+static const char *const names[MOVES] = {"roost", "wish", "pain_split", "strength_sap", "leech_seed", "rest", "sleep_talk"};
+static const uint16_t move_ids[MOVES] = {355, 273, 220, 631, 73, 156, 214};
 typedef struct { unsigned used[MOVES], acted[MOVES], hp_events; } Seen;
 static Seen in_plans, in_sets;
+
+// The move that the Sleep Talk of event `i` called (the event after it); 0: it failed.
+static unsigned called_after(const EventLog *log, unsigned i) {
+    const BattleEvent *e = &log->events[i], *n = e + 1;
+    return i + 1 < log->count && n->kind == EV_MOVE_USED && n->user.side == e->user.side && n->user.slot == e->user.slot ? n->move_id : 0;
+}
 
 static void count_events(const EventLog *log, Seen *seen) {
     for (unsigned i = 0; i < log->count; ++i) {
@@ -106,8 +138,8 @@ static void count_events(const EventLog *log, Seen *seen) {
         for (unsigned m = 0; m < MOVES; ++m) {
             if (e->move_id != move_ids[m]) continue;
             seen->used[m] += e->kind == EV_MOVE_USED;
-            // Its effect: the heal of Roost, Wish and Strength Sap, a share, a seed's drain.
-            seen->acted[m] += m == SPLIT ? e->kind == EV_HP_SHARE : m == SEED ? e->kind == EV_RESIDUAL
+            // Its effect: the heal of Roost, Wish, Strength Sap and Rest, a share, a seed's drain, a call.
+            seen->acted[m] += m == TALK ? e->kind == EV_MOVE_USED && called_after(log, i) != 0 : m == SPLIT ? e->kind == EV_HP_SHARE : m == SEED ? e->kind == EV_RESIDUAL
                                                                               : e->kind == EV_HEAL || e->kind == EV_DRAIN;
         }
     }
@@ -197,15 +229,15 @@ static BattleRequest decoded;
 static Battle battle;
 static EventLog log_;
 
-static int load(unsigned id, const char *what) {
+static int load(unsigned id, const char *what, int strict) {
     const Request *r = find(id, 0);
     if (!r || !r->built || !r->len || r->got != r->len || !battle_request_decode(r->bytes, r->len, &decoded)) {
         printf("E8N id=%u FAIL no complete request (%s, built=%d len=%u got=%u)\n", id, what, r ? r->built : -1,
                r ? r->len : 0, r ? r->got : 0);
         return 0;
     }
-    if (!(decoded.rules & RULE_STRICT_ABILITIES) || !(decoded.rules & RULE_STRICT_MOVES)) {
-        printf("E8N id=%u FAIL request is not strict\n", id);
+    if (((decoded.rules & RULE_STRICT_ABILITIES) != 0) != strict || ((decoded.rules & RULE_STRICT_MOVES) != 0) != strict) {
+        printf("E8N id=%u FAIL request is %sstrict\n", id, strict ? "not " : "");
         return 0;
     }
     return 1;
@@ -216,10 +248,112 @@ static int started(unsigned id, uint32_t seed) {
     return init == BI_OK;
 }
 
+// ----------------------------------------------------- the draws of Sleep Talk
+
+// Every draw of the turn being run: the number, the events before it, and what
+// the Pokemon of the last event could call and aim at in that moment.
+typedef struct { uint32_t value; unsigned events; uint8_t slots, foes; } Draw;
+static Draw drawn[1024];
+static unsigned draws;
+static uint16_t last_before[2][BC_MAX_ACTIVE];  // vol.last_move at the start of the turn
+
+static const BattleEffect *talk_record(const Battler *m) {
+    for (unsigned s = 0; s < 4; ++s)
+        for (unsigned i = 0; m->move_ids[s] && i < m->moves[s].effect_count; ++i)
+            if (m->moves[s].effects[i].kind == BEFF_SLEEP_TALK) return &m->moves[s].effects[i];
+    return NULL;
+}
+void battle_rng_drawn(const Battle *b, uint32_t value) {
+    if (b != &battle || draws == sizeof drawn / sizeof *drawn) return;
+    Draw *d = &drawn[draws++];
+    *d = (Draw){value, log_.count, 0, 0};
+    const BattleEvent *e = log_.count ? &log_.events[log_.count - 1] : NULL;
+    if (!e || e->kind != EV_MOVE_USED || e->move_id != move_ids[TALK]) return;
+    Battler m = *battle_at(b, e->user);
+    m.vol.last_move = last_before[e->user.side][e->user.slot];  // Sleep Talk is the last move already; Torment asks before
+    const BattleEffect *talk = talk_record(&m);
+    d->slots = talk ? bc_callable_slots(b, &m, talk) : 0;
+    for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s) {
+        const Battler *foe = battle_at(b, (Position){(uint8_t)(1 - e->user.side), s});
+        if (foe && !foe->fainted) d->foes |= (uint8_t)(1u << s);
+    }
+}
+static unsigned bits(unsigned mask) {
+    unsigned n = 0;
+    for (; mask; mask &= mask - 1) ++n;
+    return n;
+}
+static void turn_starts(void) {
+    draws = 0;
+    for (uint8_t side = 0; side < 2; ++side)
+        for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s) {
+            const Battler *m = battle_at(&battle, (Position){side, s});
+            last_before[side][s] = m ? m->vol.last_move : 0;
+        }
+}
+
+static unsigned talk_calls, talk_fails, talk_aimed, talk_draws, talk_unnamed, talk_by_count[5];
+
+// The Sleep Talks of the turn just run, against the draws. *aimed: one of them picked a foe.
+static int check_talks(unsigned id, unsigned turn, int print, int *aimed) {
+    int ok = 1;
+    for (unsigned i = 0; i < log_.count; ++i) {
+        const BattleEvent *e = &log_.events[i];
+        if (e->kind != EV_MOVE_USED || e->move_id != move_ids[TALK]) continue;
+        const unsigned called = called_after(&log_, i);
+        unsigned n = 0, first = 0;
+        for (unsigned k = 0; k < draws; ++k)
+            if (drawn[k].events == i + 1 && !n++) first = k;
+        int slot = -1;
+        unsigned want = 0;
+        if (n) {
+            unsigned pick = drawn[first].value % (bits(drawn[first].slots) ? bits(drawn[first].slots) : 1);
+            for (int s = 0; s < 4 && slot < 0; ++s)
+                if (drawn[first].slots >> s & 1 && !pick--) slot = s;
+        }
+        // Who stands there now may be another one; its party slot does not say. The event's
+        // user acted this turn, so its moves are the plan's: found by the request.
+        const BattleMove *m = NULL;
+        for (unsigned k = 0; k < battle.sides[e->user.side].count && slot >= 0 && !m; ++k) {
+            const Battler *x = &battle.sides[e->user.side].battlers[k];
+            if (x->move_ids[slot] == called && talk_record(x)) m = &x->moves[slot];
+        }
+        if (called) want = 1u + (m && (m->target & BTARGET_CLASS_MASK) == BTARGET_SINGLE && bits(drawn[first].foes) > 1);
+        if (n != want || (called && !m)) {
+            printf("E8N id=%u turn=%u FAIL Sleep Talk took %u draws, not %u (called %u, drawn slot %d)\n", id, turn, n, want,
+                   called, slot);
+            ok = 0;
+        }
+        *aimed |= want == 2;
+        if (!print) continue;
+        talk_calls += called != 0, talk_fails += !called, talk_aimed += want == 2, talk_draws += n;
+        talk_by_count[called ? bits(drawn[first].slots) : 0]++;
+        printf("E8N_DRAW id=%u turn=%u user=%u candidates=%x slot=%d move=%u value=%08x draws=%u at=%u of=%u\n", id, turn,
+               e->user.side + 2u * e->user.slot, called ? drawn[first].slots : 0, slot, called, called ? (unsigned)drawn[first].value : 0,
+               n, called ? first + 1 : 0, draws);
+    }
+    return ok;
+}
+// Whether the Sleep Talks of the turn called what the game's did (the case of so many turns).
+static int calls_agree(const Case *c, unsigned turn, int print) {
+    const Case *t = known_case(c->req + turn);
+    for (unsigned i = 0; i < log_.count; ++i) {
+        const BattleEvent *e = &log_.events[i];
+        if (e->kind != EV_MOVE_USED || e->move_id != move_ids[TALK]) continue;
+        const unsigned called = called_after(&log_, i), b = e->user.side + 2u * e->user.slot;
+        const int res = t && t->lim[b].seen ? t->lim[b].res : -1;
+        // 0: another Pokemon stands there now. No call: the move itself, or 0xFFFF.
+        if (res == 0) talk_unnamed += print != 0;
+        else if (called ? res != (int)called : res != move_ids[TALK] && res != 0xffff) return 0;
+    }
+    return 1;
+}
+
 // ----------------------------------------------------------------- the plans
 
-typedef struct { int ok, missed; uint32_t hash; } Play;
+typedef struct { int ok, missed, aimed; uint32_t hash; } Play;
 static unsigned plan_turns, compared;
+static int silent;  // compare() says nothing: another seed may still agree
 
 static int plan_action(unsigned id, unsigned turn, unsigned b, unsigned act, Action *a) {
     memset(a, 0, sizeof *a);
@@ -242,7 +376,7 @@ static int plan_action(unsigned id, unsigned turn, unsigned b, unsigned act, Act
     return 0;
 }
 
-// The log just written: the HP it shows, the five moves in it, the hash; whether a move missed.
+// The log just written: the HP it shows, the seven moves in it, the hash; whether a move missed.
 static int follow(const Case *c, Shown *shown, Seen *seen, Play *r) {
     int missed = 0;
     for (unsigned i = 0; i < log_.count; ++i) missed |= log_.events[i].kind == EV_MISS;
@@ -253,11 +387,11 @@ static int follow(const Case *c, Shown *shown, Seen *seen, Play *r) {
 }
 
 static Play play(const Case *c, uint32_t seed, int quiet) {
-    Play r = {1, 0, 2166136261u};
+    Play r = {1, 0, 0, 2166136261u};
     Shown shown;
     Seen seen = {{0}, {0}, 0};
     const unsigned battlers = decoded.format == BATTLE_FORMAT_DOUBLE ? 4 : 2;
-    if (!started(c->id, seed)) return (Play){0, 0, 0};
+    if (!started(c->id, seed)) return (Play){0, 0, 0, 0};
     shown_from(&shown, &battle);
     log_.count = 0;
     battle_begin(&battle, &log_);
@@ -274,16 +408,20 @@ static Play play(const Case *c, uint32_t seed, int quiet) {
         }
         for (unsigned b = 0; b < 4; ++b) {
             const int hi = hexval(p[2 * b]), lo = hexval(p[2 * b + 1]);
-            if (hi < 0 || lo < 0) return (Play){0, 0, 0};
+            if (hi < 0 || lo < 0) return (Play){0, 0, 0, 0};
             const unsigned act = (unsigned)(hi << 4 | lo);
             if (act == 0xff || b >= battlers) continue;
-            if (!plan_action(c->id, turns + 1, b, act, &actions[n++])) return (Play){0, 0, 0};
+            if (!plan_action(c->id, turns + 1, b, act, &actions[n++])) return (Play){0, 0, 0, 0};
         }
         log_.count = 0;
+        turn_starts();
         battle_run_turn(&battle, actions, n, &log_);
+        r.ok &= check_talks(c->id, turns + 1, !quiet && turns + 1 == c->want, &r.aimed);
         // battle_replace starts the log again: each part is followed apart.
         // A miss: not the battle the game played, nothing after it says anything.
-        if (follow(c, &shown, &seen, &r)) {
+        // Another move called than the game's: likewise.
+        const int agree = calls_agree(c, turns + 1, !quiet && turns + 1 == c->want);
+        if (follow(c, &shown, &seen, &r) || !agree) {
             r.missed = 1;
             return r;
         }
@@ -319,8 +457,9 @@ static Play play(const Case *c, uint32_t seed, int quiet) {
 }
 
 static int same(unsigned id, const char *who, unsigned a, unsigned b, const char *what, int gc, int expansion) {
-    ++compared;
+    compared += !silent;
     if (gc == expansion) return 1;
+    if (silent) return 0;
     printf("E8N id=%u %s=%u/%u %s gc=%d expansion=%d FAIL\n", id, who, a, b, what, gc, expansion);
     return 0;
 }
@@ -343,6 +482,8 @@ static int compare(const Case *c) {
             ok &= same(c->id, "mon", side, k, "hp", m->hp, w->hp);
             ok &= same(c->id, "mon", side, k, "status", m->fainted ? BST_NONE : BATTLE_CONDITION_KIND(m->status),
                        status_kind(w->status));
+            ok &= same(c->id, "mon", side, k, "sleep", !m->fainted && BATTLE_CONDITION_KIND(m->status) == BST_SLEEP ?
+                       (int)BATTLE_CONDITION_COUNTER(m->status) : 0, w->status & 7);
             ok &= same(c->id, "mon", side, k, "item", battle_held_item(m), w->item);
             for (unsigned p = 0; p < 4; ++p) ok &= same(c->id, "mon", side, k, "pp", m->move_ids[p] ? m->pp[p] : 0, w->pp[p]);
         }
@@ -365,8 +506,60 @@ static int compare(const Case *c) {
         ok &= same(c->id, "pos", b, 0, "seed",
                    m->vol.seed_divisor ? m->vol.seed_source.side + 2 * m->vol.seed_source.slot + 1 : 0, w->seed);
         ok &= same(c->id, "pos", b, 0, "type1", m->types[0], w->type[0]);
+        const LimState *l = &c->lim[b];
+        const BattleEffect *talk = talk_record(m);
+        if (!l->seen) {
+            printf("E8N id=%u battler=%u no E8N_LIM line FAIL\n", c->id, b);
+            ok = 0;
+        } else {
+            int sel = 0;
+            for (unsigned k = 0; k < 4 && battle.outcome == OUTCOME_NONE; ++k)
+                if (battle_command_targets(&battle, pos, k)) sel |= 1 << k;
+            if (battle.outcome == OUTCOME_NONE) ok &= same(c->id, "pos", b, 0, "sel", sel, l->sel);
+            ok &= same(c->id, "pos", b, 0, "calls", talk ? bc_callable_slots(&battle, m, talk) : 0, l->calls);
+            ok &= same(c->id, "pos", b, 0, "last", m->vol.last_move, l->last);
+        }
         ok &= same(c->id, "pos", b, 0, "type2", m->type_count > 1 ? m->types[1] : m->types[0], w->type[1]);
     }
+    return ok;
+}
+
+static int run_draws(const Case *c) {
+    unsigned count[4] = {0}, failed = 0;
+    int ok = 1;
+    for (uint32_t seed = 1; seed <= DRAW_SEEDS && ok; ++seed) {
+        if (!started(c->id, seed)) return 0;
+        log_.count = 0;
+        battle_begin(&battle, &log_);
+        Action a[2];
+        int aimed = 0;
+        ok &= plan_action(c->id, 1, 0, 0, &a[0]) && plan_action(c->id, 1, 1, 0, &a[1]);
+        log_.count = 0;
+        turn_starts();
+        battle_run_turn(&battle, a, 2, &log_);
+        ok &= check_talks(c->id, 1, 0, &aimed) && battle.outcome == OUTCOME_NONE && battle.turn == 1;
+        unsigned at = 0;
+        while (at < log_.count && !(log_.events[at].kind == EV_MOVE_USED && log_.events[at].move_id == move_ids[TALK])) ++at;
+        const unsigned called = called_after(&log_, at);
+        const Battler *m = battle_at(&battle, (Position){0, 0});
+        for (unsigned s = 0; s < 4; ++s) {
+            if (!called || m->move_ids[s] != called) continue;
+            const BattleEvent *e = &log_.events[at + 2];
+            const int fails = at + 2 < log_.count && e->kind == EV_FAIL && e->condition == BEFF_SLEEP_TALK;
+            ++count[s];
+            failed += fails != 0;
+            ok &= fails == (int)(c->bad >> s & 1);
+        }
+    }
+    unsigned total = 0;
+    for (unsigned s = 0; s < 4; ++s) {
+        const unsigned each = c->calls >> s & 1 ? DRAW_SEEDS / bits(c->calls) : 0;
+        total += count[s];
+        ok &= count[s] >= each - each / 10 && count[s] <= each + each / 10;
+    }
+    ok &= total == DRAW_SEEDS && failed;
+    printf("E8N id=%u kind=draw seeds=%u slots=%u,%u,%u,%u not_simulated=%u %s\n", c->id, (unsigned)DRAW_SEEDS, count[0], count[1],
+           count[2], count[3], failed, ok ? "PASS" : "FAIL");
     return ok;
 }
 
@@ -375,7 +568,7 @@ static int run_case(const Case *c) {
         printf("E8N id=%u FAIL state lines without a case\n", c->id);
         return 0;
     }
-    if (!load(c->req, "case")) return 0;
+    if (!load(c->req, "case", c->kind != 3)) return 0;
     const Request *r = find(c->req, 0);
     if (c->kind == 2) {
         const int init = battle_init(&battle, &decoded, 1);
@@ -388,11 +581,18 @@ static int run_case(const Case *c) {
         printf("E8N id=%u FAIL not a V26 request, or its E7 gate is closed (version=%u state=%u)\n", c->id, decoded.version, r->state);
         return 0;
     }
+    if (c->kind == 3) return run_draws(c);
     uint32_t seed = 0;
-    Play first = {0, 1, 0};
+    Play first = {0, 1, 0, 0};
     while (++seed <= SEEDS) {
         first = play(c, seed, 1);
-        if (!first.ok || !first.missed) break;
+        if (!first.ok) break;
+        if (first.missed) continue;
+        silent = 1;
+        const int agrees = compare(c);
+        silent = 0;
+        if (agrees || !first.aimed) break;
+        first.missed = 1;  // the other foe was drawn, or a mismatch: then no seed agrees
     }
     if (first.missed || !first.ok) {
         printf("E8N id=%u FAIL seed=%u missed=%d\n", c->id, seed, first.missed);
@@ -455,7 +655,7 @@ static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok) {
 static int run_set(unsigned id) {
     int ok = 1;
     unsigned uses = 0;
-    if (!load(id, "sets")) return 0;
+    if (!load(id, "sets", 1)) return 0;
     if (decoded.version != BATTLE_REQUEST_VERSION_RECOVERY) {
         printf("E8N id=%u FAIL sets not at V26 (version=%u)\n", id, decoded.version);
         return 0;
@@ -475,7 +675,7 @@ static int run_set(unsigned id) {
         }
     }
     if (ok && !uses) {
-        printf("E8N id=%u FAIL none of the five moves was used in %u battles\n", id, (unsigned)SET_SEEDS);
+        printf("E8N id=%u FAIL none of the seven moves was used in %u battles\n", id, (unsigned)SET_SEEDS);
         ok = 0;
     }
     printf("E8N id=%u kind=sets format=%u moves_used=%u %s\n", id, decoded.format, uses, ok ? "PASS" : "FAIL");
@@ -502,6 +702,7 @@ int main(int argc, char **argv) {
                     break;
                 }
         if (!(t = strstr(line, "E8N_"))) continue;
+        if (field(t, "id=", &id) && id >= OLD_IDS) continue;
         if (!strncmp(t, "E8N_REQUESTS ", 13)) {
             have_announced = field(t, "count=", &announced);
         } else if (!strncmp(t, "E8N_SETREQUESTS ", 16)) {
@@ -564,6 +765,17 @@ int main(int argc, char **argv) {
                       number(t, "seed=", &p->seed) && number(t, "wish=", &p->wish) &&
                       sscanf(type + 5, "%d,%d", &p->type[0], &p->type[1]) == 2;
             bad_lines += !p->seen;
+        } else if (!strncmp(t, "E8N_LIM ", 8)) {
+            Case *c = field(t, "id=", &id) ? find_case(id) : NULL;
+            if (!c || !field(t, " b=", &b) || b > 3) {
+                ++bad_lines;
+                continue;
+            }
+            LimState *l = &c->lim[b];
+            duplicates += l->seen != 0;
+            l->seen = number(t, "sel=", &l->sel) && number(t, "calls=", &l->calls) && number(t, "talk=", &l->talk) &&
+                      number(t, "last=", &l->last) && number(t, "res=", &l->res);
+            bad_lines += !l->seen;
         } else if (!strncmp(t, "E8N_CASE ", 9)) {
             Case *c = field(t, "id=", &id) ? find_case(id) : NULL;
             const char *plan = strstr(t, "plan=");
@@ -577,6 +789,8 @@ int main(int argc, char **argv) {
             }
             if (strstr(t, "kind=refuse")) {
                 c->kind = 2;
+            } else if (strstr(t, "kind=draw") && field(t, "calls=", &c->calls) && field(t, "bad=", &c->bad)) {
+                c->kind = 3;
             } else if (strstr(t, "kind=play") && plan && field(t, "turns=", &c->turns) && field(t, "end=", &c->end) &&
                        field(t, "want=", &c->want) && sscanf(plan + 5, "%127[0-9a-f.]", c->plan) == 1) {
                 c->kind = 1;
@@ -594,7 +808,10 @@ int main(int argc, char **argv) {
                in_plans.acted[m], in_sets.used[m], in_sets.acted[m]);
         seen &= in_plans.used[m] && in_plans.acted[m] && (!min_sets || (in_sets.used[m] && in_sets.acted[m]));
     }
-    if (!seen) printf("E8N FAIL one of the five moves was not seen working\n");
+    printf("E8N_TALK calls=%u failed=%u draws=%u picked_foe=%u game_move_unknown=%u by_candidates=1:%u,2:%u,3:%u\n", talk_calls,
+           talk_fails, talk_draws, talk_aimed, talk_unnamed, talk_by_count[1], talk_by_count[2], talk_by_count[3]);
+    seen &= talk_fails && talk_aimed && talk_by_count[1] && talk_by_count[2] && talk_by_count[3] && talk_draws == talk_calls + talk_aimed;
+    if (!seen) printf("E8N FAIL one of the seven moves was not seen working\n");
     const int counted = have_announced && announced + announced_sets == request_count && announced_sets == sets;
     if (!counted)
         printf("E8N FAIL %s%u + %u of the sets announced, %u requests read (%u of the sets)\n",

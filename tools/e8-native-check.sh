@@ -1,18 +1,23 @@
 #!/bin/bash
-# M4-B1i GC Native check (docs/b1i-e8-first-half.md 7): the V26 requests that
+# M4-B1i and M4-B1j GC Native check (docs/b1i-e8-first-half.md 7,
+# b1j-e8-second-half.md 6): the V26 requests that
 # the GBA exporter built (Frontier test/battle/gc_e8_native.c, run with
 # `make check TESTS="GC E8 native"`, output saved to LOG) are run on this GC
 # core. The plans are compared turn by turn with the Expansion states printed
 # beside them; the battles of the newly strict sets are played by the GC's AI
 # and checked for consistency and reproducibility.
-#   tools/e8-native-check.sh LOG [MIN_CASES [MIN_SET_REQUESTS]]
-#   (default: 176 = 172 turns of 53 plans and 4 refusals; 39 set requests)
+#   tools/e8-native-check.sh LOG [MIN_CASES [MIN_SET_REQUESTS [BASE]]]
+#   (default: 374 = 172 turns of the 53 plans of the first half, 193 turns of
+#   the 52 plans of Rest and Sleep Talk, 8 refusals and 1 draw count; 50 set requests)
+# With BASE (a commit), the V24 and V25 requests in LOG of sets with recovery
+# moves are also played by this core and by BASE's, and must come out the same.
 # SANITIZE=1 builds with ASan and UBSan.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$1
-min=${2:-176}
-sets=${3:-39}
+min=${2:-374}
+sets=${3:-50}
+base=${4:-}
 out=${TMPDIR:-/tmp}/gcx-e8-native
 mkdir -p "$out"
 P="protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c"
@@ -20,6 +25,25 @@ B="gamecube/battle/battle_core.c gamecube/battle/battle_effects.c gamecube/battl
    gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c"
 flags="-O2"
 [ -n "${SANITIZE:-}" ] && flags="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
-cc -std=c11 $flags -Wall -Wextra -Werror -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B \
+cc -std=c11 $flags -Wall -Wextra -Werror -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B \
     gamecube/battle/battle_e8native.c -o "$out/e8native"
 tr -d '\r' < "$log" | "$out/e8native" "$min" "$sets"
+[ -n "$base" ] || exit 0
+
+old="$out/base"
+rm -rf "$old"
+mkdir -p "$old"
+git archive "$base" protocol gamecube/battle | tar -x -C "$old"
+cc -std=c11 $flags -Wall -Wextra -Werror -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8old.c -o "$out/old-head"
+# shellcheck disable=SC2086
+(cd "$old" && cc -std=c11 $flags -Iprotocol -Igamecube/battle $P $B "$OLDPWD/gamecube/battle/battle_e8old.c" -o "$out/old-base")
+"$out/old-head" < <(tr -d '\r' < "$log") > "$out/old-head.txt" || { tail -n 3 "$out/old-head.txt"; exit 1; }
+"$out/old-base" < <(tr -d '\r' < "$log") > "$out/old-base.txt" || { tail -n 3 "$out/old-base.txt"; exit 1; }
+if ! diff "$out/old-base.txt" "$out/old-head.txt" | head -n 20 || ! cmp -s "$out/old-base.txt" "$out/old-head.txt"; then
+    echo "E8O V24/V25 requests: this core and $base differ FAIL"
+    exit 1
+fi
+announced=$(tr -d '\r' < "$log" | sed -n 's/.*E8N_OLDREQUESTS .*count=\([0-9]*\).*/\1/p' | awk '{n += $1} END {print n + 0}')
+read=$(sed -n 's/^E8O_SUMMARY requests=\([0-9]*\).*/\1/p' "$out/old-head.txt")
+echo "E8O V24/V25 requests, this core = $base: $(sed -n 's/^E8O_SUMMARY //p' "$out/old-head.txt") announced=$announced"
+[ "$announced" -gt 0 ] && [ "$read" -eq "$announced" ] || { echo "E8O FAIL not every announced request was read"; exit 1; }
