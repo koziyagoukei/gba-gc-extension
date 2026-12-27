@@ -613,7 +613,69 @@ static int run_case(const Case *c) {
 
 static unsigned set_battles, set_done, set_turns;
 
-static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok) {
+// M4-B1k: why a Sleep Talk of the sets' AI did nothing. One row for each
+// EV_MOVE_USED of Sleep Talk, the unit of both counts of "E8N_MOVE sleep_talk"
+// (acted: those with a called move after it); the rows add up to `used`.
+typedef enum { TALK_WORKED, TALK_CALLED_FAILED, TALK_NOT_SIMULATED, TALK_WOKE, TALK_NOTHING, TALK_LIMITED, TALK_AWAKE, TALK_UNKNOWN,
+               TALK_CAUSES } TalkCause;
+static const char *const talk_causes[TALK_CAUSES] = {
+    "asleep, the called move worked", "asleep, the called move failed, missed or had no effect",
+    "asleep, a move not simulated was drawn", "asleep when chosen, woke before moving", "asleep, it knows no move to call",
+    "asleep, the action limits left no move to call",
+    "awake when chosen and when used", "not known"};
+// awake when chosen: another move could be chosen; only Sleep Talk was open (E7 limits, PP); taken by the core (forced)
+static unsigned talk_why[TALK_CAUSES], talk_other[TALK_CAUSES], talk_only[TALK_CAUSES], talk_forced[TALK_CAUSES];
+static unsigned talk_chosen, talk_unused, talk_blocked;
+typedef struct { uint8_t talk, asleep, others, forced; } Choice;
+
+static Choice choice_of(const Action *a, int forced) {
+    Choice c = {0, 0, 0, (uint8_t)forced};
+    const Battler *m = battle_at(&battle, a->user);
+    if (!m || a->kind != ACT_MOVE || m->move_ids[a->move_slot] != move_ids[TALK]) return c;
+    c.talk = 1;
+    c.asleep = BATTLE_CONDITION_KIND(m->status) == BST_SLEEP;
+    for (unsigned k = 0; k < 4; ++k) c.others += k != a->move_slot && battle_command_targets(&battle, a->user, k) != 0;
+    return c;
+}
+
+static void classify_talks(Choice chosen[2][BC_MAX_ACTIVE]) {
+    for (unsigned i = 0; i < log_.count; ++i) {
+        const BattleEvent *e = &log_.events[i];
+        if (e->kind != EV_MOVE_USED || e->move_id != move_ids[TALK]) continue;
+        Choice *c = &chosen[e->user.side][e->user.slot];
+        TalkCause why = TALK_UNKNOWN;
+        if (called_after(&log_, i)) {
+            // The called move's own events, up to the next move or the end of the turn's moves.
+            why = TALK_WORKED;
+            if (i + 2 < log_.count) {
+                const BattleEvent *n = &log_.events[i + 2];
+                if (n->kind == EV_FAIL) why = n->condition == BEFF_SLEEP_TALK ? TALK_NOT_SIMULATED : TALK_CALLED_FAILED;
+                else if (n->kind == EV_MISS || n->kind == EV_NO_EFFECT || n->kind == EV_PROTECTED) why = TALK_CALLED_FAILED;
+            }
+        } else if (c->talk) {
+            int asleep = c->asleep;
+            for (unsigned k = 0; k < i; ++k) {  // what changed since the choice
+                const BattleEvent *n = &log_.events[k];
+                if (n->target.side != e->user.side || n->target.slot != e->user.slot) continue;
+                if (n->kind == EV_CURE && n->condition == BST_SLEEP) asleep = 0;
+                if (n->kind == EV_STATUS && n->condition == BST_SLEEP) asleep = 1;
+            }
+            const Battler *m = battle_at(&battle, e->user);
+            const BattleEffect *talk = m ? talk_record(m) : NULL;
+            why = asleep ? (talk && talk->arg0 ? TALK_LIMITED : TALK_NOTHING) : c->asleep ? TALK_WOKE : TALK_AWAKE;
+        }
+        ++talk_why[why];
+        if (c->talk) ++(c->forced ? talk_forced : c->others ? talk_other : talk_only)[why];
+        talk_unused -= c->talk;
+        c->talk = 0;
+    }
+    for (unsigned i = 0; i < log_.count; ++i) {  // chosen, stopped by Taunt, Disable or its PP
+        const BattleEvent *e = &log_.events[i];
+        if (e->kind == EV_MOVE_BLOCKED && e->move_id == move_ids[TALK] && chosen[e->user.side][e->user.slot].talk) ++talk_blocked;
+    }
+}
+
+static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok, int count_talks) {
     uint32_t h = 2166136261u;
     Shown shown;
     if (!started(id, seed)) {
@@ -630,6 +692,7 @@ static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok) {
         Position at[BC_MAX_ACTIVE];
         unsigned n = 0;
         const unsigned turn = battle.turn;
+        Choice chosen[2][BC_MAX_ACTIVE] = {{{0}}};
         for (uint8_t side = 0; side < 2; ++side) {
             const unsigned actors = battle_collect_actors(&battle, side, at);
             for (unsigned k = 0; k < actors; ++k) {
@@ -639,6 +702,11 @@ static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok) {
                     printf("E8N id=%u turn=%u FAIL the AI chose an illegal action\n", id, turn + 1);
                     *ok = 0;
                 }
+                if (count_talks) {
+                    Choice *c = &chosen[side][at[k].slot];
+                    *c = choice_of(&actions[n], battle_forced_action(&battle, at[k], &forced));
+                    talk_chosen += c->talk, talk_unused += c->talk;
+                }
                 ++n;
             }
         }
@@ -646,6 +714,7 @@ static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok) {
         battle_run_turn(&battle, actions, n, &log_);
         h = hash_events(h, &log_);
         count_events(&log_, seen);
+        if (count_talks) classify_talks(chosen);
         *ok &= shown_ok(&shown, &log_, &battle, seen, id);
         if (battle.turn != turn + 1) {
             printf("E8N id=%u turn=%u FAIL the turn did not end\n", id, turn + 1);
@@ -665,14 +734,14 @@ static int run_set(unsigned id) {
     }
     for (uint32_t seed = 1; seed <= SET_SEEDS && ok; ++seed) {
         Seen seen = {{0}, {0}, 0}, dummy = {{0}, {0}, 0};
-        const uint32_t h = play_sets(id, seed, &seen, &ok);
+        const uint32_t h = play_sets(id, seed, &seen, &ok, 1);
         ++set_battles;
         set_turns += battle.turn;
         set_done += battle.outcome != OUTCOME_NONE;
         for (unsigned m = 0; m < MOVES; ++m)
             in_sets.used[m] += seen.used[m], in_sets.acted[m] += seen.acted[m], uses += seen.used[m];
         in_sets.hp_events += seen.hp_events;
-        if (ok && play_sets(id, seed, &dummy, &ok) != h) {
+        if (ok && play_sets(id, seed, &dummy, &ok, 0) != h) {
             printf("E8N id=%u FAIL seed %u gave two different battles\n", id, seed);
             ok = 0;
         }
@@ -819,8 +888,17 @@ int main(int argc, char **argv) {
     if (!counted)
         printf("E8N FAIL %s%u + %u of the sets announced, %u requests read (%u of the sets)\n",
                have_announced ? "count=" : "E8N_REQUESTS missing, ", announced, announced_sets, request_count, sets);
-    const int ok = case_count >= min_cases && pass == case_count && sets >= min_sets && set_pass == sets && seen && counted &&
+    int ok = case_count >= min_cases && pass == case_count && sets >= min_sets && set_pass == sets && seen && counted &&
                    !duplicates && !bad_results && !bad_lines && compared && in_plans.hp_events;
+    unsigned whys = 0;
+    for (unsigned k = 0; k < TALK_CAUSES; ++k) {
+        whys += talk_why[k];
+        printf("E8N_TALK_AI %-60s %u (another move open %u, only Sleep Talk open %u, forced %u)\n", talk_causes[k], talk_why[k],
+               talk_other[k], talk_only[k], talk_forced[k]);
+    }
+    printf("E8N_TALK_AI chosen=%u never_used=%u (blocked by a limit %u) used=%u classified=%u\n", talk_chosen, talk_unused,
+           talk_blocked, in_sets.used[TALK], whys);
+    ok &= whys == in_sets.used[TALK];
     printf("E8N_SUMMARY cases=%u pass=%u fail=%u min=%u turns=%u compared=%u hp_events=%u requests=%u duplicates=%u "
            "bad_lines=%u sets=%u/%u min=%u set_battles=%u ended=%u set_turns=%u set_hp_events=%u %s\n",
            case_count, pass, case_count - pass, min_cases, plan_turns, compared, in_plans.hp_events, request_count, duplicates,

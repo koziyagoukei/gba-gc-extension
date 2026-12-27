@@ -327,10 +327,10 @@ static int replay(const LogBattle *lb, unsigned index) {
                 const BattleEntry *e = side ? &r.opponent[i] : &r.player[i];
                 const BattleAbility *a = &e->mon.ability;
                 printf("ENTRY side=%u i=%u species=%u ability=%u cls=%u hooks=%u kind=%u arg0=%u arg1=%d arg2=%u "
-                       "friendship=%u stats=%u,%u,%u,%u,%u,%u\n", side, i, e->record.species, a->source, a->cls, a->count,
+                       "friendship=%u stats=%u,%u,%u,%u,%u,%u hp=%u\n", side, i, e->record.species, a->source, a->cls, a->count,
                        a->count ? a->hooks[0].kind : 0, a->count ? a->hooks[0].arg0 : 0, a->count ? a->hooks[0].arg1 : 0,
                        a->count ? a->hooks[0].arg2 : 0, e->record.friendship, e->record.max_hp, e->record.attack,
-                       e->record.defense, e->record.sp_attack, e->record.sp_defense, e->record.speed);
+                       e->record.defense, e->record.sp_attack, e->record.sp_defense, e->record.speed, e->record.hp);
                 for (unsigned m = 0; m < 4; ++m)
                     if (e->record.moves[m])
                         printf("MOVE side=%u i=%u slot=%u move=%u type=%u power=%u cat=%u u=%u flags=%u effects=%u\n",

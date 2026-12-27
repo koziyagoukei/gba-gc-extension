@@ -31,7 +31,9 @@
 # check (M4-B1i): a state, a turn count, a request or a plan that differs, a
 # state line missing or twice, no case at all (battle_e8native.c). ROM
 # comparison (rom_compare.py): a byte outside the build stamp, two stamps or
-# none, a stamp elsewhere than its symbol, another length.
+# none, a stamp elsewhere than its symbol, another length. The E8 Labs
+# (M4-B1k): a value that differs from Expansion's, calls Expansion did not make,
+# HP events that drift from the battle, a reference with a line lost or twice.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=${TMPDIR:-/tmp}/gcx-audit-selftest
@@ -478,6 +480,65 @@ e8o() { sed "s/id=7890/id=30001/;$1" "$T" | "$out/e8old" > "$out/e8o.txt"; }
 ok "E8 older requests: played"                 pass e8o ""
 ok "E8 older requests: cut short"              fail e8o "/off=1000 /d"
 ok "E8 older requests: none was built"         fail e8o "/HEX/d;s/built=1 len=1037/built=0 len=0/"
+
+echo "== the E8 Labs (M4-B1k: e8_lab_expected.py, dolphin_e8.py, battle_e8labsim.c)"
+cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8labsim.c -o "$out/labsim"
+cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_replay.c -o "$out/replay26"
+S=tools/testdata/e8-lab-sample.py
+dv8() { python3 -I tools/dolphin_verify.py --replay "$out/replay26" "$@"; }
+e8x() { python3 -I "$S" expect "$1" "$2" "$out/e8x.json"; }
+# The first Lab number whose own seed calls what Expansion called, and the first that does not.
+good8= other8=
+for n in $(seq 400 440); do
+    python3 -I "$S" log "$n" > "$out/l8-$n.txt"
+    "$out/labsim" "$out/l8-$n.txt" > "$out/l8-$n.log" 2> /dev/null
+    e8x "$n" "$out/l8-$n.txt" > /dev/null || break
+    if dv8 "$out/l8-$n.log" --expected "$out/e8x.json" > /dev/null; then good8=${good8:-$n}; else other8=${other8:-$n}; fi
+    [ -n "$good8" ] && [ -n "$other8" ] && break
+done
+ok "E8 Lab: a seed with Expansion's calls, one without" pass test -n "$good8" -a -n "$other8"
+L8=$out/l8-$good8
+e8x "$good8" "$L8.txt" > /dev/null; cp "$out/e8x.json" "$out/e8.json"
+ok "E8 Lab: as Expansion left it"              pass dv8 "$L8.log" --expected "$out/e8.json"
+e8x "$other8" "$out/l8-$other8.txt" > /dev/null; cp "$out/e8x.json" "$out/e8o.json"
+dv8 "$out/l8-$other8.log" --expected "$out/e8o.json" > "$out/e8o.txt"
+ok "E8 Lab: other calls are not looked for"    pass grep -q "0 of Expansion's 1 outcomes" "$out/e8o.txt"
+ok "E8 Lab: V26 without BATTLE_DEVELOPMENT"    fail python3 -I tools/dolphin_verify.py --replay "$out/replay" "$L8.log" --expected "$out/e8.json"
+e8j() {  # $1 = a Python statement on b, the Lab
+    python3 -I - "$out/e8.json" "$out/e8m.json" "$1" <<'EOF2'
+import json, sys
+d = json.load(open(sys.argv[1]))
+b = list(d['battles'].values())[0]
+t = b['outcomes'][0]['turns']['2']
+exec(sys.argv[3])
+json.dump(d, open(sys.argv[2], 'w'))
+EOF2
+    dv8 "$L8.log" --expected "$out/e8m.json"
+}
+ok "E8 Lab: unchanged"                         pass e8j "pass"
+ok "E8 Lab: another HP"                        fail e8j "t['mons'][0]['hp'] += 1"
+ok "E8 Lab: it sleeps a turn longer"           fail e8j "t['mons'][0]['status'] += 1"
+ok "E8 Lab: another PP"                        fail e8j "t['mons'][0]['pp'][0] += 1"
+ok "E8 Lab: another slot can be chosen"        fail e8j "t['pos'][0]['sel'] = 3"
+ok "E8 Lab: another last move"                 fail e8j "t['pos'][0]['last'] = 106"
+ok "E8 Lab: another stat stage"                fail e8j "t['pos'][1]['def'] += 1"
+ok "E8 Lab: more calls planned"                fail e8j "b['talk']['called'] = 3"
+ok "E8 Lab: a move that never acted"           fail e8j "b['seen']['player'] = [156]"
+ok "E8 Lab: too few turns"                     fail e8j "b['min_turns'] = 3"
+ok "E8 Lab: a turn not played"                 fail e8j "b['outcomes'][0]['turns']['9'] = t"
+sed 's/\(PH8 STATE turn=1 side=0 entry=0 pos=0 hp=\)[0-9]*/\1 99/;s/hp= 99/hp=99/' "$L8.log" > "$out/l8-hp.log"
+dv8 "$out/l8-hp.log" --expected "$out/e8.json" > "$out/l8-hp.txt"
+ok "E8 Lab: the shown HP drifts from the battle" pass grep -q "the events leave 0:0 at" "$out/l8-hp.txt"
+e8r() { sed "$1" "$L8.txt" > "$out/l8r.txt"; e8x "$good8" "$out/l8r.txt"; }
+ok "E8 reference: as printed"                  pass e8r ""
+ok "E8 reference: a turn is missing"           fail e8r "/n=2 /d"
+ok "E8 reference: a line twice"                fail e8r "/E8LMON.*n=1 side=0/p"
+ok "E8 reference: a battler's line is missing" fail e8r "/E8LPOS.*n=1 b=1/d"
+ok "E8 reference: no turn was played"          fail e8r "s/n=2 turns=2/n=2 turns=0/"
+ok "E8 reference: fewer calls than designed"   fail e8r "/E8LCALL.*n=1/d"
+ok "E8 reference: the same calls, another HP"  fail e8r "/E8L[MPCR].*seed=0/{p;s/seed=0/seed=1/;s/hp=300/hp=299/}"
+ok "E8 reference: a runner failure"            fail e8r "1i GC E8 Lab reference: FAIL"
+ok "E8 reference: a line cut short"            fail e8r "s/ last=214 types=1,1/ last=/"
 
 echo "self-test: $passed as expected, $failed wrong"
 [ "$failed" = 0 ]

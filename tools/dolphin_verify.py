@@ -38,6 +38,10 @@ next battle), and then:
      change of the battle, in log order, exact (field_order below; an entry
      "#?" matches any roster number: a drag-out picks at random).
 
+  8. E8 (M4-B1k, optional keys "outcomes", "recovery", "seen", "talk"): what
+     Expansion leaves after each planned turn, the seven recovery moves worked
+     out again, the HP the events show; tools/dolphin_e8.py says how.
+
 With --expected absent only 1 and 4 run (and --battles N, if given, must
 equal the battles found): the self-tests' synthetic logs use that.
 
@@ -56,6 +60,9 @@ import tempfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)  # python3 -I leaves it out
+import dolphin_e8  # noqa: E402
+
 CORE_H = os.path.join(HERE, '..', 'gamecube', 'battle', 'battle_core.h')
 MARK = 'OSREPORT]: '
 
@@ -80,6 +87,7 @@ class Battle:
         self.core = None        # (init, seed)
         self.events = []        # dicts of PH3 EVENT fields
         self.limits = []        # dicts of PH8 LIMITS fields (V24)
+        self.states = []        # dicts of PH8 STATE fields
         self.problems = []
 
     def data(self):
@@ -150,13 +158,20 @@ def split(path):
                                    'move': int(f.get('move', 0)), 'amount': int(f.get('amount', 0)),
                                    'hp_after': int(f.get('hp_after', 0)), 'eff': int(f.get('eff', 0)),
                                    'battler': int(f.get('battler', 0)), 'condition': int(f.get('condition', 0))})
+        elif line.startswith('PH8 STATE '):
+            if cur is not None:
+                f = fields(line)
+                hp, max_hp = f['hp'].split('/')
+                cur.states.append({'turn': int(f['turn']), 'side': int(f['side']), 'entry': int(f['entry']), 'pos': int(f['pos']),
+                                   'hp': int(hp), 'max_hp': int(max_hp), 'status': int(f['status'], 16),
+                                   'stages': [int(x) for x in f['stages'].split(',')], 'fainted': line.endswith(' fainted')})
         elif line.startswith('PH8 LIMITS '):
             if cur is not None:
                 f = fields(line)
                 cur.limits.append({'turn': int(f['turn']), 'side': int(f['side']), 'pos': int(f['pos']),
                                    'entry': int(f['entry']), 'legal': int(f['legal'], 16),
                                    'struggle': int(f['struggle']), 'pp': [int(x) for x in f['pp'].split(',')],
-                                   'choice': int(f['choice']), 'taunt': int(f['taunt']),
+                                   'last': int(f['last']), 'choice': int(f['choice']), 'taunt': int(f['taunt']),
                                    'encore': [int(x) for x in f['encore'].split('/')],
                                    'disable': [int(x) for x in f['disable'].split('/')],
                                    'torment': int(f['torment'])})
@@ -235,7 +250,8 @@ def decoded_entries(out):
             f = fields(line)
             entries[(int(f['side']), int(f['i']))] = {
                 'ability': [int(f[k]) for k in ('ability', 'cls', 'hooks', 'kind', 'arg0', 'arg1')],
-                'moves': {}, 'friendship': int(f['friendship']), 'stats': [int(x) for x in f['stats'].split(',')]}
+                'moves': {}, 'friendship': int(f['friendship']), 'stats': [int(x) for x in f['stats'].split(',')],
+                'hp': int(f['hp'])}
         elif line.startswith('MOVE '):
             f = fields(line)
             e = entries.get((int(f['side']), int(f['i'])))
@@ -453,6 +469,7 @@ def main():
     seen, replayed_ok, compared_total, executed, refused_core = {}, 0, 0, 0, 0
     summary = []
     observed_e1 = {}
+    e8_total, e8_lines = {}, []
     uses_total = {}
     for index, b in enumerate(battles, 1):
         problems = list(b.problems)
@@ -505,6 +522,15 @@ def main():
                 check_e1(b, exp, kinds, decoded_entries(out), problems)
                 check_e7(b, exp, kinds, problems)
                 check_order(b, exp, kinds, problems)
+                if any(k in exp for k in dolphin_e8.KEYS):
+                    tally = dict.fromkeys(('A', 'B', 'recovery', 'shown_hp'), 0)
+                    if not exp.get('expect_refusal'):
+                        dolphin_e8.check(b, exp, kinds, decoded_entries(out), problems, tally)
+                        if not sum(tally.values()):
+                            problems.append('E8: nothing compared')
+                    for key, n in tally.items():
+                        e8_total[key] = e8_total.get(key, 0) + n
+                    e8_lines.append('%s %s' % (name, ' '.join('%s=%d' % kv for kv in tally.items())))
             if a.dump_observed_e1 and lab and b.request:
                 observed_e1[lab] = observe_e1(b, kinds, decoded_entries(out), refusal)
             m = re.search(r'outcome=(\d+) turns=(\d+)', out)
@@ -541,6 +567,12 @@ def main():
               % (len(battles), executed, refused_core, replayed_ok))
         if a.battles is not None and len(battles) != a.battles:
             failures.append('the logs hold %d battles, %d expected' % (len(battles), a.battles))
+    if e8_total:
+        for line in e8_lines if a.verbose else []:
+            print('e8:', line)
+        print('E8 values compared: A (fixed) %d, B (after the logged calls) %d, worked out %d, shown HP %d; Sleep Talk: %s' % (
+            e8_total['A'], e8_total['B'], e8_total['recovery'], e8_total['shown_hp'],
+            ', '.join('%s %d' % (key[5:], n) for key, n in sorted(e8_total.items()) if key.startswith('talk_')) or 'none'))
     if a.dump_observed_e1:
         json.dump({'source': 'OBSERVED from %s by --dump-observed-e1: a self-test fixture, not a reference' % a.logs,
                    'checked_items': [], 'battles': observed_e1, 'refused_on_gba': {}},
