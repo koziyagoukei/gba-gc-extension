@@ -18,3 +18,4 @@
 *.exe
 *.dll
 *.zip
+__pycache__/

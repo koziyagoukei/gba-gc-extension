@@ -25,7 +25,7 @@ if sys.argv[1] == 'log':
         f = dict(re.findall(r'(\w+)=(\S+)', x))
         head = 'lab=%d seed=0 n=%d' % (n, int(f['id']) - 7890)
         if 'E8N_MON' in x:
-            print('E8LMON %s side=%s slot=%s hp=%s max=400 status=%s item=%s pp=%s' % (
+            print('E8LMON %s side=%s slot=%s start=0 hp=%s max=400 status=%s item=%s pp=%s' % (
                 head, f['side'], f['slot'], f['hp'], f['status'], f['item'], f['pp']))
         elif 'E8N_POS' in x:
             pos = f

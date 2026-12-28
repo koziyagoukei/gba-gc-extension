@@ -79,8 +79,8 @@ lab(317, 'Assault Vest: Sleep Talk cannot be chosen', [[TALK, EARTHQUAKE]], 4, s
     must_not_see=[{'kind': 'EV_MOVE_USED', 'user': 0, 'move': TALK}])
 lab(318, 'Taunt closes Sleep Talk after it was used', [[TALK, EARTHQUAKE]], 4, seen=player(TALK), talk={'called': 1},
     screen='Sleep Talk dimmed from turn 2')
-lab(319, 'Encore holds the user on Sleep Talk', [[TALK, HARDEN]], 4, seen=player(TALK), talk={'called': 3},
-    screen='Harden dimmed while Encore holds')
+lab(319, 'Encore fails on Sleep Talk (turn 1); awake, it holds the user on Harden and closes Sleep Talk', [[TALK, HARDEN]], 4,
+    seen=player(TALK), talk={'called': 1}, screen='Encore fails on turn 1; Sleep Talk dimmed from turn 3')
 lab(320, 'Disable closes Sleep Talk', [[TALK, HARDEN]], 5, seen=player(TALK), talk={'called': 1}, screen='Sleep Talk dimmed')
 lab(321, 'Torment closes Sleep Talk until another move was used', [[TALK, HARDEN]], 5, seen=player(TALK), talk={'called': 1},
     screen='Sleep Talk dimmed on turn 2')
@@ -93,14 +93,14 @@ lab(324, 'Snore among the candidates, strict: refused', [[TALK, SNORE, HARDEN]],
 lab(325, 'a long battle, three Pokemon a side', [[REST, TALK, SAP, SEED], [ROOST, REST, TALK, 10], [WISH, SPLIT, REST, 10]], 0,
     seen=player(REST), min_turns=60, screen='every 20 turns: HP bars against the log; how it ends')
 lab(326, 'L296 (the switch order, the Choice lock) at V26', [], 0, fmt=DOUBLE)
-lab(327, 'the same as L324, not strict: Snore drawn is named and not simulated, Harden drawn runs', [[TALK, SNORE, HARDEN]], 0,
+lab(327, 'the same as L324, not strict: Snore drawn is named and not simulated, Harden drawn runs', [[TALK, SNORE, HARDEN]] * 2, 0,
     rules=LOOSE, seen=player(TALK), talk={'called': 1, 'not_simulated': 1}, screen='Snore\'s name and "not simulated"')
 lab(328, 'three moves to draw from: Roost, Wish, Harden', [[TALK, ROOST, WISH, HARDEN]], 3, outcomes=9, seen=player(TALK),
     talk={'called': 2}, screen='the called name each time')
 lab(329, 'the foe\'s Sleep Talk calls Strength Sap (0 PP)', [[HARDEN]], 4, seen={'player': [], 'foe': [SAP, TALK]},
     talk={'called': 3, 'failed': 1}, screen='the foe\'s two names, its HP bar, the player\'s Attack drop')
 
-MON = re.compile(r'E8LMON lab=(\d+) seed=(\d+) n=(\d+) side=(\d) slot=(\d) hp=(\d+) max=(\d+) status=(\d+) item=(\d+) '
+MON = re.compile(r'E8LMON lab=(\d+) seed=(\d+) n=(\d+) side=(\d) slot=(\d) start=(\d+) hp=(\d+) max=(\d+) status=(\d+) item=(\d+) '
                  r'pp=(\d+),(\d+),(\d+),(\d+)\s*$')
 POS = re.compile(r'E8LPOS lab=(\d+) seed=(\d+) n=(\d+) b=(\d) slot=(-?\d+) sel=(\d+) atk=(-?\d+) def=(-?\d+) seeded=(\d+) '
                  r'wish=(\d+) choice=(\d+) taunt=(\d+) last=(\d+) types=(\d+),(\d+)\s*$')
@@ -129,10 +129,11 @@ def read(path, problems):
             export[int(g[0])] = {'version': int(g[1]), 'bytes': int(g[2]), 'crc': int(g[3]) & 0xffffffff, 'rules': int(g[4]),
                                  'mons': int(g[5]), 'unsupported': int(g[6])}
             continue
-        t = turns.setdefault(tuple(int(x) for x in g[:3]), {'mons': [], 'pos': [], 'calls': [], 'ref': None})
+        t = turns.setdefault(tuple(int(x) for x in g[:3]), {'mons': [], 'pos': [], 'calls': [], 'ref': None, 'start': []})
         if at.group(1) == 'MON':
             v = [int(x) for x in g[3:]]
-            t['mons'].append({'side': v[0], 'slot': v[1], 'hp': v[2], 'max': v[3], 'status': v[4], 'item': v[5], 'pp': v[6:]})
+            t['mons'].append({'side': v[0], 'slot': v[1], 'hp': v[3], 'max': v[4], 'status': v[5], 'item': v[6], 'pp': v[7:]})
+            t['start'].append(v[2])
         elif at.group(1) == 'POS':
             v = [int(x) for x in g[3:]]
             t['pos'].append(dict(zip(('b', 'slot', 'sel', 'atk', 'def', 'seeded', 'wish', 'choice', 'taunt', 'last'), v)))
@@ -171,6 +172,7 @@ def outcomes_of(n, c, turns, problems):
         problems.append('L%d: a turn past the plan' % n)
     for seed in seeds:
         o, party = {'calls': [], 'turns': {}}, {0: 0, 2: 1}
+        moved = False  # an HP that is not the one it started with
         for turn in range(1, c['turns'] + 1):
             t = turns.get((n, seed, turn))
             where = 'L%d seed %d turn %d' % (n, seed, turn)
@@ -186,10 +188,13 @@ def outcomes_of(n, c, turns, problems):
                 problems.append('%s: Expansion played %d turns' % (where, r['turns']))
             if r['end'] and not last:
                 problems.append(where + ': the battle ended before the plan')
+            moved |= t['start'] != [m['hp'] for m in t['mons']]
             o['calls'] += t['calls']
             o['turns'][str(turn)] = {'mons': t['mons'], 'pos': t['pos'], 'end': r['end']}
             if seed == seeds[0]:
                 plan.append({'pick': pick(n, c, r, turn, party)})
+        if not moved and (n < 313 or n in (322, 329)) and n != 307:
+            problems.append('L%d seed %d: no HP ever changes' % (n, seed))
         same = [x for x in out if x['calls'] == o['calls']]
         if not same:
             out.append(o)
@@ -207,9 +212,6 @@ def shown_in_expansion(n, c, outcomes, problems):
         turns = [o['turns'][str(t)] for t in range(1, c['turns'] + 1)]
         if len(o['calls']) < want:
             problems.append('L%d: Expansion called %d moves, designed %d' % (n, len(o['calls']), want))
-        hp = [[m['hp'] for m in t['mons']] for t in turns]
-        if (n < 313 or n in (322, 329)) and all(a == b for a, b in zip(hp, hp[1:])) and n != 307:
-            problems.append('L%d: no HP ever changes' % n)
         sel = {t['pos'][0]['sel'] for t in turns if not t['end']}
         if n in range(314, 322) and not any(s != 3 for s in sel):
             problems.append('L%d: the limit never closes a move in Expansion (%s)' % (n, sorted(sel)))

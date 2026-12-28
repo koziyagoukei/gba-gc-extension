@@ -65,6 +65,9 @@ static bool read_labs(const char *path) {
         }
     }
     fclose(f);
+    // L327 has no reference: Sleep Talk three times, the other sleeper, three times more.
+    Lab *loose = lab_at(327, false);
+    if (loose && !loose->turns) loose->turns = 7, loose->acts[3][0] = 0x81;
     for (unsigned i = 0; i < lab_count; ++i)
         if (!fixtures[i].length || fixtures[i].got != fixtures[i].length) {
             fprintf(stderr, "L%u: request incomplete (%u of %u bytes)\n", fixtures[i].lab, fixtures[i].got, fixtures[i].length);
