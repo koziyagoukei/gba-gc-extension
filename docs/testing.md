@@ -762,3 +762,21 @@ The native check prints one `E8N_DRAW` line for every Sleep Talk of the plans
 (candidates, slot, number drawn, how many draws, which draw of the turn). With
 a commit as the last argument it also plays the V24 and V25 requests of sets
 with recovery moves on that commit's core and wants the same battles.
+
+## M4-B1k: V26 on Dolphin over JoyBus ([results](b1k-v26-dolphin.md))
+
+```sh
+# Frontier. The Labs need a development ROM and companion-dev.dol; the other pairs refuse V26.
+make check TESTS="GC E8 Lab" > e8lab.txt         # requests and Expansion references of L297-L329
+tools/gc_reproducible_build.sh --out DIR --baserom baserom.gba --reference build/reference -- GC_BATTLE_DEVELOPMENT=1
+
+# GC
+tools/e8_lab_expected.py e8lab.txt docs/verification/e8-lab-expected.json   # before Dolphin runs
+tools/dolphin_verify.py --replay REPLAY LOG... --expected docs/verification/e8-lab-expected.json
+tools/link_stats.py LOG...                       # JoyBus counters, lengths, events and times of each battle
+```
+
+REPLAY is `battle_replay.c` built with `-DBATTLE_DEVELOPMENT`. `battle_e8labsim.c`
+plays the same Labs without Dolphin (a preview; `-draws LAB` counts Sleep Talk's
+draws). In a test, `PARAMETRIZE` reads the variable `i`: a loop around it must
+not declare its own.

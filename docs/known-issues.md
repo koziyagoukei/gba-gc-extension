@@ -485,7 +485,11 @@
   [second half](b1j-e8-second-half.md)): Roost, Wish, Pain Split, Strength Sap,
   Leech Seed, Rest and Sleep Talk run in Single and Double, but only in a
   `BATTLE_DEVELOPMENT` or test build. An ordinary build refuses V26, and
-  battles export V12 or less. Not checked on Dolphin or hardware.
+  battles export V12 or less. Checked on Dolphin over JoyBus
+  ([M4-B1k](b1k-v26-dolphin.md)), not on hardware.
+- The GC's AI picks evenly among the moves it may choose and does not look at
+  whether it sleeps: 318 of its 412 Sleep Talks were used awake and failed
+  ([M4-B1k](b1k-v26-dolphin.md) 6, with a proposal). Not a rule fault.
 - Pain Split, Strength Sap and Leech Seed can target an ally in Expansion. The
   GC offers and accepts no ally for a single-target move, so that use is not
   available. The other four E8 moves are not affected; Sleep Talk never aims
