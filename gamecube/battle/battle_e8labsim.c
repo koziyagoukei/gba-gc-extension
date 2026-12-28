@@ -99,6 +99,17 @@ static bool planned(const Lab *l, unsigned turn, Position user, Action *a) {
     return false;
 }
 
+// A Lab without a plan (L323, L325): the slots in turn, slot 1 on turn 1, 2 on turn 2, the next
+// open one if it is closed, at the first foe that can be chosen; Dolphin is driven the same way.
+static bool cycled(unsigned turn, Position user, Action *a) {
+    static Lab one;
+    for (unsigned k = 0; k < 4; ++k) {
+        one.acts[0][2 * user.slot] = (uint8_t)((turn - 1 + k) % 4);
+        if (planned(&one, 1, user, a)) return true;
+    }
+    return false;
+}
+
 static bool run(const Lab *l) {
     if (!battle_request_decode(l->bytes, l->length, &request_)) return false;
     const uint32_t crc = ~wire_crc(UINT32_MAX, l->bytes, l->length);
@@ -148,7 +159,8 @@ static bool run(const Lab *l) {
                 Action forced, a;
                 if (battle_forced_action(&b_, actors[i], &forced)) continue;
                 scratch = b_;
-                if (!l->turns) battle_choose_at(&scratch, actors[i], &a);
+                if (!l->turns && cycled(turn, actors[i], &a)) {
+                } else if (!l->turns) battle_choose_at(&scratch, actors[i], &a);
                 else if (!planned(l, turn, actors[i], &a)) {
                     fprintf(stderr, "L%u turn %u: the core refuses the planned action\n", l->lab, turn);
                     return false;
