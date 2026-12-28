@@ -181,19 +181,29 @@ static bool even(const char *what, const unsigned *count, unsigned n) {
 
 static int draw(const Lab *l) {
     unsigned slot[4] = {0}, foe[2] = {0}, aimed = 0;
-    if (!battle_request_decode(l->bytes, l->length, &request_)) return 1;
+    if (!battle_request_decode(l->bytes, l->length, &request_)) {
+        fprintf(stderr, "L%u: request not read\n", l->lab);
+        return 1;
+    }
     for (uint32_t seed = 1; seed <= DRAW_SEEDS; ++seed) {
         Position actors[BC_MAX_ACTIVE];
         Action actions[BC_MAX_ACTIONS];
         unsigned k = 0;
-        if (battle_init(&b_, &request_, seed) != BI_OK) return 1;
+        const int init = battle_init(&b_, &request_, seed);
+        if (init != BI_OK) {
+            fprintf(stderr, "L%u seed %u: init %s\n", l->lab, (unsigned)seed, battle_init_error_name(init));
+            return 1;
+        }
         log_.count = 0;
         battle_begin(&b_, &log_);
         for (uint8_t side = 0; side < 2; ++side) {
             const unsigned n = battle_collect_actors(&b_, side, actors);
             for (unsigned i = 0; i < n; ++i, ++k)
                 if (side) battle_choose_at(&b_, actors[i], &actions[k]);
-                else if (!planned(l, 1, actors[i], &actions[k])) return 1;
+                else if (!planned(l, 1, actors[i], &actions[k])) {
+                    fprintf(stderr, "L%u seed %u: the core refuses the first move\n", l->lab, (unsigned)seed);
+                    return 1;
+                }
         }
         const Battler user = *battle_at(&b_, (Position){0, 0});
         log_.count = 0;
