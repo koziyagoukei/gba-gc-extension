@@ -6,7 +6,7 @@
 Counts of one battle are the difference from the dump before it in the same
 log. Counters go back to 0 with a new connection: a dump lower than the one
 before it is counted from 0. "recovered" means there were faults and every
-request was answered in the end; "ENDED?" means a battle has no BATTLE END.
+request was answered in the end; "ENDED?" means a battle has no PH3 RESULT.
 Exits 1 for a request that failed, a full event log, a GBA queue overflow, a
 battle without an end or counters, or a log without a battle.
 """
@@ -53,7 +53,7 @@ def read(path):
                 continue
             elif m := re.search(r'PH3 EVENT turn=(\d+)', line):
                 battle['per_turn'][m.group(1)] = battle['per_turn'].get(m.group(1), 0) + 1
-            elif m := re.search(r'BATTLE END (.*)', line):
+            elif m := re.search(r'(?:PH3 RESULT|BATTLE END) (.*)', line):
                 battle['end'] = fields(m.group(1))
             elif m := re.search(r'BATTLE PERF (.*)', line):
                 battle['perf'] = fields(m.group(1))
