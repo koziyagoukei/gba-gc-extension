@@ -1,6 +1,6 @@
 // M4-B1i and M4-B1j GC Native check (docs/b1i-e8-first-half.md 7,
 // b1j-e8-second-half.md 6): runs, on this GC core built with
-// BATTLE_DEVELOPMENT and BATTLE_TRACE_RNG, the V26 requests the GBA exporter built
+// BATTLE_TRACE_RNG, the V26 requests the GBA exporter built
 // (generation 4, strict) for the Frontier test test/battle/gc_e8_native.c. A
 // test tool: no battle code changes. tools/e8-native-check.sh builds it.
 //
@@ -51,9 +51,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef BATTLE_DEVELOPMENT
-#error "V26 is in development: build with -DBATTLE_DEVELOPMENT"
-#endif
 #ifndef BATTLE_TRACE_RNG
 #error "build with -DBATTLE_TRACE_RNG: the draws of Sleep Talk are checked"
 #endif

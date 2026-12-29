@@ -25,7 +25,7 @@
 // items17 (V17 type-boost and weather-turn items), items18 (Leftovers, Black
 // Sludge), items19 (Sitrus, Oran, Lum, Focus Sash), lifeorb (V20), shellbell
 // (V21), helmet (V22), hitstat (V23: Weakness Policy, Kee and Maranga Berry).
-// e7 (V24) and e8 (V26: the recovery moves; build with -DBATTLE_DEVELOPMENT).
+// e7 (V24) and e8 (V26: the recovery moves).
 // A feature is never built into a version before it (exit 2), and each line
 // counts the feature's own events (feat=), so a corpus where the feature never
 // acts is visible. The default corpus is unchanged by this code.

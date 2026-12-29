@@ -123,20 +123,18 @@ for v in 24 25; do
     done
 done
 
-# 1d. V26 (M4-B1i, in development): the build above is an ordinary one and must
-# refuse it; a development build plays every corpus relabelled V26 exactly as
-# V25. The e8 corpus (recovery moves beside the HP items) starts in Single and
+# 1d. V26 (official since M4-B1l): the ordinary build above takes it and refuses
+# V27. It plays every corpus relabelled V26 exactly as V25. The e8 corpus (recovery moves beside the HP items) starts in Single and
 # Double, is refused in Triple and Rotation, and plays the same twice.
-echo "== V26: refused by an ordinary build; development build: relabelled corpora (= V25) and the e8 corpus"
-if "$out/trace-head" 26 1 > /dev/null 2>&1 || "$out/trace-head" -feature e8 26 1 > /dev/null 2>&1; then
-    echo "V26 was not refused by an ordinary build"; fail=1
-else echo "ordinary build: V26 refused"; fi
-cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $(for f in $B; do echo gamecube/battle/$f; done) \
-    gamecube/battle/battle_trace.c -o "$out/trace-dev"
+echo "== V26 in an ordinary build: V27 refused; relabelled corpora (= V25) and the e8 corpus"
+if "$out/trace-head" 27 1 > /dev/null 2>&1 || "$out/trace-head" -feature e8 27 1 > /dev/null 2>&1; then
+    echo "V27 was not refused"; fail=1
+elif ! "$out/trace-head" 26 1 > /dev/null 2>&1; then echo "V26 was refused"; fail=1
+else echo "ordinary build: V26 taken, V27 refused"; fi
 for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitstat e7; do
     label=v26-${feature:-default}
     set +e
-    "$out/trace-dev" ${feature:+-feature $feature} 26 > "$out/head-$label.raw" 2>&1; echo $? > "$out/head-$label.rc"
+    "$out/trace-head" ${feature:+-feature $feature} 26 > "$out/head-$label.raw" 2>&1; echo $? > "$out/head-$label.rc"
     set -e
     sed 's/^v=26 /v=25 /; s/ version=26 / version=25 /' "$out/head-$label.raw" > "$out/head-$label.txt"
     cp "$out/head-v25-${feature:-default}.raw" "$out/base-$label.txt"; cp "$out/head-v25-${feature:-default}.rc" "$out/base-$label.rc"
@@ -146,21 +144,21 @@ for feature in "" terrain items17 items18 items19 lifeorb shellbell helmet hitst
         $([ "$feature" = e7 ] && echo --refused-format 4) || fail=1
 done
 set +e
-"$out/trace-dev" -feature e8 26 > "$out/head-e8.txt" 2>&1; echo $? > "$out/head-e8.rc"
-"$out/trace-dev" -feature e8 26 > "$out/base-e8.txt" 2>&1; echo $? > "$out/base-e8.rc"
+"$out/trace-head" -feature e8 26 > "$out/head-e8.txt" 2>&1; echo $? > "$out/head-e8.rc"
+"$out/trace-head" -feature e8 26 > "$out/base-e8.txt" 2>&1; echo $? > "$out/base-e8.rc"
 set -e
 python3 -I tools/trace_check.py "$out/head-e8.txt" "$out/base-e8.txt" --exit "$(cat "$out/head-e8.rc")" \
     --base-exit "$(cat "$out/base-e8.rc")" --version 26 --feature e8 --refused-format 3,4 || fail=1
-if "$out/trace-dev" -feature e8 25 > /dev/null 2>&1; then echo "e8: V25 was not refused"; fail=1; fi
+if "$out/trace-head" -feature e8 25 > /dev/null 2>&1; then echo "e8: V25 was not refused"; fail=1; fi
 # M4-B1j: Rest and Sleep Talk beside the action limits (e8sleep); and the first
 # half's corpus against BASE, if BASE can play it.
 set +e
-"$out/trace-dev" -feature e8sleep 26 > "$out/head-e8s.txt" 2>&1; echo $? > "$out/head-e8s.rc"
-"$out/trace-dev" -feature e8sleep 26 > "$out/base-e8s.txt" 2>&1; echo $? > "$out/base-e8s.rc"
+"$out/trace-head" -feature e8sleep 26 > "$out/head-e8s.txt" 2>&1; echo $? > "$out/head-e8s.rc"
+"$out/trace-head" -feature e8sleep 26 > "$out/base-e8s.txt" 2>&1; echo $? > "$out/base-e8s.rc"
 set -e
 python3 -I tools/trace_check.py "$out/head-e8s.txt" "$out/base-e8s.txt" --exit "$(cat "$out/head-e8s.rc")" \
     --base-exit "$(cat "$out/base-e8s.rc")" --version 26 --feature e8sleep --refused-format 3,4 || fail=1
-if "$out/trace-dev" -feature e8sleep 25 > /dev/null 2>&1; then echo "e8sleep: V25 was not refused"; fail=1; fi
+if "$out/trace-head" -feature e8sleep 25 > /dev/null 2>&1; then echo "e8sleep: V25 was not refused"; fail=1; fi
 if grep -q 'case BEFF_SEED:' "$out/base/protocol/battle_protocol.c"; then
     cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -I"$out/base/protocol" -I"$out/base/gamecube/battle" \
         $(for f in $P; do echo "$out/base/$f"; done) $(for f in $B; do echo "$out/base/gamecube/battle/$f"; done) \
@@ -199,7 +197,7 @@ if E7_VERSION=25 tools/e7-tests.sh > "$out/e7-25.txt" 2>&1 && grep -qF "121 case
    grep -qF "28 refusals, 28 held" "$out/e7-25.txt"; then echo "at V25: $(tail -1 "$out/e7-25.txt")"
 else tail -3 "$out/e7-25.txt"; echo "e7 tests at V25: FAIL"; fail=1; fi
 if E7_VERSION=26 tools/e7-tests.sh > "$out/e7-26.txt" 2>&1 && grep -qF "121 cases, 121 started" "$out/e7-26.txt" &&
-   grep -qF "28 refusals, 28 held" "$out/e7-26.txt"; then echo "at V26 (development build): $(tail -1 "$out/e7-26.txt")"
+   grep -qF "28 refusals, 28 held" "$out/e7-26.txt"; then echo "at V26: $(tail -1 "$out/e7-26.txt")"
 else tail -3 "$out/e7-26.txt"; echo "e7 tests at V26: FAIL"; fail=1; fi
 # 3. the checkers themselves: each must refuse a damaged run (tools/audit-selftest.sh)
 if tools/audit-selftest.sh > "$out/selftest.txt" 2>&1; then tail -1 "$out/selftest.txt"

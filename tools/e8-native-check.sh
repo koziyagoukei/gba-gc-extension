@@ -27,7 +27,7 @@ B="gamecube/battle/battle_core.c gamecube/battle/battle_effects.c gamecube/battl
    gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c"
 flags="-O2"
 [ -n "${SANITIZE:-}" ] && flags="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
-cc -std=c11 $flags -Wall -Wextra -Werror -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B \
+cc -std=c11 $flags -Wall -Wextra -Werror -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B \
     gamecube/battle/battle_e8native.c -o "$out/e8native"
 if [ -n "${AI_BASE:-}" ]; then
     rm -rf "$out/ai-base"

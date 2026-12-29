@@ -191,10 +191,8 @@ static bool poll_multi_action(BattleMultiAction *a) {
     if (!host_app_to(b.link, b.mode.app_id, opcode, NULL, 0, &d, &n, &status)) return false;
     if (status == APP_OK) {
         switch (b.mode.app_version) {
-#ifdef BATTLE_DEVELOPMENT
-        case BATTLE_APP_VERSION_RECOVERY:        // V26, in development: the same action layout
-#endif
-        case BATTLE_APP_VERSION_SWITCH_ORDER:    // V25 to V9 keep the V6 action layout
+        case BATTLE_APP_VERSION_RECOVERY:        // V26 to V9 keep the V6 action layout
+        case BATTLE_APP_VERSION_SWITCH_ORDER:
         case BATTLE_APP_VERSION_ACTION_LIMITS:
         case BATTLE_APP_VERSION_HIT_STAT_ITEMS:
         case BATTLE_APP_VERSION_ON_HIT_ITEMS:

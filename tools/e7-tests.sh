@@ -14,5 +14,5 @@ set -e
 cd "$(dirname "$0")/.."
 B="protocol/wire.c protocol/message.c protocol/pkmn_protocol.c protocol/battle_protocol.c gamecube/battle/battle_core.c gamecube/battle/battle_effects.c gamecube/battle/battle_abilities.c gamecube/battle/battle_modifiers.c gamecube/battle/battle_field.c gamecube/battle/battle_items.c"
 out=${TMPDIR:-/tmp}/battle_test_e7${E7_VERSION:-}
-gcc -std=c11 -O1 -g -Wall -Wextra -Werror -DGC_TEST_E7 ${E7_BASELINE:+-DGC_TEST_E7_BASELINE} ${E7_VERSION:+-DGC_TEST_E7_VERSION=$E7_VERSION} $([ "${E7_VERSION:-0}" -gt 25 ] && echo -DBATTLE_DEVELOPMENT) ${SANITIZE:+-fsanitize=address,undefined -fno-sanitize-recover=all} -Iprotocol -Igamecube/battle -Igamecube/presentation $B gamecube/battle/battle_test.c -o "$out"
+gcc -std=c11 -O1 -g -Wall -Wextra -Werror -DGC_TEST_E7 ${E7_BASELINE:+-DGC_TEST_E7_BASELINE} ${E7_VERSION:+-DGC_TEST_E7_VERSION=$E7_VERSION} ${SANITIZE:+-fsanitize=address,undefined -fno-sanitize-recover=all} -Iprotocol -Igamecube/battle -Igamecube/presentation $B gamecube/battle/battle_test.c -o "$out"
 "$out"

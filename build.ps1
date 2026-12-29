@@ -1,7 +1,8 @@
 param([ValidateSet(0,2,3,4)][int]$Auto = 4, [switch]$Faults, [ValidateSet(50,100,160,250)][int]$Interval = 160,
       [int]$Release = 0, [switch]$Development)
 # -Development also builds build/companion-dev.dol, which accepts requests in
-# development (V26, BATTLE_DEVELOPMENT). It is for tests only, never a release;
+# development (BATTLE_DEVELOPMENT; none since V26 became official in M4-B1l, so
+# it only has release number 0). It is for tests only, never a release;
 # companion.dol is the same with and without the switch.
 if ($Development -and $Release -ne 0) { throw '-Development is not for a release: leave -Release at 0' }
 $ErrorActionPreference = 'Stop'

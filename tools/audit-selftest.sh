@@ -438,7 +438,7 @@ ok "--identical: the same bytes"               pass rc_ "$out/rom-a" "$out/rom-a
 
 # The E8 native check on one plan of a real log: three turns in Double.
 N=tools/testdata/e8-native-reference.txt
-cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8native"
+cc -std=c11 -O2 -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8native"
 # The whole run also wants every move and the sets, so the case's own line decides.
 e8n() { sed "$1" "$N" | "$out/e8native" 1 0 > "$out/e8n.txt"; grep -q "id=7453 kind=play .*PASS" "$out/e8n.txt" && ! grep -q "duplicates=[1-9]\|bad_lines=[1-9]" "$out/e8n.txt"; }
 ok "E8 native: the plan as the game played it" pass e8n ""
@@ -472,18 +472,18 @@ ok "E8 native: the called move paid PP"        fail e8t "/id=7892/s/pp=8,30/pp=8
 for f in protocol gamecube/battle; do mkdir -p "$out/draw/$f"; cp "$f"/*.[ch] "$f"/*.inc "$out/draw/$f/" 2> /dev/null || true; done
 sed -i 's/    const uint8_t called = slots\[bc_next_random(b) % count\];/    (void)bc_next_random(b);\n&/' "$out/draw/gamecube/battle/battle_effects.c"
 cmp -s "$out/draw/gamecube/battle/battle_effects.c" gamecube/battle/battle_effects.c && { echo "the draw mutation does not apply"; exit 1; }
-(cd "$out/draw" && cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8draw")
+(cd "$out/draw" && cc -std=c11 -O2 -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8native.c -o "$out/e8draw")
 ok "E8 native: one draw too many"              fail e8t "" e8draw
 # The reader of older requests (battle_e8old.c); any request will do.
-cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8old.c -o "$out/e8old"
+cc -std=c11 -O2 -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8old.c -o "$out/e8old"
 e8o() { sed "s/id=7890/id=30001/;$1" "$T" | "$out/e8old" > "$out/e8o.txt"; }
 ok "E8 older requests: played"                 pass e8o ""
 ok "E8 older requests: cut short"              fail e8o "/off=1000 /d"
 ok "E8 older requests: none was built"         fail e8o "/HEX/d;s/built=1 len=1037/built=0 len=0/"
 
 echo "== the E8 Labs (M4-B1k: e8_lab_expected.py, dolphin_e8.py, battle_e8labsim.c)"
-cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8labsim.c -o "$out/labsim"
-cc -std=c11 -O2 -DBATTLE_DEVELOPMENT -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_replay.c -o "$out/replay26"
+cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_e8labsim.c -o "$out/labsim"
+cc -std=c11 -O2 -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_replay.c -o "$out/replay26"
 S=tools/testdata/e8-lab-sample.py
 dv8() { python3 -I tools/dolphin_verify.py --replay "$out/replay26" "$@"; }
 e8x() { python3 -I "$S" expect "$1" "$2" "$out/e8x.json"; }
@@ -503,7 +503,12 @@ ok "E8 Lab: as Expansion left it"              pass dv8 "$L8.log" --expected "$o
 e8x "$other8" "$out/l8-$other8.txt" > /dev/null; cp "$out/e8x.json" "$out/e8o.json"
 dv8 "$out/l8-$other8.log" --expected "$out/e8o.json" > "$out/e8o.txt"
 ok "E8 Lab: other calls are not looked for"    pass grep -q "0 of Expansion's 1 outcomes" "$out/e8o.txt"
-ok "E8 Lab: V26 without BATTLE_DEVELOPMENT"    fail python3 -I tools/dolphin_verify.py --replay "$out/replay" "$L8.log" --expected "$out/e8.json"
+# A core of a release before 14 (its latest version is V25) refuses the battle.
+for f in protocol gamecube/battle; do mkdir -p "$out/v25/$f"; cp "$f"/*.[ch] "$f"/*.inc "$out/v25/$f/" 2> /dev/null || true; done
+sed -i 's/^#define BATTLE_REQUEST_VERSION_LATEST .*/#define BATTLE_REQUEST_VERSION_LATEST BATTLE_REQUEST_VERSION_SWITCH_ORDER/' "$out/v25/protocol/battle_protocol.h"
+cmp -s "$out/v25/protocol/battle_protocol.h" protocol/battle_protocol.h && { echo "the V25 change does not apply"; exit 1; }
+(cd "$out/v25" && cc -std=c11 -O2 -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_replay.c -o "$out/replay25")
+ok "E8 Lab: a core that knows V25 at most"     fail python3 -I tools/dolphin_verify.py --replay "$out/replay25" "$L8.log" --expected "$out/e8.json"
 e8j() {  # $1 = a Python statement on b, the Lab
     python3 -I - "$out/e8.json" "$out/e8m.json" "$1" <<'EOF2'
 import json, sys
