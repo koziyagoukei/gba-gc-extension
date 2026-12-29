@@ -633,7 +633,7 @@ typedef struct { uint8_t talk, asleep, others, forced; } Choice;
 enum { OPEN_AWAKE, ONLY_AWAKE, OPEN_ASLEEP, ONLY_ASLEEP, OPEN_ROWS };
 static const char *const open_names[OPEN_ROWS] = {"awake, another move open", "awake, only Sleep Talk open",
                                                   "asleep, another move open", "asleep, only Sleep Talk open"};
-static unsigned open_seen[OPEN_ROWS], open_picked[OPEN_ROWS], open_forced;
+static unsigned open_seen[OPEN_ROWS], open_picked[OPEN_ROWS], open_forced, only_no_pp, only_limited;
 static uint16_t battle_turns[MAX_REQUESTS * SET_SEEDS];
 
 static void count_open(const Action *a, int forced) {  // before the turn runs
@@ -649,6 +649,10 @@ static void count_open(const Action *a, int forced) {  // before the turn runs
     }
     const unsigned row = (BATTLE_CONDITION_KIND(m->status) == BST_SLEEP ? OPEN_ASLEEP : OPEN_AWAKE) + !others;
     ++open_seen[row], open_picked[row] += picked;
+    if (others) return;
+    unsigned with_pp = 0;  // why nothing else is open: no PP left, or a limit (E7)
+    for (unsigned k = 0; k < 4; ++k) with_pp += m->move_ids[k] && m->move_ids[k] != move_ids[TALK] && m->pp[k];
+    ++*(with_pp ? &only_limited : &only_no_pp);
 }
 static int by_turns(const void *a, const void *b_) { return *(const uint16_t *)a - *(const uint16_t *)b_; }
 
@@ -926,6 +930,7 @@ int main(int argc, char **argv) {
     ok &= whys == in_sets.used[TALK];
     for (unsigned k = 0; k < OPEN_ROWS; ++k)
         printf("E8N_TALK_CHOICE %-32s times=%u picked=%u\n", open_names[k], open_seen[k], open_picked[k]);
+    printf("E8N_TALK_CHOICE only Sleep Talk open because the others have no PP %u, because of a limit %u\n", only_no_pp, only_limited);
     qsort(battle_turns, set_battles, sizeof *battle_turns, by_turns);
     printf("E8N_TALK_CHOICE forced=%u battles=%u ended=%u cut_off=%u turns min=%u median=%u p90=%u max=%u all=%u\n", open_forced,
            set_battles, set_done, set_battles - set_done, set_battles ? battle_turns[0] : 0u,
