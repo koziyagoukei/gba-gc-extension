@@ -725,13 +725,14 @@ and one from a clean object folder; another compiler may give other code.
 
 ## M4-B1i: E8, first half ([results](b1i-e8-first-half.md))
 
-V26 is in development: these scripts build with `-DBATTLE_DEVELOPMENT`.
+V26 was in development then. Since M4-B1l an ordinary build runs it, and these
+scripts need no switch.
 
 ```sh
 E8_HALF=1 tools/e8-tests.sh            # exit 0: the first half is complete, the second refused as planned
 SANITIZE=1 E8_HALF=1 tools/e8-tests.sh
 tools/e8-mutations.sh                  # 24 of 24 caught
-tools/regression-audit.sh 5948aa4      # V11-V25 unchanged; an ordinary build refuses V26; the e8 corpus
+tools/regression-audit.sh 5948aa4      # V11-V25 unchanged; an ordinary build refuses V26 (V27 since M4-B1l); the e8 corpus
 tools/scene-test.sh                    # HP bars, messages and the SEED mark at V26
 tools/audit-selftest.sh                # 129 cases, 15 of them for the native check
 
@@ -766,7 +767,7 @@ with recovery moves on that commit's core and wants the same battles.
 ## M4-B1k: V26 on Dolphin over JoyBus ([results](b1k-v26-dolphin.md))
 
 ```sh
-# Frontier. The Labs need a development ROM and companion-dev.dol; the other pairs refuse V26.
+# Frontier. Then the Labs needed a development ROM and companion-dev.dol; since release 14 see M4-B1l below.
 make check TESTS="GC E8 Lab" > e8lab.txt         # requests and Expansion references of L297-L329
 tools/gc_reproducible_build.sh --out DIR --baserom baserom.gba --reference build/reference -- GC_BATTLE_DEVELOPMENT=1
 
@@ -776,7 +777,31 @@ tools/dolphin_verify.py --replay REPLAY LOG... --expected docs/verification/e8-l
 tools/link_stats.py LOG...                       # JoyBus counters, lengths, events and times of each battle
 ```
 
-REPLAY is `battle_replay.c` built with `-DBATTLE_DEVELOPMENT`. `battle_e8labsim.c`
+REPLAY is `battle_replay.c`. `battle_e8labsim.c`
 plays the same Labs without Dolphin (a preview; `-draws LAB` counts Sleep Talk's
 draws). In a test, `PARAMETRIZE` reads the variable `i`: a loop around it must
 not declare its own.
+
+## M4-B1l: V26 official, release 14 ([results](b1l-v26-official.md))
+
+```sh
+# GC
+tools/ai-tests.sh                      # 38 cases of what the AI may pick; also with SANITIZE=1
+tools/ai-mutations.sh                  # 7 of 7 caught
+tools/regression-audit.sh 9cf2c5c      # V11-V25 unchanged; an ordinary build takes V26 and refuses V27
+tools/audit-selftest.sh                # 179 cases
+AI_BASE=9cf2c5c tools/e8-native-check.sh native.txt 375 59 9cf2c5c   # 708 battles with the AI before and after
+tools/reproducible-dol.ps1 -Out DIR -Release 14
+
+# Frontier: no GC_BATTLE_DEVELOPMENT
+tools/gc_reproducible_build.sh --out DIR --baserom baserom.gba --reference build/reference
+
+# Dolphin: L297-L329 and the old Labs, with that ROM and companion.dol
+tools/dolphin_verify.py --replay REPLAY LOG... --expected docs/verification/e8-lab-expected.json
+REPLAY OLD_LOG -ai-before-b1l          # a log of M4-B1k or before: the foes choose by the old rule
+```
+
+The set battles fail if an awake Pokemon picks Sleep Talk with another move
+open, or if that choice never came up. Coverage baseline, V26 at generation 4:
+2,016 / 1,415 / 1,415 / 273, and 272 with every ability the game may draw. V25:
+2,004 / 1,409 / 1,409 / 223.

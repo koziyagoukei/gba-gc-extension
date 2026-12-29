@@ -11,6 +11,8 @@
 
 根拠区分は既存文書と同じ。`TEST_CONFIRMED`＝実行して確認、`SOURCE_CONFIRMED`＝ソースで確認、`INFERRED`＝推定・設計予測。
 
+> **現在の基準（M4-B1l、Release 14、V26・世代4）**：生成 2,016、持ち物を計算 1,415、持ち物strict 1,415、完全strict **273**（抽選されうる全特性では **272**）。V25のRequestでは 2,004 / 1,409 / 1,409 / 223。以下はV23時点の分析で、数字はその時点のものです。
+
 ## 1. 計測方法
 
 Frontierに分析専用の試験 `test/battle/gc_strict_blockers_dump.c`（Exporterの変更なし）を追加し、V23 coverage と同じ条件で全2,040セットを評価した。各セットを先発（Lv50、個体値31、性格値 `0x12345678`）、相手はとくせい「めんえき」・持ち物なし・たいあたりのカビゴン、Single、Request V23。

@@ -30,6 +30,15 @@ GBA はゲームのデータを持ち、コントローラーと「2つ目の画
 - 実機（GC 本体・GBA・ケーブル）での動作は確認していません。対象は **Dolphin + 内蔵GBA** です。
 - **GBA 用パッチ（BPS）は現在配布していません**（[理由](docs/releases.md#v010-alpha-status)）。
 
+### 開発版（Release 14、未配布）
+
+上の一覧は v0.1.0-alpha のものです。開発ブランチの Release 14 では、とくせい・もちもの・天気・フィールド・行動の制限（こだわり系、アンコールなど）・回復とねむりの技（はねやすめ、ねがいごと、いたみわけ、ちからをすいとる、やどりぎのタネ、ねむる、ねごと）の一部を GC が計算します。
+
+- 対戦 Request は V26 が最新です。V11〜V25 も以前と同じ結果で動きます。
+- ROM と `companion.dol` は同じ Release 番号の組だけがつながります。
+- バトルフロンティアの 2,040 セットのうち、すべての要素を GC が計算できる（完全 strict）のは 273 です。
+- Dolphin で確認済み、実機は未検証です。詳しくは [M4-B1l](docs/b1l-v26-official.md)。
+
 ## 役割分担
 
 | 層 | 場所 | 役割 |
@@ -57,6 +66,7 @@ Windows PowerShell 5.1 または PowerShell 7 と、devkitPro（devkitARM + libg
 ```powershell
 ./build.ps1              # 開発用（release 0）
 ./build.ps1 -Release 1   # 公開テスト用 release 1 (v0.1.0-alpha)
+./build.ps1 -Release 14  # 現在の開発リリース（対戦Request V26）
 ```
 
 - `build/companion.dol`：GC Extension のホスト（Party Viewer・対戦）

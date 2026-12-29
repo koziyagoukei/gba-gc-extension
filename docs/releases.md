@@ -23,11 +23,21 @@ The **link check** (Cube Tester → せつぞく かくにん, or the debug entr
 | 11 | m4b0-dev | `./build.ps1 -Release 11` (branch `milestone4b0`) | Frontier branch `frontier-gc-m4b0` (`GcExtension_GetRelease() = 11`) | message layer v3 with final results, battle request V17 (V16 + item blocks, [items](items.md)) | development only, not distributed |
 | 12 | m4b1a-dev | `./build.ps1 -Release 12` (branch `milestone4b1a`) | Frontier branch `frontier-gc-m4b1a` (`GcExtension_GetRelease() = 12`) | message layer v3 with final results, battle request V18 (V17 + end-of-turn item HP records, [items](items.md) section 10); M4-B1a+ (branches `milestone4b1aplus` / `frontier-gc-m4b1aplus`) keeps release 12, V18 and the same `companion.dol` byte for byte: audited Z-Crystals and Mega Stones held with no effect (items section 11) | development only, not distributed |
 | 13 | m4b1b-dev | `./build.ps1 -Release 13` (branch `milestone4b1b`) | Frontier branch `frontier-gc-m4b1b` (`GcExtension_GetRelease() = 13`) | message layer v3 with final results, battle request V19 (V18 layout + consumable item records: HP and status berries, Focus Sash, [items](items.md) section 12) | development only, not distributed; the development branches `milestone4b1c0b` / `frontier-gc-m4b1c0b` add request/APP V20 (Life Orb, [items](items.md) section 14) on the same release; `milestone4b1c0c` / `frontier-gc-m4b1c0c` run V20 on the GBA → GC path (GC V20 Lab, [items](items.md) section 15); `milestone4b1c1b` / `frontier-gc-m4b1c1b` add request/APP V21 (Shell Bell, [Shell Bell](shell-bell.md) section 11); `milestone4b1c2b` / `frontier-gc-m4b1c2b` add request/APP V22 (Rocky Helmet, [Rocky Helmet](rocky-helmet.md) section 12); `milestone4b1c3b` / `frontier-gc-m4b1c3b` add request/APP V23 (Weakness Policy, Kee Berry, Maranga Berry, [Weakness Policy](weakness-policy.md) section 15) |
+| **14** | m4b1l-dev | `./build.ps1 -Release 14` (branch `milestone4b1l`) | Frontier branch `frontier-gc-m4b1l` (`GcExtension_GetRelease() = 14`) | message layer v3 with final results, battle requests V11 to V26 and exporter generation 4: V24 (action limits), V25 (switch order) and V26 (Roost, Wish, Pain Split, Strength Sap, Leech Seed, Rest, Sleep Talk) on top of release 13 ([M4-B1l](b1l-v26-official.md)) | current development release, checked on Dolphin over JoyBus, not on hardware, not distributed |
 | 7 | rule-poc | `./build.ps1 -Release 7` (branch `battle-rule-poc`) | Frontier branch `frontier-battle-rule-poc` (`GcExtension_GetRelease() = 7`) | message layer v3 with final results, battle request V13 (shared modifier records, [PoC](rule-poc.md)) | proof of concept only, not distributed |
 | 6 | m4a2-dev | `./build.ps1 -Release 6` (branch `milestone4a2`) | Frontier branch `frontier-gc-m4a2` (`GcExtension_GetRelease() = 6`) | message layer v3 with final results, battle request V12 (multi-hook ability blocks, strict and fixed-seed rules) | development only, not distributed |
 | 5 | m4a-dev | `./build.ps1 -Release 5` (branch `milestone4a`) | Frontier branch `frontier-gc-m4a` (`GcExtension_GetRelease() = 5`) | message layer v3 with final results, battle request V11 (ability descriptors, contact flag) | development only, not distributed |
 | 3 | m3.5-dev | `./build.ps1 -Release 3` (branch `milestone3.5`) | Frontier branch `frontier-gc-m3.5` (`GcExtension_GetRelease() = 3`) | message layer v3, battle request V9 (volatile status, multi-turn actions) | development only, not distributed |
 | 1 | v0.1.0-alpha | `./build.ps1 -Release 1` | Frontier Hack with `GcExtension_GetRelease() = 1` (`src/frontier_cube_tester.c`) | message layer v3, battle request V7 | **not released** (see below) |
+
+Two checks are separate:
+
+- **Connection**: only equal release numbers connect (or a release 0 build on
+  the side that checks). Release 13 with 14 is refused in both directions
+  before any MODE or request.
+- **Request**: `companion.dol` release 14 runs requests V11 to V26 with the
+  results they had, and refuses V27 and later. A ROM names a version for each
+  battle; it does not follow the latest one.
 
 Build IDs identify exact binaries. The GBA build ID is a CRC of the ROM
 header, a few data-table addresses and the build time; the GC build ID is

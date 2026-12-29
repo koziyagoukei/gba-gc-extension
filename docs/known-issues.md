@@ -481,15 +481,17 @@
 - Both sides switching by choice in one turn is confirmed in GC Native. The
   GC's AI never chooses to switch today, so it does not happen in play. AI
   switching is not part of this milestone.
-- Request V26 is in development ([first half](b1i-e8-first-half.md),
-  [second half](b1j-e8-second-half.md)): Roost, Wish, Pain Split, Strength Sap,
-  Leech Seed, Rest and Sleep Talk run in Single and Double, but only in a
-  `BATTLE_DEVELOPMENT` or test build. An ordinary build refuses V26, and
-  battles export V12 or less. Checked on Dolphin over JoyBus
-  ([M4-B1k](b1k-v26-dolphin.md)), not on hardware.
-- The GC's AI picks evenly among the moves it may choose and does not look at
-  whether it sleeps: 318 of its 412 Sleep Talks were used awake and failed
-  ([M4-B1k](b1k-v26-dolphin.md) 6, with a proposal). Not a rule fault.
+- Request V26 ([first half](b1i-e8-first-half.md),
+  [second half](b1j-e8-second-half.md)) is official since release 14
+  ([M4-B1l](b1l-v26-official.md)): Roost, Wish, Pain Split, Strength Sap, Leech
+  Seed, Rest and Sleep Talk run in Single and Double, and are refused in Triple
+  and Rotation (no reference). Checked on Dolphin over JoyBus, not on hardware.
+  The battles that scripts and the debug menu start still name their own older
+  versions.
+- The GC's AI picks evenly among the moves it may choose. At V26 it leaves out
+  Sleep Talk while it is awake and has another move (M4-B1l); once the others
+  have no PP it uses Sleep Talk awake, which fails, and not Struggle. It may still
+  heal at full HP. Not a rule fault.
 - Pain Split, Strength Sap and Leech Seed can target an ally in Expansion. The
   GC offers and accepts no ally for a single-target move, so that use is not
   available. The other four E8 moves are not affected; Sleep Talk never aims
