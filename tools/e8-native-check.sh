@@ -11,6 +11,8 @@
 #   the 52 plans of Rest and Sleep Talk, 8 refusals and 1 draw count; 59 set requests)
 # With BASE (a commit), the V24 and V25 requests in LOG of sets with recovery
 # moves are also played by this core and by BASE's, and must come out the same.
+# With AI_BASE=commit, that commit's core first plays the same battles with the
+# same seeds, so its AI can be compared (M4-B1l, docs/b1l-v26-official.md).
 # SANITIZE=1 builds with ASan and UBSan.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,6 +29,17 @@ flags="-O2"
 [ -n "${SANITIZE:-}" ] && flags="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
 cc -std=c11 $flags -Wall -Wextra -Werror -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B \
     gamecube/battle/battle_e8native.c -o "$out/e8native"
+if [ -n "${AI_BASE:-}" ]; then
+    rm -rf "$out/ai-base"
+    mkdir -p "$out/ai-base"
+    git archive "$AI_BASE" protocol gamecube/battle | tar -x -C "$out/ai-base"
+    # shellcheck disable=SC2086
+    (cd "$out/ai-base" && cc -std=c11 $flags -DBATTLE_DEVELOPMENT -DBATTLE_TRACE_RNG -Iprotocol -Igamecube/battle $P $B \
+        "$OLDPWD/gamecube/battle/battle_e8native.c" -o "$out/e8native-ai-base")
+    echo "== the same battles with the core of $AI_BASE (it may fail)"
+    tr -d '\r' < "$log" | "$out/e8native-ai-base" "$min" "$sets" | grep -E '^E8N_(TALK|MOVE|SUMMARY)|FAIL' || true
+    echo "== this core"
+fi
 tr -d '\r' < "$log" | "$out/e8native" "$min" "$sets"
 [ -n "$base" ] || exit 0
 

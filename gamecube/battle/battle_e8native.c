@@ -628,6 +628,30 @@ static unsigned talk_why[TALK_CAUSES], talk_other[TALK_CAUSES], talk_only[TALK_C
 static unsigned talk_chosen, talk_unused, talk_blocked;
 typedef struct { uint8_t talk, asleep, others, forced; } Choice;
 
+// M4-B1l: the choices themselves, one for each Pokemon that knows Sleep Talk and chooses (forced actions
+// apart), by its state then: may it choose Sleep Talk and another move? The AI must not pick it in row 0.
+enum { OPEN_AWAKE, ONLY_AWAKE, OPEN_ASLEEP, ONLY_ASLEEP, OPEN_ROWS };
+static const char *const open_names[OPEN_ROWS] = {"awake, another move open", "awake, only Sleep Talk open",
+                                                  "asleep, another move open", "asleep, only Sleep Talk open"};
+static unsigned open_seen[OPEN_ROWS], open_picked[OPEN_ROWS], open_forced;
+static uint16_t battle_turns[MAX_REQUESTS * SET_SEEDS];
+
+static void count_open(const Action *a, int forced) {  // before the turn runs
+    const Battler *m = battle_at(&battle, a->user);
+    unsigned talk = 0, others = 0;
+    for (unsigned k = 0; m && k < 4; ++k)
+        if (battle_command_targets(&battle, a->user, k)) ++*(m->move_ids[k] == move_ids[TALK] ? &talk : &others);
+    if (!talk) return;
+    const int picked = a->kind == ACT_MOVE && m->move_ids[a->move_slot] == move_ids[TALK];
+    if (forced) {
+        open_forced += picked;
+        return;
+    }
+    const unsigned row = (BATTLE_CONDITION_KIND(m->status) == BST_SLEEP ? OPEN_ASLEEP : OPEN_AWAKE) + !others;
+    ++open_seen[row], open_picked[row] += picked;
+}
+static int by_turns(const void *a, const void *b_) { return *(const uint16_t *)a - *(const uint16_t *)b_; }
+
 static Choice choice_of(const Action *a, int forced) {
     Choice c = {0, 0, 0, (uint8_t)forced};
     const Battler *m = battle_at(&battle, a->user);
@@ -706,6 +730,7 @@ static uint32_t play_sets(unsigned id, uint32_t seed, Seen *seen, int *ok, int c
                     Choice *c = &chosen[side][at[k].slot];
                     *c = choice_of(&actions[n], battle_forced_action(&battle, at[k], &forced));
                     talk_chosen += c->talk, talk_unused += c->talk;
+                    count_open(&actions[n], c->forced || battle_forced_action(&battle, at[k], &forced));
                 }
                 ++n;
             }
@@ -735,7 +760,7 @@ static int run_set(unsigned id) {
     for (uint32_t seed = 1; seed <= SET_SEEDS && ok; ++seed) {
         Seen seen = {{0}, {0}, 0}, dummy = {{0}, {0}, 0};
         const uint32_t h = play_sets(id, seed, &seen, &ok, 1);
-        ++set_battles;
+        battle_turns[set_battles++] = (uint16_t)battle.turn;
         set_turns += battle.turn;
         set_done += battle.outcome != OUTCOME_NONE;
         for (unsigned m = 0; m < MOVES; ++m)
@@ -899,6 +924,18 @@ int main(int argc, char **argv) {
     printf("E8N_TALK_AI chosen=%u never_used=%u (blocked by a limit %u) used=%u classified=%u\n", talk_chosen, talk_unused,
            talk_blocked, in_sets.used[TALK], whys);
     ok &= whys == in_sets.used[TALK];
+    for (unsigned k = 0; k < OPEN_ROWS; ++k)
+        printf("E8N_TALK_CHOICE %-32s times=%u picked=%u\n", open_names[k], open_seen[k], open_picked[k]);
+    qsort(battle_turns, set_battles, sizeof *battle_turns, by_turns);
+    printf("E8N_TALK_CHOICE forced=%u battles=%u ended=%u cut_off=%u turns min=%u median=%u p90=%u max=%u all=%u\n", open_forced,
+           set_battles, set_done, set_battles - set_done, set_battles ? battle_turns[0] : 0u,
+           set_battles ? battle_turns[set_battles / 2] : 0u, set_battles ? battle_turns[set_battles * 9 / 10] : 0u,
+           set_battles ? battle_turns[set_battles - 1] : 0u, set_turns);
+    if (min_sets && (!open_seen[OPEN_AWAKE] || open_picked[OPEN_AWAKE])) {
+        printf("E8N FAIL awake with another move open: %u choices, Sleep Talk %u times (M4-B1l: some, and never)\n",
+               open_seen[OPEN_AWAKE], open_picked[OPEN_AWAKE]);
+        ok = 0;
+    }
     printf("E8N_SUMMARY cases=%u pass=%u fail=%u min=%u turns=%u compared=%u hp_events=%u requests=%u duplicates=%u "
            "bad_lines=%u sets=%u/%u min=%u set_battles=%u ended=%u set_turns=%u set_hp_events=%u %s\n",
            case_count, pass, case_count - pass, min_cases, plan_turns, compared, in_plans.hp_events, request_count, duplicates,
