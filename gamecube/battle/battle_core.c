@@ -490,6 +490,21 @@ uint8_t bc_first_target(uint8_t mask) {
     return 0;
 }
 
+// V26, the AI only: a Pokemon awake now does not consider Sleep Talk while it
+// can choose another move (docs/b1l-v26-official.md). Its status and moves alone
+// decide: not the turns left to sleep, nor what the foe may do. What is legal
+// does not change (battle_validate_action), and neither does the number of draws.
+static unsigned drop_sleep_talk(const Battle *b, const Battler *mon, Action *choices, unsigned n) {
+    if (!bc_recovery_enabled(b) || BATTLE_CONDITION_KIND(mon->status) == BST_SLEEP) return n;
+    unsigned kept = 0;
+    Action others[4];
+    for (unsigned i = 0; i < n; ++i)
+        if (!bc_move_has_effect(&mon->moves[choices[i].move_slot], BEFF_SLEEP_TALK)) others[kept++] = choices[i];
+    if (!kept || kept == n) return n;
+    memcpy(choices, others, kept * sizeof *others);
+    return kept;
+}
+
 void battle_choose_at(Battle *b, Position user, Action *out) {
     if (battle_forced_action(b, user, out)) return;
     Action choices[4 * BC_MAX_ACTIVE];
@@ -501,12 +516,14 @@ void battle_choose_at(Battle *b, Position user, Action *out) {
             choices[n++] = (Action){.kind = ACT_STRUGGLE, .user = user, .rotation = rotation};
             continue;
         }
+        const unsigned first = n;
         for (unsigned m = 0; m < 4; ++m) {
             const uint8_t mask = battle_command_targets(b, candidate, m);
             if (!mask) continue;
             choices[n++] = (Action){.kind = ACT_MOVE, .user = user, .move_slot = m,
                 .target = {{1 - user.side, bc_first_target(mask)}}, .rotation = rotation};
         }
+        if (n > first) n = first + drop_sleep_talk(b, battle_at(b, candidate), choices + first, n - first);
     }
     *out = n ? choices[bc_next_random(b) % n] : (Action){.user = user};
     if (n && out->kind == ACT_MOVE && b->request->format != BATTLE_FORMAT_SINGLE) {
