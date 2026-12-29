@@ -805,3 +805,10 @@ The set battles fail if an awake Pokemon picks Sleep Talk with another move
 open, or if that choice never came up. Coverage baseline, V26 at generation 4:
 2,016 / 1,415 / 1,415 / 273, and 272 with every ability the game may draw. V25:
 2,004 / 1,409 / 1,409 / 223.
+
+## M4-B1m: what the ordinary entries send, against V26 ([design](b1m-v26-migration-design.md))
+
+Frontier branch `frontier-gc-m4b1m-design`: `make check TESTS="GC B1m entries"`
+(and `versions`, `party`, `teams`), log to a file, then
+`tools/b1m-entry-compare.sh LOG`. Its `bad` counts tool errors, not battles that
+differ. The runner cuts a test's output at 1 MiB: run the groups apart.
