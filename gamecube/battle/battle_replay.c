@@ -41,6 +41,9 @@
 // legal move with the same odds, written out below), the rest is this core, so a
 // battle that passes shows that only the choice changed. Each choice is also
 // asked of this core's AI, and the first one that differs is printed.
+// -lost (M4-B1n) is for a battle whose link was lost: the log stops at a prompt
+// without a command, which otherwise is a forfeit. The lines up to there are compared.
+// A rental battle has no fixed seed: tools/rental_log.py puts its bytes in the log first.
 
 #include "battle_core.h"
 #include "battle_internal.h"
@@ -259,6 +262,7 @@ static int parse_error(const char *s) {
 
 static int expect_refusal = -1;
 static bool ai_before;
+static bool lost_link;  // -lost: the log stops where the link was lost
 
 // battle_choose_at as it was before M4-B1l.
 static void choose_before_b1l(Battle *b, Position user, Action *out) {
@@ -449,6 +453,7 @@ static int replay(const LogBattle *lb, unsigned index) {
         bool forfeit = false;
         for (unsigned i = 0; i < count; ++i) {
             if (command_next >= command_count || commands[command_next].turn != turn) {
+                if (lost_link) break;
                 forfeit = true;  // no command logged: the player forfeited at this prompt
                 actions[0] = (Action){.kind = ACT_FORFEIT, .user = players[i]};
                 k = 1;
@@ -459,6 +464,7 @@ static int replay(const LogBattle *lb, unsigned index) {
                                     .move_slot = (uint8_t)c->slot, .target = {{1, (uint8_t)c->target}},
                                     .rotation = (uint8_t)c->rotation, .reserve = (uint8_t)c->target};
         }
+        if (lost_link && k < count) break;  // -lost: nothing more was played
         if (!forfeit) {
             n = battle_collect_actors(&b, 1, actors);
             for (unsigned i = 0; i < n; ++i) choose_foe(&b, actors[i], &actions[k++]);
@@ -483,7 +489,7 @@ int main(int argc, char **argv) {
     int which = 0;  // 0: the only battle; -1: all; K: the K-th
     if (argc < 2 || !parse(argv[1])) {
         fprintf(stderr, "usage: battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-entries] [-print | -without | "
-                        "-without-items | -version N] [-ai-before-b1l]\n");
+                        "-without-items | -version N] [-ai-before-b1l] [-lost]\n");
         return 2;
     }
     for (int i = 2; i < argc; ++i) {
@@ -497,6 +503,7 @@ int main(int argc, char **argv) {
             }
         } else if (strcmp(argv[i], "-print") == 0) print_all = true;
         else if (strcmp(argv[i], "-ai-before-b1l") == 0) ai_before = true;
+        else if (strcmp(argv[i], "-lost") == 0) lost_link = true;
         else if (strcmp(argv[i], "-entries") == 0) print_entries = true;
         else if (strcmp(argv[i], "-without") == 0) without = true;
         else if (strcmp(argv[i], "-without-items") == 0) without = without_items = true;
