@@ -509,6 +509,8 @@ sed -i 's/^#define BATTLE_REQUEST_VERSION_LATEST .*/#define BATTLE_REQUEST_VERSI
 cmp -s "$out/v25/protocol/battle_protocol.h" protocol/battle_protocol.h && { echo "the V25 change does not apply"; exit 1; }
 (cd "$out/v25" && cc -std=c11 -O2 -Iprotocol -Igamecube/battle $P $B gamecube/battle/battle_replay.c -o "$out/replay25")
 ok "E8 Lab: a core that knows V25 at most"     fail python3 -I tools/dolphin_verify.py --replay "$out/replay25" "$L8.log" --expected "$out/e8.json"
+"$out/replay26" "$L8.log" -ai-before-b1l > "$out/aib.txt"; aib=$?
+ok "E8 Lab: the AI before M4-B1l, one-move foe" pass test "$aib" = 0 -a "$(grep -c "would choose otherwise 0 times" "$out/aib.txt")" = 1
 e8j() {  # $1 = a Python statement on b, the Lab
     python3 -I - "$out/e8.json" "$out/e8m.json" "$1" <<'EOF2'
 import json, sys

@@ -36,8 +36,14 @@
 // -entries (M4-B1d-0d) prints the decoded request first (REQUEST, ENTRY and
 // MOVE lines: each entry's ability block and converted moves) for
 // tools/dolphin_verify.py; it changes nothing else.
+// -ai-before-b1l (docs/b1l-v26-official.md) is for a log of the core before the
+// AI's Sleep Talk change: the opponents choose by the rule of that core (every
+// legal move with the same odds, written out below), the rest is this core, so a
+// battle that passes shows that only the choice changed. Each choice is also
+// asked of this core's AI, and the first one that differs is printed.
 
 #include "battle_core.h"
+#include "battle_internal.h"
 
 #include "wire.h"
 
@@ -252,6 +258,59 @@ static int parse_error(const char *s) {
 }
 
 static int expect_refusal = -1;
+static bool ai_before;
+
+// battle_choose_at as it was before M4-B1l.
+static void choose_before_b1l(Battle *b, Position user, Action *out) {
+    if (battle_forced_action(b, user, out)) return;
+    const uint8_t format = b->request->format;
+    Action all[4 * BC_MAX_ACTIVE];
+    unsigned n = 0;
+    for (uint8_t k = 0; k < (format == BATTLE_FORMAT_ROTATION ? 3 : 1); ++k) {
+        const Position from = {user.side, format == BATTLE_FORMAT_ROTATION ? battle_rotation_slot(k) : user.slot};
+        if (battle_can_struggle(b, from)) {
+            all[n++] = (Action){.kind = ACT_STRUGGLE, .user = user, .rotation = k};
+            continue;
+        }
+        for (uint8_t m = 0; m < 4; ++m) {
+            const uint8_t mask = battle_command_targets(b, from, m);
+            if (mask) all[n++] = (Action){.kind = ACT_MOVE, .user = user, .move_slot = m,
+                                          .target = {{1 - user.side, bc_first_target(mask)}}, .rotation = k};
+        }
+    }
+    *out = n ? all[bc_next_random(b) % n] : (Action){.user = user};
+    if (n && out->kind == ACT_MOVE && format != BATTLE_FORMAT_SINGLE) {
+        const Position from = {user.side, format == BATTLE_FORMAT_ROTATION ? battle_rotation_slot(out->rotation) : user.slot};
+        const uint8_t mask = battle_command_targets(b, from, out->move_slot) & 7u;
+        unsigned count = 0;
+        uint8_t slots[BC_MAX_ACTIVE];
+        for (uint8_t s = 0; s < BC_MAX_ACTIVE; ++s)
+            if (mask >> s & 1) slots[count++] = s;
+        if (count > 1) out->target.pos.slot = slots[bc_next_random(b) % count];
+    }
+    if (!n && battle_can_shift(b, user)) out->kind = ACT_SHIFT;
+}
+
+static unsigned ai_choices, ai_differ;
+static void choose_foe(Battle *b, Position user, Action *out) {
+    if (!ai_before) {
+        battle_choose_at(b, user, out);
+        return;
+    }
+    Battle now = *b;
+    Action a;
+    battle_choose_at(&now, user, &a);
+    choose_before_b1l(b, user, out);
+    ++ai_choices;
+    if (a.kind == out->kind && a.move_slot == out->move_slot && a.target.pos.slot == out->target.pos.slot &&
+        a.rotation == out->rotation && now.rng == b->rng) return;
+    const Battler *x = battle_at(b, user);
+    if (!ai_differ++)
+        printf("  first choice that differs: turn=%u pos=%u status=%04x legal=%x pp=%u,%u,%u,%u before: kind=%u slot=%u move=%u"
+               " target=%u, now: kind=%u slot=%u move=%u target=%u\n", b->turn + 1u, user.slot, (unsigned)x->status,
+               battle_usable_moves(b, x), x->pp[0], x->pp[1], x->pp[2], x->pp[3], out->kind, out->move_slot,
+               x->move_ids[out->move_slot], out->target.pos.slot, a.kind, a.move_slot, x->move_ids[a.move_slot], a.target.pos.slot);
+}
 
 // Replays one battle; returns 0 when it passes.
 static int replay(const LogBattle *lb, unsigned index) {
@@ -268,6 +327,7 @@ static int replay(const LogBattle *lb, unsigned index) {
     memcpy(rosters, lb->rosters, sizeof rosters);
     roster_count = lb->roster_count;
     compared = mismatches = command_next = roster_next = 0;
+    ai_choices = ai_differ = 0;
     printf("battle %u: id=%08x ", index, lb->battle_id);
     unsigned gaps = 0;
     for (unsigned i = 0; i < byte_count; ++i) gaps += !lb->have[i];
@@ -401,7 +461,7 @@ static int replay(const LogBattle *lb, unsigned index) {
         }
         if (!forfeit) {
             n = battle_collect_actors(&b, 1, actors);
-            for (unsigned i = 0; i < n; ++i) battle_choose_at(&b, actors[i], &actions[k++]);
+            for (unsigned i = 0; i < n; ++i) choose_foe(&b, actors[i], &actions[k++]);
         }
         battle_run_turn(&b, actions, k, &log);
         emit(&b, &log, turn);
@@ -409,6 +469,8 @@ static int replay(const LogBattle *lb, unsigned index) {
     }
     printf("  compared %u lines (%u logged): %u mismatches; outcome=%u turns=%u rng=%08x\n", compared, expected_count,
            mismatches, b.outcome, b.turn, b.rng);
+    if (ai_before)
+        printf("  opponents' choices %u, this AI would choose otherwise %u times on this course\n", ai_choices, ai_differ);
     if (without) return 0;
     if (!compared || !expected_count) {
         printf("  nothing compared\n");
@@ -421,7 +483,7 @@ int main(int argc, char **argv) {
     int which = 0;  // 0: the only battle; -1: all; K: the K-th
     if (argc < 2 || !parse(argv[1])) {
         fprintf(stderr, "usage: battle-replay dolphin.log [-all | -battle K] [-expect-refusal ERROR] [-entries] [-print | -without | "
-                        "-without-items | -version N]\n");
+                        "-without-items | -version N] [-ai-before-b1l]\n");
         return 2;
     }
     for (int i = 2; i < argc; ++i) {
@@ -434,6 +496,7 @@ int main(int argc, char **argv) {
                 return 2;
             }
         } else if (strcmp(argv[i], "-print") == 0) print_all = true;
+        else if (strcmp(argv[i], "-ai-before-b1l") == 0) ai_before = true;
         else if (strcmp(argv[i], "-entries") == 0) print_entries = true;
         else if (strcmp(argv[i], "-without") == 0) without = true;
         else if (strcmp(argv[i], "-without-items") == 0) without = without_items = true;
