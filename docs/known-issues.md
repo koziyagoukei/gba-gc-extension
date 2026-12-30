@@ -517,7 +517,11 @@
 - M4-B1m ([migration design](b1m-v26-migration-design.md)): the four Cube
   Tester battles really send V12 (level 23 against level 23, no items, not
   strict). The lines above and the script comments that name V7, V9 or V10 are
-  older. No player route uses V26 yet, and no result goes back to the script.
+  older. Those four stay display only.
+- M4-B1n ([rental battle](b1n-rental-battle.md)) is the only player route at
+  V26, and the only one whose result goes back to the script. Nothing is saved.
+  B during the battle forfeits at once, without asking; it is told apart from a
+  loss.
 - A link lost before the result restarts the battle from turn 1 with another
   seed. Harmless while nothing is at stake; routes with streaks or rewards need
   a marker in the save first. The connector's before/after check does not cover

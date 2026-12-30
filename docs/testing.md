@@ -812,3 +812,20 @@ Frontier branch `frontier-gc-m4b1m-design`: `make check TESTS="GC B1m entries"`
 (and `versions`, `party`, `teams`), log to a file, then
 `tools/b1m-entry-compare.sh LOG`. Its `bad` counts tool errors, not battles that
 differ. The runner cuts a test's output at 1 MiB: run the groups apart.
+
+## M4-B1n: rental battle, V26 from the reception ([results](b1n-rental-battle.md))
+
+```sh
+# Frontier branch frontier-gc-m4b1n
+make check TESTS="GC rental" > rental.log
+
+# GC
+tools/rental-check.sh rental.log requests.txt            # 360 accepted, 18 refused, 18,000 AI battles, damage, plans
+python3 tools/rental_log.py requests.txt dolphin.log with-bytes.log   # put the request bytes back into a Dolphin log
+battle-replay with-bytes.log -all                        # -battle K -lost for a battle whose link was cut
+python3 tools/request_diff.py base.log new.log           # tool failures, differences and not comparable counted apart
+```
+
+The GC logs request bytes only for a fixed seed. `rental_log.py` looks for them
+among the 360 requests and takes one only if its length and CRC-32 are the ones
+the GBA announced.
