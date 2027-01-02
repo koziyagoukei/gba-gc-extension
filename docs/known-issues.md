@@ -520,8 +520,11 @@
   older. Those four stay display only.
 - M4-B1n ([rental battle](b1n-rental-battle.md)) is the only player route at
   V26, and the only one whose result goes back to the script. Nothing is saved.
-  B during the battle forfeits at once, without asking; it is told apart from a
-  loss.
+  A forfeit is told apart from a loss.
+- Since M4-B1o ([quit prompt](b1o-quit-prompt.md)) B asks before it ends a
+  battle, on the GBA side. START on the GameCube pad still ends the battle
+  without asking. In a Double the first ally's action, once sent, cannot be
+  taken back: the protocol has no message for it.
 - A link lost before the result restarts the battle from turn 1 with another
   seed. Harmless while nothing is at stake; routes with streaks or rewards need
   a marker in the save first. The connector's before/after check does not cover

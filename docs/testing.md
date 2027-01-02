@@ -829,3 +829,13 @@ python3 tools/request_diff.py base.log new.log           # tool failures, differ
 The GC logs request bytes only for a fixed seed. `rental_log.py` looks for them
 among the 360 requests and takes one only if its length and CRC-32 are the ones
 the GBA announced.
+
+## M4-B1o: asking before a forfeit, TV texts ([results](b1o-quit-prompt.md))
+
+```sh
+# Frontier branch frontier-gc-m4b1o
+make check TESTS="GC quit prompt"                        # 7 tests
+
+# GC
+tools/scene-test.sh                                      # small texts at scale 1, inside their box, team places 1-6
+```
