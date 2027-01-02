@@ -1,6 +1,7 @@
 #!/bin/bash
-# M4-B1n (docs/b1n-rental-battle.md): the 360 rental battles that the Frontier
-# build makes, on this GC core, and its rental battles in Expansion beside them.
+# M4-B1n, M4-B1p (docs/b1n-rental-battle.md, docs/b1p-rental-double.md): the 360
+# Single and 360 Double rental battles that the Frontier build makes, on this GC
+# core, and its rental battles in Expansion beside them.
 #   make check TESTS="GC rental" > LOG     (Frontier)
 #   tools/rental-check.sh LOG [REQUESTS]   (REQUESTS: written for tools/rental_log.py)
 # SANITIZE=1 builds with ASan and UBSan.

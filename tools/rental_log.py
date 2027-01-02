@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The request bytes of the rental battles in a Dolphin log (M4-B1n).
+"""The request bytes of the rental battles in a Dolphin log (M4-B1n, M4-B1p).
 
 The GameCube writes a request's bytes to its log only for a fixed seed, which a
 rental battle does not have. It does write the request's length and CRC-32 (the
@@ -67,8 +67,8 @@ def main():
                 continue
             found += 1
             name, data = hits[0]
-            print('battle %s: request %s (picks %s, team %s), %d bytes, CRC %08x' % (
-                f['battle'], name, '-'.join(name[2:]), 'ABC'[int(name[1])], len(data), mode[2]))
+            print('battle %s: %s request %s (picks %s, team %s), %d bytes, CRC %08x' % (
+                f['battle'], 'Double' if name[0] == '2' else 'Single', name, '-'.join(name[2:]), 'ABC'[int(name[1])], len(data), mode[2]))
             for o in range(0, len(data), 32):
                 out.write('%sPH9 REQ %04x %s\n' % (head, o, data[o:o + 32].hex()))
     print('rental battles %d, bytes found %d, failed %d' % (battles, found, failed))
