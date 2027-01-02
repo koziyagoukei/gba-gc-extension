@@ -28,6 +28,9 @@ bool battle_scene_begin(uint32_t build, const Battle *battle) {
     return true;
 }
 
+// Export slots from here on are not the player's party (the GBA's GC_EXTRA_SLOT_BASE).
+#define BATTLE_EXTRA_SLOT 0x80
+
 static const Battler *battler_at(Position p) {
     if (!battle_layout_anchor(scene.layout, p)) return NULL;
     const Side *side = &scene.battle->sides[p.side];
@@ -149,15 +152,18 @@ static void draw_hud(Position pos, const BattlerAnchor *a, const ActorFrame *f, 
     const bool legacy_status = scene.battle->request->version < BATTLE_REQUEST_VERSION_CONDITIONS && b->status;
     if (f->condition || legacy_status) {
         art(ART_STATUS, (ScreenRect){a->status.x, a->status.y, 12, 12}, UI_GOLD);
-        render_text(a->status.x + 13, a->status.y - 2, 0.8f, UI_INK, "%s", legacy_status ? "STS" : condition_label(f->condition));
+        render_text(a->status.x + 13, a->status.y - 2, 1, UI_INK, "%s", legacy_status ? "STS" : condition_label(f->condition));
     }
     if (compact) {
         static const char *const positions[] = {"L", "C", "R"};
         const char *label = front ? "FRONT" : scene.layout->active_per_side == 2 && pos.slot == 1 ? "R" : positions[pos.slot];
-        render_text(a->hud.x + a->hud.w - (front ? 48 : 20), a->hp_text.y, 0.85f, UI_INK, "%s", label);
+        render_text(a->hud.x + a->hud.w - (front ? 48 : 20), a->hp_text.y, 1, UI_INK, "%s", label);
     } else {
         art(ART_PARTY, (ScreenRect){a->party.x, a->party.y, 12, 12}, UI_MUTED);
-        render_text(a->party.x + 15, a->party.y - 2, 0.8f, UI_MUTED, "P%u", b->party_slot + 1);
+        // The party slot; a Pokemon made for the battle (BATTLE_EXTRA_SLOT on) has none: its place in the team.
+        const unsigned place = b->party_slot < BATTLE_EXTRA_SLOT ? b->party_slot
+                                                                 : scene.animation.actor[pos.side][pos.slot].battler;
+        render_text(a->party.x + 15, a->party.y - 2, 1, UI_MUTED, "P%u", place + 1);
     }
 }
 

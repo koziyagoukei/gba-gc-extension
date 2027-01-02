@@ -43,15 +43,40 @@ static void note_draw(float x, float y, const GXTexObj *texture, const char *tex
     if (text) snprintf(d->text, sizeof d->text, "%s", text);
 }
 
+// M4-B1o: the HUD's small texts (status, "P1", "L") are drawn at full size, or
+// the nearest-pixel font loses rows; they stay inside their card, and a
+// Pokemon made for the battle shows its place in the team, not its export slot.
+static unsigned hud_texts, hud_bad;
+static void check_hud_text(float x, float y, float scale, const char *text) {
+    static const char *const fixed[] = {"PSN", "TOX", "BRN", "PAR", "SLP", "FRZ", "FRB", "STS", "L", "C", "R", "FRONT"};
+    unsigned place = 0;
+    int end = 0;
+    bool small = sscanf(text, "P%u%n", &place, &end) == 1 && !text[end];
+    for (unsigned i = 0; !small && i < sizeof fixed / sizeof *fixed; ++i) small = !strcmp(text, fixed[i]);
+    if (!small || y >= 354) return;  // the message panel names statuses too
+    bool inside = false;
+    for (enum BattleFormat f = BATTLE_FORMAT_SINGLE; f <= BATTLE_FORMAT_ROTATION; ++f) {
+        const BattleLayout *l = battle_layout_find(f);
+        for (uint8_t side = 0; side < 2; ++side)
+            for (uint8_t slot = 0; slot < l->active_per_side; ++slot) {
+                const ScreenRect r = l->anchors[side][slot].hud;
+                inside |= x >= r.x && y >= r.y && x + 8 * strlen(text) <= r.x + r.w && y + 16 <= r.y + r.h;
+            }
+    }
+    ++hud_texts;
+    hud_bad += scale != 1 || !inside || place > BATTLE_MAX_PER_SIDE;
+}
+
 void render_rect(float x, float y, float w, float h, uint32_t rgba) { (void)x, (void)y, (void)w, (void)h, (void)rgba; }
 void render_text(float x, float y, float scale, uint32_t rgba, const char *fmt, ...) {
-    (void)scale, (void)rgba;
+    (void)rgba;
     char text[96];
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(text, sizeof text, fmt, ap);
     va_end(ap);
     note_draw(x, y, NULL, text);
+    check_hud_text(x, y, scale, text);
 }
 void render_texture(GXTexObj *texture, float x, float y, float w, float h, uint32_t rgba) {
     (void)w, (void)h, (void)rgba;
@@ -523,6 +548,8 @@ int main(void) {
                          c_repeat && c_unlabelled && c_named[0] && c_named[1] && c_named[2] && per_format[1] &&
                          per_format[2] && per_format[3] && per_format[4] && expected_total;
     if (!covered) { puts("FAIL: a case the test must cover never happened"); ++failures; }
+    printf("  HUD small texts: %u, cut, outside their card or a wrong place %u\n", hud_texts, hud_bad);
+    if (!hud_texts || hud_bad) ++failures;
     if (failures) { printf("scene-test: FAIL (%u)\n", failures); return 1; }
     puts("scene-test OK");
     return 0;

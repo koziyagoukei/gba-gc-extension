@@ -12,7 +12,7 @@ extern uint8_t console_font_8x16[]; // libogc, 256 glyphs x 16 rows, MSB = left 
 static uint8_t fifo[256 * 1024] __attribute__((aligned(32)));
 static uint16_t font_pixels[FONT_W * FONT_H] __attribute__((aligned(32)));
 static uint16_t white_pixels[4 * 4] __attribute__((aligned(32)));
-static GXTexObj font_texture, white_texture;
+static GXTexObj font_texture, font_small_texture, white_texture;
 static GXRModeObj *mode;
 static void *xfb[2];
 static unsigned current;
@@ -52,6 +52,9 @@ static void build_font(void) {
     DCFlushRange(white_pixels, sizeof(white_pixels));
     GX_InitTexObj(&font_texture, font_pixels, FONT_W, FONT_H, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GX_InitTexObjFilterMode(&font_texture, GX_NEAR, GX_NEAR);
+    // Below full size the nearest pixel drops whole rows of a glyph (its top one at 0.8).
+    font_small_texture = font_texture;
+    GX_InitTexObjFilterMode(&font_small_texture, GX_LINEAR, GX_LINEAR);
     GX_InitTexObj(&white_texture, white_pixels, 4, 4, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GX_InitTexObjFilterMode(&white_texture, GX_NEAR, GX_NEAR);
 }
@@ -174,7 +177,7 @@ void render_text(float x, float y, float scale, uint32_t rgba, const char *fmt, 
     va_start(args, fmt);
     vsnprintf(text, sizeof(text), fmt, args);
     va_end(args);
-    GX_LoadTexObj(&font_texture, GX_TEXMAP0);
+    GX_LoadTexObj(scale < 1 ? &font_small_texture : &font_texture, GX_TEXMAP0);
     const float w = 8 * scale, h = 16 * scale;
     for (const unsigned char *c = (const unsigned char *)text; *c; ++c, x += w) {
         if (*c == ' ') continue;

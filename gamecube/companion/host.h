@@ -42,7 +42,7 @@
 #elif GCX_RELEASE == 13
 #define GCX_RELEASE_NAME "m4b1b-dev"
 #elif GCX_RELEASE == 14
-#define GCX_RELEASE_NAME "m4b1l-dev"
+#define GCX_RELEASE_NAME "m4b1o"
 #else
 #error "unknown GCX_RELEASE: add its name to host.h and docs/releases.md"
 #endif
